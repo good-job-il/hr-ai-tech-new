@@ -1,5 +1,6 @@
 'use client';
 import BrandIcon from './brand-icon';
+import {verifiedJobConditions} from '../lib/verified-job-conditions.mjs';
 import BrandWordmark from './brand-wordmark';
 import UiIcon from './ui-icon';
 import {useState,type ReactNode} from 'react';
@@ -10,6 +11,8 @@ export default function JobDetail({job,lang='he',draft=false,onClose,application
  const he=lang==='he';const [active,setActive]=useState('description');
  const sections=[['description',he?'תיאור המשרה':'Overview',job.description],['responsibilities',he?'תחומי אחריות':'Responsibilities',job.responsibilities],['requirements',he?'דרישות התפקיד':'Requirements',job.requirements],['benefits',he?'מה מציעים בתפקיד':'Benefits',job.benefits]];
  const recipient=job.external?(he?'צוות hr-ai.tech · לא נשלח אוטומטית למעסיק':'hr-ai.tech team · not sent automatically to the employer'):job.organization?.name||(he?'צוות הגיוס במשרה':'The recruiting team for this job');
+ const conditions=draft?null:verifiedJobConditions(job);
+ const conditionRows=conditions?[[he?'סניף או מיקום':'Branch or location',conditions.branch],[he?'שעות ומשמרות':'Hours and shifts',conditions.schedule],[he?'שכר שפורסם':'Published pay',conditions.pay],[he?'הגעה והסעות':'Transport',conditions.transport]] as const:[];
  const missing=he?'לא נמסר בפרטי המשרה.':'Not provided in the job posting.';
  const type=({'full-time':he?'משרה מלאה':'Full-time','part-time':he?'משרה חלקית':'Part-time',contract:he?'חוזה':'Contract'} as Record<string,string>)[job.type]??(he?'היקף משרה לא נמסר':'Employment type not specified');
  const mode=({onsite:he?'במשרד':'Onsite',hybrid:he?'היברידי':'Hybrid',remote:he?'מרחוק':'Remote'} as Record<string,string>)[job.work_mode??''];
@@ -20,6 +23,10 @@ export default function JobDetail({job,lang='he',draft=false,onClose,application
    <section className="detailPanel detailHero"><span className="detailEyebrow">{he?'ההזדמנות הבאה שלך':'Your next opportunity'}</span><h1 dir="auto">{job.title}</h1><p className="detailEmployer" dir="auto">{job.organization?.name||(he?'פרטי התפקיד ומידע להגשה':'Position details and application information')}</p>
     <div className="detailMeta"><span>♧ <bdi dir="auto">{job.location||missing}</bdi></span><span>▣ {type}</span>{mode&&<span>◇ {mode}</span>}</div>{job.category&&<div className="detailTags"><span>{job.category}</span></div>}
     <div className="detailTags">{terms(job as Job).map(s=><span key={s}>{s}</span>)}</div><div className="detailFacts"><div><small>{he?'שכר':'Salary'}</small><strong><bdi dir="ltr">{job.salary_min!=null||job.salary_max!=null?`₪${job.salary_min?.toLocaleString()??'—'} – ₪${job.salary_max?.toLocaleString()??'—'}`:he?'לא נמסר':'Not provided'}</bdi></strong></div><div><small>{he?'ניסיון נדרש':'Experience'}</small><strong>{job.experience_years!=null?`${job.experience_years} ${he?'שנים':'years'}`:he?'לפי דרישות התפקיד':'See requirements'}</strong></div><div><small>{he?'מסלול הגשה':'Application route'}</small><strong dir="auto">{draft?'hr-ai.tech':recipient}</strong></div></div>
+    {conditions&&<section aria-label={he?'תנאי עבודה לפי המודעה':'Working conditions from the posting'}>
+     <h2>{he?'תנאי עבודה במבט מהיר':'Working conditions at a glance'}</h2>
+     <div className="detailFacts">{conditionRows.map(([label,values])=>values&&<div key={label}><small>{label}</small><strong dir="auto">{values[he?0:1]}</strong></div>)}</div>
+    </section>}
     <a className="detailApply" href="#job-application">{draft?(he?'מידע על הגשת מועמדות':'Application information'):(he?'הגשת מועמדות לתפקיד':'Apply for this position')} ←</a><div className="detailSecondaryActions">{onSave&&<button aria-pressed={saved} onClick={onSave}><UiIcon name="saved"/> {he?(saved?'המשרה נשמרה':'שמירת משרה'):(saved?'Saved':'Save job')}</button>}{onShare&&<button onClick={onShare}><UiIcon name="share"/> {he?'שיתוף משרה':'Share position'}</button>}</div>
    </section>
    <section className="detailPanel detailContents"><div role="tablist" aria-label={he?'תוכן המשרה':'Job content'} className="detailTabs">{sections.map(([key,label])=><button key={key} role="tab" id={`tab-${key}`} aria-selected={active===key} aria-controls={`panel-${key}`} onClick={()=>setActive(key!)}>{label}</button>)}</div>{sections.filter(([key])=>key===active).map(([key,label,body])=><div key={key} role="tabpanel" id={`panel-${key}`} aria-labelledby={`tab-${key}`} className="detailText"><h2>{label}</h2>{body?<div className="prewrap" dir="auto">{body}</div>:<p className="detailUnknown">{missing}</p>}</div>)}</section>

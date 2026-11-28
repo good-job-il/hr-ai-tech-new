@@ -3,4 +3,4 @@ export type OrganizationJob = Job & {status?:string};
 export type Application={handler_id?:string|null;manual?:boolean;source?:string;candidate_id:string;id:string;status:string;cover_letter:string;created_at:string;job:Job|null;external_job_id?:string|null};
 export const statusText:Record<string,[string,string]>={submitted:['חדש','New'],reviewing:['סינון ראשוני','Screening'],interview:['ראיון','Interview'],offer:['הצעה','Offer'],hired:['התקבלו','Hired'],rejected:['נדחתה','Rejected'],withdrawn:['בוטלה','Withdrawn']};
 export function terms(job:Job){return [...new Set((job.description+' '+(job.requirements??'')).match(/\b(?:React|Node\.js|TypeScript|Python|JavaScript|AWS|GCP|Docker|Kubernetes|SQL|PostgreSQL|Figma|Java|Scala|Golang|Terraform|CI\/CD|LLM)\b/g)??[])].slice(0,8)}
-export function jobKey(j:Job){return (j.external?'external:':'job:')+j.id}
+export function jobKey(j:Pick<Job,'id'|'external'>){return (j.external?'external:':'job:')+j.id}

@@ -1,0 +1,227 @@
+{
+  "aa6fb0bf-499d-49b8-bbef-461cd7b9d81d": {
+    "revision": "928d24ff",
+    "branch": [
+      "הצורן 13, קריית גת",
+      "13 HaTzoran St., Kiryat Gat"
+    ],
+    "schedule": [
+      "שתי משמרות 07:45–16:00 ושלוש 07:45–17:00",
+      "Two shifts 07:45–16:00 and three 07:45–17:00"
+    ],
+    "transport": [
+      "הסעות בתוך העיר",
+      "Shuttles within the city"
+    ]
+  },
+  "3a2a8dbf-18e1-4e63-9871-0fb319969803": {
+    "revision": "94fecb09",
+    "branch": [
+      "הוד השרון, חולון, ראשון לציון ורחובות",
+      "Hod HaSharon, Holon, Rishon LeZion and Rehovot"
+    ],
+    "schedule": [
+      "א׳–ה׳ 07:00–16:00 או 15:00–23:00. שישי לסירוגין לפי הסידור.",
+      "Sun–Thu 07:00–16:00 or 15:00–23:00. Alternate Fridays as scheduled."
+    ]
+  },
+  "e00aadaf-5912-4032-8889-ed503dd2ad69": {
+    "revision": "7e6d06e1",
+    "branch": [
+      "סניף המרכבה, חולון",
+      "HaMerkava branch, Holon"
+    ],
+    "schedule": [
+      "בוקר 08:00–16:00. ערב 12:00–20:00 לפחות פעמיים בשבוע. שישי לסירוגין עד 12:00.",
+      "Morning 08:00–16:00. Evening 12:00–20:00 at least twice weekly. Alternate Fridays until 12:00."
+    ]
+  },
+  "ab2e4693-8d49-43aa-add3-1934e4c642ed": {
+    "revision": "5a7e7c2e",
+    "branch": [
+      "קריית גת",
+      "Kiryat Gat"
+    ],
+    "schedule": [
+      "שלוש משמרות 07:45–16:00 ושתיים 07:45–17:00",
+      "Three shifts 07:45–16:00 and two 07:45–17:00"
+    ]
+  },
+  "359f93f0-cb7b-458c-94a1-0ae9203b77f3": {
+    "revision": "8eb206d5",
+    "branch": [
+      "אבן יהודה או מודיעין",
+      "Even Yehuda or Modi'in"
+    ],
+    "schedule": [
+      "א׳–ה׳ מ־06:00 עד סוף הקו. שישי לסירוגין 06:30–15:00, בגמישות.",
+      "Sun–Thu from 06:00 until route completion. Alternate Fridays 06:30–15:00, with flexibility."
+    ]
+  },
+  "4da36aaa-7c7b-4750-b37f-2fadf1ee1ac1": {
+    "revision": "e38dc978",
+    "branch": [
+      "שדרות הרכס 58, מודיעין",
+      "58 HaReches Blvd., Modi'in"
+    ],
+    "schedule": [
+      "08:00–17:00. שישי לפי הצורך 07:45–12:45, לרוב פעמיים בחודש.",
+      "08:00–17:00. Fridays as needed 07:45–12:45, usually twice a month."
+    ],
+    "transport": [
+      "אין הסעות",
+      "No shuttle service"
+    ]
+  },
+  "9416a1ee-4aea-4c98-8cb0-f95c88fe4ff0": {
+    "revision": "b1e6e6f3",
+    "branch": [
+      "אבן יהודה, אילת, יקנעם עילית, מודיעין וקריית גת",
+      "Even Yehuda, Eilat, Yokneam Illit, Modi'in and Kiryat Gat"
+    ],
+    "schedule": [
+      "א׳–ה׳ מסביבות 06:00 עד סוף הקו. שישי לסירוגין 06:30–15:00, בגמישות.",
+      "Sun–Thu from around 06:00 until route completion. Alternate Fridays 06:30–15:00, with flexibility."
+    ]
+  },
+  "cb3d77f6-97ad-4e0e-9853-d075a67e236b": {
+    "revision": "30f9b2f0",
+    "branch": [
+      "רימון 4, אזור התעשייה מבוא כרמל",
+      "4 Rimon St., Mevo Carmel industrial zone"
+    ],
+    "schedule": [
+      "07:00–16:00 או 08:00–17:00 לפי המחלקה. שישי לפי הצורך.",
+      "07:00–16:00 or 08:00–17:00 by department. Fridays as needed."
+    ],
+    "pay": [
+      "בסיס 8,000 ₪ ברוטו",
+      "₪8,000 gross base pay"
+    ]
+  },
+  "99eeda84-19db-4887-980f-4dc7d3b8caef": {
+    "revision": "271822e5",
+    "branch": [
+      "אבן יהודה",
+      "Even Yehuda"
+    ],
+    "schedule": [
+      "07:00–16:00 או 08:00–17:00 לפי המחלקה. שישי לפי הצורך.",
+      "07:00–16:00 or 08:00–17:00 by department. Fridays as needed."
+    ]
+  },
+  "d708b3d4-5e83-48ed-b1a7-526a1b5ba6e9": {
+    "revision": "7d617322",
+    "branch": [
+      "הוד השרון, חולון, פתח תקווה, ראשון לציון ורחובות",
+      "Hod HaSharon, Holon, Petah Tikva, Rishon LeZion and Rehovot"
+    ],
+    "schedule": [
+      "עבודה במשמרות",
+      "Shift work"
+    ]
+  },
+  "5ed09ee8-8ded-4ed4-b9bd-1f53a27d2309": {
+    "revision": "38241c51",
+    "branch": [
+      "המשביר לחקלאי הדסים, אבן יהודה",
+      "HaMashbir LaHaklai Hadassim, Even Yehuda"
+    ]
+  },
+  "3a122260-bb59-4050-899c-47eab7d5d743": {
+    "revision": "f9c20cbc",
+    "schedule": [
+      "משמרות של 10–12 שעות, תחילה ב־09:00 או 10:00 וסיום ב־19:00 או 21:00 לפי הסניף.",
+      "10–12-hour shifts, starting at 09:00 or 10:00 and ending at 19:00 or 21:00 by branch."
+    ]
+  },
+  "4433bb8a-e0f7-426c-aabf-6435134e1d47": {
+    "revision": "e0d58a53",
+    "branch": [
+      "אודם 4, פתח תקווה",
+      "4 Odem St., Petah Tikva"
+    ],
+    "schedule": [
+      "08:00–17:00",
+      "08:00–17:00"
+    ]
+  },
+  "6a08cff1-1e60-4e4c-97c2-29bf65828cb8": {
+    "revision": "e3c9c9d4",
+    "branch": [
+      "חולון",
+      "Holon"
+    ],
+    "schedule": [
+      "08:00–16:00, עם גמישות בשעות",
+      "08:00–16:00, with flexible hours"
+    ]
+  },
+  "7f58143f-d0c9-466c-930d-85c99c457544": {
+    "revision": "5abea307",
+    "branch": [
+      "שדרות הרכס 58, סניף מודיעין",
+      "58 HaReches Blvd., Modi'in branch"
+    ],
+    "schedule": [
+      "א׳–ה׳ תחילה 07:00–07:30, סיום 16:00–16:30 או אצל הלקוח האחרון. שישי לסירוגין.",
+      "Sun–Thu start 07:00–07:30, finish 16:00–16:30 or at the last customer. Alternate Fridays."
+    ],
+    "transport": [
+      "הגעה עצמאית בחפיפה עד לקבלת רכב חברה",
+      "Own transport during training until a company vehicle is provided"
+    ]
+  },
+  "1c837f2d-da4c-4a44-be96-990ccefdb36e": {
+    "revision": "2ee01b55",
+    "branch": [
+      "אודם 4, פתח תקווה",
+      "4 Odem St., Petah Tikva"
+    ],
+    "schedule": [
+      "08:00–17:00",
+      "08:00–17:00"
+    ],
+    "pay": [
+      "בסיס 37.87 ₪ לשעה ובונוסים לפי יעדי גבייה",
+      "₪37.87 hourly base plus bonuses tied to collections targets"
+    ]
+  },
+  "c3338db1-96cd-4078-a1ec-2d1a5b1adbe7": {
+    "revision": "72b4b1c2",
+    "branch": [
+      "הצורן 13, קריית גת",
+      "13 HaTzoran St., Kiryat Gat"
+    ],
+    "schedule": [
+      "שתי משמרות 07:45–16:00 ושלוש 07:45–17:00",
+      "Two shifts 07:45–16:00 and three 07:45–17:00"
+    ],
+    "pay": [
+      "40 ₪ לשעה ובונוסים בכפוף לעמידה ביעדים",
+      "₪40 per hour plus performance-based bonuses"
+    ]
+  },
+  "eb8cc1d5-30cb-4299-8cf6-63a59820be62": {
+    "revision": "f0a23a17",
+    "branch": [
+      "חולון",
+      "Holon"
+    ],
+    "schedule": [
+      "08:00–16:00",
+      "08:00–16:00"
+    ],
+    "pay": [
+      "10,500 ₪",
+      "₪10,500"
+    ]
+  },
+  "829aab7d-a57d-4938-b676-d0fde922064c": {
+    "revision": "804aae7a",
+    "branch": [
+      "חולון",
+      "Holon"
+    ]
+  }
+}

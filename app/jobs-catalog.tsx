@@ -2,16 +2,18 @@
 import LocationInput from './location-input';
 import FieldPicker from './field-picker';
 import RoleInput from './role-input';
-import {fieldMatches,roleMatches,taxonomyKeywordMatches,careerLabel} from '../lib/career-taxonomy.mjs';
+import {careerLabel} from '../lib/career-taxonomy.mjs';
 import {regions} from '../lib/israel-geography.mjs';
 import {regionMatches} from '../lib/job-regions.mjs';
 import RegionPicker from './region-picker';
 import UiIcon from './ui-icon';
 import JobMatchBadge from './job-match-badge';
 import {useState,useEffect,useMemo} from 'react';
-import type {Job} from './models';import {terms,jobKey} from './models';import {locationMatches} from '../lib/location-search.mjs';
+import type {Job} from './models';import {terms,jobKey} from './models';
 import {db} from '../lib/supabase';
-export default function JobsCatalog({jobs,loading,lang,onOpen,onSave,saved,onShare,heading,initialSearch,matches,onBrowse}:{onBrowse?:()=>void;matches?:React.ComponentProps<typeof JobMatchBadge>['matches'];initialSearch?:{query:string;location:string;region?:string;role?:string;category:string};heading?:string;jobs:Job[];loading:boolean;lang:'he'|'en';onOpen:(j:Job)=>void;onSave:(j:Job)=>void;saved:Set<string>;onShare:(j:Job)=>void}){
+import {matchesSearch} from '../lib/candidate-job-search.mjs';
+import {SaveCandidateSearch} from './candidate-job-searches';
+export default function JobsCatalog({jobs,loading,lang,onOpen,onSave,saved,onShare,heading,initialSearch,matches,onBrowse,canSaveSearch}:{canSaveSearch?:boolean;onBrowse?:()=>void;matches?:React.ComponentProps<typeof JobMatchBadge>['matches'];initialSearch?:{query:string;location:string;region?:string;role?:string;category:string};heading?:string;jobs:Job[];loading:boolean;lang:'he'|'en';onOpen:(j:Job)=>void;onSave:(j:Job)=>void;saved:Set<string>;onShare:(j:Job)=>void}){
  const he=lang==='he',tr=(a:string,b:string)=>he?a:b;const [query,Q]=useState(''),[role,ROLE]=useState(''),[location,L]=useState(''),[region,G]=useState(''),[category,C]=useState(''),[type,T]=useState(''),[mode,M]=useState(''),[experience,E]=useState(''),[minSalary,S]=useState(''),[sort,O]=useState('newest'),[view,V]=useState('list'),[page,Page]=useState(0);
  useEffect(()=>{if(initialSearch){Q(initialSearch.query);ROLE(initialSearch.role??'');L(initialSearch.location);G(initialSearch.region??'');C(initialSearch.category)}},[initialSearch?.query,initialSearch?.role,initialSearch?.location,initialSearch?.region,initialSearch?.category]);
  useEffect(()=>{Page(0)},[query,role,location,region,category,type,mode,experience,minSalary,sort]);
@@ -33,11 +35,14 @@ export default function JobsCatalog({jobs,loading,lang,onOpen,onSave,saved,onSha
  },[query]);
  const hasFilters=!!(query||role||location||region||category||type||mode||experience||minSalary);
  const clear=()=>{ROLE('');Q('');L('');G('');C('');T('');M('');E('');S('')};
- const queryMatches=(j:Job)=>!query||taxonomyKeywordMatches(j,query)||((remoteMatches?.query===query&&remoteMatches.ids.has(jobKey(j)))||expandedQuery.some(term=>(j.title+' '+j.description+' '+j.organization?.name+' '+j.category).toLocaleLowerCase().includes(term.toLocaleLowerCase())));
+ const filters={query,role,region,location,category};
  const cityJobs=useMemo(()=>jobs.filter(j=>regionMatches(j.location,region)),[jobs,region]);
- const result=jobs.filter(j=>(!role?queryMatches(j):roleMatches(j,role))&&regionMatches(j.location,region)&&locationMatches(j.location,location)&&fieldMatches(j,category)&&(!type||j.type===type)&&(!mode||j.work_mode===mode)&&(!experience||(j.experience_years!=null&&(experience==='0'?j.experience_years===0:experience==='1'?j.experience_years>0&&j.experience_years<=2:experience==='3'?j.experience_years>=3&&j.experience_years<=5:j.experience_years>5)))&&(!minSalary||(j.salary_max!=null&&j.salary_max>=Number(minSalary)))).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):Date.parse(b.created_at??b.verified_at??'1970-01-01')-Date.parse(a.created_at??a.verified_at??'1970-01-01'));
+ const keywordMatches=remoteMatches?.query===query?remoteMatches.ids:new Set<string>();
+ const result=jobs.filter(j=>matchesSearch(j,filters,keywordMatches,expandedQuery)&&(!type||j.type===type)&&(!mode||j.work_mode===mode)&&(!experience||(j.experience_years!=null&&(experience==='0'?j.experience_years===0:experience==='1'?j.experience_years>0&&j.experience_years<=2:experience==='3'?j.experience_years>=3&&j.experience_years<=5:j.experience_years>5)))&&(!minSalary||(j.salary_max!=null&&j.salary_max>=Number(minSalary)))).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):Date.parse(b.created_at??b.verified_at??'1970-01-01')-Date.parse(a.created_at??a.verified_at??'1970-01-01'));
  const typeLabel=(s:string)=>s==='full-time'?tr('משרה מלאה','Full-time'):s==='part-time'?tr('משרה חלקית','Part-time'):s==='contract'?tr('חוזה','Contract'):tr('היקף לא נמסר','Type not provided');
  return <section id="positions" className="catalog"><div className="catalogTitle"><div><span className="eyebrow">hr-ai.tech / {tr('משרות','JOBS')}</span><h2>{heading??tr('משרות פתוחות','Open positions')} <span className="count">{loading?'…':jobs.length}</span></h2><p>{tr('מצא את ההזדמנות הבאה שלך','Find your next opportunity')}</p></div></div><form className="catalogSearch" onSubmit={e=>e.preventDefault()}><label>{tr('תחום','Field')}<FieldPicker jobs={jobs} lang={lang} value={category} onChange={v=>{C(v);Q('');ROLE('')}}/></label><label>{tr('תפקיד או מילת מפתח','Role or keyword')}<RoleInput jobs={jobs} field={category} lang={lang} value={query} onChange={v=>{Q(v);ROLE('')}} onSelect={(id,label)=>{Q(label);ROLE(id)}}/></label><label>{tr('אזור','Region')}<RegionPicker jobs={jobs} lang={lang} value={region} onChange={value=>{G(value);L('')}}/></label><label>{tr('עיר','City')}<LocationInput citiesOnly jobs={cityJobs} region={region} lang={lang} value={location} onChange={L}/></label><button className="gradientButton">⌕ {tr('חיפוש משרות','Search jobs')}</button></form>
+ {canSaveSearch&&<SaveCandidateSearch filters={filters} lang={lang}/>}
+
  {hasFilters&&<div className="activeJobFilters"><strong>{tr('מסננים פעילים','Active filters')}</strong>{[
   ['field',tr('תחום','Field'),careerLabel(category,lang)], ['role',tr('תפקיד או מילת מפתח','Role or keyword'),role?careerLabel(role,lang):query],
   ['region',tr('אזור','Region'),regions.find(entry=>entry.key===region)?.[lang]??region], ['city',tr('עיר','City'),location], ['type',tr('סוג משרה','Employment type'),type?typeLabel(type):''],
