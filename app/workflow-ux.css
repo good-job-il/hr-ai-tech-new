@@ -27,3 +27,13 @@
 }
 .workflowCandidateAssignments {display:grid;gap:7px;margin-block:14px}
 .workflowMobilePool article {display:grid;gap:4px;justify-items:start}
+.candidateExperienceMatch {
+  display: grid;
+  gap: 0.2rem;
+  margin-block: 0.35rem 0.2rem;
+  max-inline-size: 36ch;
+  font-size: 0.85rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
