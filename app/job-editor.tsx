@@ -4,9 +4,11 @@ import {useEffect,useRef,useState} from 'react';
 import {validateJob} from '../lib/domain.mjs';
 import type {Job} from './models';
 import {JobClientSelect} from './organization-operations';
+import {db} from '../lib/supabase';
 
 const draftKeys=['client','title','location','description','responsibilities','requirements','benefits','category','work_mode','experience','salary_min','salary_max','is_public','type'] as const;
 type Draft=Partial<Record<typeof draftKeys[number],string>>;
+type WorkingCopy={id:string;name:string;kind:'draft'|'template';fields:Draft;revision:number};
 function readJob(form:HTMLFormElement,fallbackClient?:string|null){
   const fields=new FormData(form);
   const text=(name:string)=>String(fields.get(name)??'').trim();
@@ -18,8 +20,9 @@ function readJob(form:HTMLFormElement,fallbackClient?:string|null){
 }
 export type JobEditorValues=ReturnType<typeof readJob>;
 
-export default function JobEditor({org,userId,lang,editing,busy,onSave}:{
+export default function JobEditor({org,userId,lang,editing,copyFrom,busy,onSave}:{
   org:{id:string;kind:string};userId:string;lang:'he'|'en';editing:Job|null;busy:boolean;onSave:(job:JobEditorValues)=>Promise<boolean>;
+  copyFrom?:Job|null;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const key='hr-ai.job-draft.'+userId+'.'+org.id;
@@ -29,16 +32,38 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave}:{
   const [draft,setDraft]=useState<Draft|null>(null);
   const [preview,setPreview]=useState<JobEditorValues|null>(null);
   const [notice,setNotice]=useState('');
+  const [copies,setCopies]=useState<WorkingCopy[]>([]);
+  const [activeCopy,setActiveCopy]=useState<WorkingCopy|null>(null);
+  const [loadingCopy,setLoadingCopy]=useState(false);
+  const [formVersion,setFormVersion]=useState(0);
+  const [copiesVersion,setCopiesVersion]=useState(0);
+  const workingCopyPending=useRef(false);
   useEffect(()=>{
     let restored:Draft={};
-    if(!editing)try{
+    if(!editing&&copyFrom){
+      restored={
+        ...Object.fromEntries(draftKeys.map(field=>[field,String(copyFrom[field as keyof Job]??'')])),
+        experience:String(copyFrom.experience_years??''),is_public:'',
+      };
+    }else if(!editing)try{
       const saved=JSON.parse(localStorage.getItem(key)??'null');
       if(saved&&typeof saved==='object'){
         for(const field of draftKeys)if(typeof saved[field]==='string')restored[field]=saved[field];
       }
     }catch{}
     setDraft(restored);
-  },[editing,key]);
+  },[editing,copyFrom,key]);
+  useEffect(()=>{
+    if(editing||!db)return;
+    let current=true;
+    void db.from('organization_job_working_copies').select('id,name,kind,fields,revision')
+      .eq('organization_id',org.id).order('updated_at',{ascending:false}).then(result=>{
+        if(!current)return;
+        if(result.error)setNotice(t('טעינת טיוטות הצוות והתבניות נכשלה.','Could not load team drafts and templates.'));
+        else setCopies(result.data??[]);
+      });
+    return()=>{current=false;};
+  },[org.id,editing,lang,copiesVersion]);
   useEffect(()=>{if(preview)reviewHeading.current?.focus()},[preview]);
 
   function saveDraft(){
@@ -49,6 +74,33 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave}:{
       localStorage.setItem(key,JSON.stringify(snapshot));
       setNotice(t('הטיוטה נשמרה בדפדפן הזה.','Draft saved in this browser.'));
     }catch{setNotice(t('הטיוטה לא נשמרה. אפשר לנסות שוב.','The draft could not be saved. Please try again.'))}
+  }
+
+  async function saveWorkingCopy(kind:WorkingCopy['kind']){
+    if(!form.current||!db||workingCopyPending.current)return;
+    const values=new FormData(form.current);
+    const fields=Object.fromEntries(draftKeys.map(field=>[field,String(values.get(field)??'')]));
+    const name=fields.title.trim();
+    if(!name){setNotice(t('יש למלא שם תפקיד לפני השמירה.','Enter a job title before saving.'));return;}
+    if(kind==='template')fields.client='';
+    const project=activeCopy?.kind===kind?activeCopy:null;
+    const table=db.from('organization_job_working_copies');
+    workingCopyPending.current=true;
+    setLoadingCopy(true);
+    try{
+      const result=project
+        ?await table.update({fields,name,revision:project.revision+1,updated_at:new Date().toISOString()})
+          .eq('organization_id',org.id).eq('id',project.id).eq('revision',project.revision).select('id,name,kind,fields,revision').maybeSingle()
+        :await table.insert({organization_id:org.id,kind,name,fields}).select('id,name,kind,fields,revision').single();
+      if(result.error||!result.data){
+        setNotice(t('השמירה נכשלה או שהעותק השתנה. פתחו את הגרסה המעודכנת.','Could not save, or the copy changed. Open the latest version.'));
+        setCopiesVersion(version=>version+1);
+        return;
+      }
+      if(kind==='draft')setActiveCopy(result.data);
+      setNotice(kind==='draft'?t('טיוטת הצוות נשמרה.','Team draft saved.'):t('התבנית נשמרה.','Template saved.'));
+      setCopiesVersion(version=>version+1);
+    }finally{workingCopyPending.current=false;setLoadingCopy(false);}
   }
 
   function review(){
@@ -75,8 +127,19 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave}:{
     if(busy)return;
     if(await onSave(preview)&&!editing)try{localStorage.removeItem(key)}catch{}
   }}>
-    <div hidden={!!preview}>
+    <div hidden={!!preview} key={formVersion}>
       <h2>{editing?t('עריכת משרה','Edit job'):t('משרה חדשה','New job')}</h2>
+      {!editing&&copies.length>0&&<label>{t('טעינת טיוטת צוות או תבנית','Load a team draft or template')}<select defaultValue={activeCopy?.id??''} onChange={event=>{
+        const copy=copies.find(item=>item.id===event.target.value);
+        if(!copy)return;
+        setDraft(copy.kind==='template'?{...copy.fields,client:'',is_public:''}:copy.fields);
+        setActiveCopy(copy.kind==='draft'?copy:null);
+        setFormVersion(version=>version+1);
+        setNotice(t('העותק נטען לעריכה.','Working copy loaded.'));
+      }}>
+        <option value="">{t('בחירת עותק שמור','Choose a working copy')}</option>
+        {copies.map(copy=><option value={copy.id} key={copy.id}>{copy.kind==='draft'?t('טיוטה','Draft'):t('תבנית','Template')} · {copy.name}</option>)}
+      </select></label>}
       <fieldset><legend>{t('פרטי חובה','Required details')}</legend>
         <label>{t('שם התפקיד','Job title')}<input name="title" defaultValue={editing?.title??draft.title} required maxLength={120}/></label>
         <label>{t('מיקום','Location')}<input name="location" defaultValue={editing?.location??draft.location} required maxLength={120}/></label>
@@ -96,6 +159,8 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave}:{
       <div className="workflowActions">
         <button type="button" className="gradientButton" onClick={review}>{t('תצוגה מקדימה','Preview')}</button>
         {!editing&&<button type="button" onClick={saveDraft}>{t('שמירת טיוטה','Save draft')}</button>}
+        {!editing&&<button type="button" disabled={loadingCopy} onClick={()=>void saveWorkingCopy('draft')}>{t('שמירה כטיוטת צוות','Save team draft')}</button>}
+        {!editing&&<button type="button" disabled={loadingCopy} onClick={()=>void saveWorkingCopy('template')}>{t('שמירה כתבנית לארגון','Save organization template')}</button>}
       </div>
     </div>
     {preview&&<section className="jobEditorPreview">

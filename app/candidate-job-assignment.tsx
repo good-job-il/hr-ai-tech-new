@@ -6,12 +6,13 @@ import type {HiringTarget} from '../lib/recruitment-context';
 import type {OrganizationJob} from './models';
 import './recruitment-work.css';
 
-export default function CandidateJobAssignment({orgId,userId,candidateId,jobs,agency,lang,onOpen,initiallyOpen=false}:{
+export default function CandidateJobAssignment({orgId,userId,candidateId,jobs,agency,lang,onOpen,onAssigned,initialJobId='',initiallyOpen=false}:{
   orgId:string; userId:string; candidateId:string; jobs:OrganizationJob[]; agency:boolean; lang:'he'|'en';
   onOpen:(target:HiringTarget)=>void; initiallyOpen?:boolean;
+  initialJobId?:string; onAssigned?:()=>void;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
-  const [show,setShow]=useState(initiallyOpen),[jobId,setJobId]=useState(''),[request,setRequest]=useState(false);
+  const [show,setShow]=useState(initiallyOpen),[jobId,setJobId]=useState(initialJobId),[request,setRequest]=useState(false);
   const [saved,setSaved]=useState<HiringTarget|null>(null),[busy,setBusy]=useState(false);
   const [message,setMessage]=useState(''),[error,setError]=useState('');
   const submitting=useRef(false);
@@ -28,6 +29,7 @@ export default function CandidateJobAssignment({orgId,userId,candidateId,jobs,ag
         if(result.error){setError(placementError(result.error.code,lang==='he'));return;}
         target={jobId,recordId:result.data.id,manual:true};
         setSaved(target);
+        onAssigned?.();
         setMessage(t('המועמד שויך למשרה.','Candidate assigned to the job.'));
       }
       if(request&&agency&&job?.client_id){

@@ -37,3 +37,33 @@
   overflow-wrap: anywhere;
   text-align: start;
 }
+.candidateSearchContext {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.65rem;
+  border:1px solid #dcdcf1;
+  border-radius:12px;
+  padding:12px;
+  margin-block-end:12px;
+}
+.candidateSearchContext > div {
+  display:grid;
+  gap:.2rem;
+  margin-inline-end:auto;
+}
+.candidateSearchActions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.35rem;
+  margin-block-start:.45rem;
+}
+.candidateSearchActions button {font-size:.8rem; min-height:36px;}
+.candidateWorkFilters {
+  min-inline-size:0;
+  border:1px solid #dcdcf1;
+  border-radius:12px;
+  margin:12px 0;
+  padding:8px 12px;
+}

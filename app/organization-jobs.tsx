@@ -9,9 +9,11 @@ import OrganizationReports from './organization-reports';
 import UiIcon from './ui-icon';
 import './organization-workspace-design.css';
 
-export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRefresh,onAdd,onEdit,initialJob='',target,memory,onReturn}:{
+export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRefresh,onAdd,onEdit,onCopy,onFindCandidates,initialJob='',target,memory,onReturn}:{
   jobs:OrganizationJob[];apps:Application[];orgId:string;userId:string;role:string;lang:'he'|'en';
   onRefresh:()=>Promise<void>;onAdd?:()=>void;onEdit?:(job:Job)=>void;initialJob?:string;
+  onCopy?:(job:Job)=>void;
+  onFindCandidates?:(job:OrganizationJob)=>void;
   target?:HiringTarget;memory:RecruitmentListMemory;onReturn?:()=>void;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
@@ -77,7 +79,7 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
       <div className="organizationJobFilters">
         <label>{t('חיפוש משרה','Find job')}<input value={query} placeholder={t('שם המשרה או מיקום','Job title or location')} onChange={e=>setQuery(e.target.value)}/></label>
         <label>{t('סטטוס','Status')}<select value={status} onChange={e=>setStatus(e.target.value)}>
-          <option value="all">{t('כל הסטטוסים','All statuses')}</option><option value="open">{t('פתוחות','Open')}</option><option value="closed">{t('סגורות','Closed')}</option>
+          <option value="all">{t('כל הסטטוסים','All statuses')}</option><option value="open">{t('פתוחות','Open')}</option><option value="closed">{t('ארכיון: משרות סגורות','Archive: closed jobs')}</option>
         </select></label>
         <label>{t('תצוגה באתר','Visibility')}<select value={visibility} onChange={e=>setVisibility(e.target.value)}>
           <option value="all">{t('כל המשרות','All jobs')}</option><option value="public">{t('ציבוריות','Public')}</option><option value="internal">{t('פנימיות','Internal')}</option>
@@ -111,6 +113,8 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
             {job.is_public===false&&<span className="badge">{t('פנימית','Internal')}</span>}
           </div></div>
           {onEdit&&<button onClick={()=>onEdit(job)}>{t('עריכת משרה','Edit job')}</button>}
+          {onCopy&&<button type="button" onClick={()=>onCopy(job)}>{t('שכפול לטיוטה','Copy to draft')}</button>}
+          {onFindCandidates&&job.status==='open'&&<button type="button" className="gradientButton" onClick={()=>onFindCandidates(job)}>{t('מצא מועמדים למשרה הזאת','Find candidates for this job')}</button>}
         </header>
         <div className="orgViewTabs organizationJobTabs">
           {[['candidates',t('מועמדים למשרה','Applicants')],['details',t('פרטי משרה','Job details')],['activity',t('דוח המשרה','Job report')]].map(([key,label])=>
