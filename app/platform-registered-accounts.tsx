@@ -3,7 +3,7 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {db} from '../lib/supabase';
 
-type Registration={registration_date:string|null;verified_count:number;pending_count:number};
+type Registration={registration_date:string|null;verified_count:number};
 type CandidateName={display_name:string;email_verified:boolean};
 const pageSize=50;
 
@@ -76,12 +76,12 @@ export default function PlatformRegisteredAccounts({lang,onClose}:{lang:'he'|'en
 
  return <section className="detailPanel executiveOrganizations" id="registered-candidate-accounts" aria-labelledby="registered-candidate-accounts-heading">
   <div className="sectionHead">
-   <h2 ref={heading} tabIndex={-1} id="registered-candidate-accounts-heading">{t('חשבונות מועמדים רשומים','Registered candidate accounts')}</h2>
+   <h2 ref={heading} tabIndex={-1} id="registered-candidate-accounts-heading">{t('חשבונות מועמדים מאומתים','Verified candidate accounts')}</h2>
    <button type="button" onClick={onClose}>{t('סגירה','Close')}</button>
   </div>
   {error?<p role="alert">{t('לא ניתן לטעון את פירוט ההרשמות.','Unable to load registration details.')}</p>:rows===null?<p role="status">{t('טוען פירוט הרשמות…','Loading registrations…')}</p>:rows.length?
    <div className="executiveTableScroll"><table className="executiveAccountTable">
-    <thead><tr><th scope="col">{t('תאריך הרשמה','Registration date')}</th><th scope="col">{t('מייל מאומת','Email confirmed')}</th><th scope="col">{t('ממתינים לאימות','Awaiting confirmation')}</th></tr></thead>
+    <thead><tr><th scope="col">{t('תאריך הרשמה','Registration date')}</th><th scope="col">{t('חשבונות מאומתים','Verified accounts')}</th></tr></thead>
     <tbody>{rows.slice(0,pageSize).map(row=>{
      const date=row.registration_date;
      const label=date?new Date(date+'T00:00:00Z').toLocaleDateString(he?'he-IL':'en-US',{timeZone:'UTC'}):t('ללא תאריך','No date');
@@ -92,9 +92,8 @@ export default function PlatformRegisteredAccounts({lang,onClose}:{lang:'he'|'en
         <span>{label}</span><span aria-hidden="true">{expanded?'−':'+'}</span>
        </button></td>
        <td data-count>{row.verified_count}</td>
-       <td data-count>{row.pending_count}</td>
       </tr>
-      {expanded&&<tr><td colSpan={3}><NamesForDate date={date} lang={lang}/></td></tr>}
+      {expanded&&<tr><td colSpan={2}><NamesForDate date={date} lang={lang}/></td></tr>}
      </Fragment>;
     })}</tbody>
    </table></div>:<p>{t('אין חשבונות להצגה.','There are no accounts to show.')}</p>}
