@@ -17,10 +17,11 @@ test('platform application details match the counter and keep applicant contacts
   await pg.exec("insert into public.job_sources(id,company,career_url) values ('fixture','External Employer','https://example.invalid')");
   await pg.query(`insert into public.external_jobs(id,source_id,source_url,title,location,verified_at,verification_method)
     values ($1,'fixture','https://example.invalid/job','External job','Test city',now(),'public-browser')`,[external]);
-  await pg.query(`insert into public.applications(job_id,external_job_id,candidate_id,guest_email,cover_letter,status,created_at) values
-    ($1,null,$4,null,'Application','reviewing','2026-01-04'),
-    (null,$3,null,'guest@example.invalid','','submitted','2026-01-05'),
-    ($2,null,null,'test@example.invalid','','submitted','2026-01-06')`,[job,testJob,external,candidate]);
+  await pg.query(`insert into public.applications(job_id,external_job_id,candidate_id,guest_email,cover_letter,status,created_at,is_test) values
+    ($1,null,$4,null,'Application','reviewing','2026-01-04',false),
+    (null,$3,null,'guest@example.invalid','','submitted','2026-01-05',false),
+    ($2,null,null,'test@example.invalid','','submitted','2026-01-06',false),
+    ($1,null,null,'flagged@example.invalid','','submitted','2026-01-07',true)`,[job,testJob,external,candidate]);
 
   const details=(offset=0)=>pg.query('select * from public.platform_application_details($1)',[offset]);
   await pg.exec('set role anon');
@@ -39,5 +40,7 @@ test('platform application details match the counter and keep applicant contacts
   assert.equal(result[0].submitted_at.toISOString(),'2026-01-05T00:00:00.000Z');
   assert.deepEqual((await details(1)).rows,[result[1]]);
   assert.deepEqual(Object.keys(result[0]),['applicant_name','applicant_hint','is_guest','job_title','submitted_at','application_status']);
+  await pg.exec('reset role');
+  assert.equal((await pg.query('select count(*)::int as count from public.applications')).rows[0].count,4);
  } finally {await pg.close();}
 });
