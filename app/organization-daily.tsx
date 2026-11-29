@@ -27,7 +27,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   const [applicantNames,setApplicantNames]=useState<Record<string,string>>({});
   const newApplications=applications.filter(a=>a.status==='submitted'&&a.job?.organization_id===org.id)
     .sort((a,b)=>a.created_at.localeCompare(b.created_at));
-  const applicantIds=Array.from(new Set(newApplications.slice(0,20).map(item=>item.candidate_id))).join(',');
+  const applicantIds=Array.from(new Set(newApplications.slice(0,20).map(item=>item.candidate_id).filter(Boolean))).join(',');
   const locale=lang==='he'?'he-IL':'en-GB';
   const dateTime=(value:string)=>new Date(value).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',dateStyle:'short'}).format(new Date());
@@ -109,7 +109,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       run:()=>open({jobId:event.job_id,recordId:event.record_id,manual:true}),
     })),
     ...myAssignments.slice(0,20).map(item=>({
-      id:item.id,text:applicantNames[item.candidate_id]||t('מועמדות חדשה','New application'),context:item.job?.title,detail:item.created_at,time:true,kind:'submitted',
+      id:item.id,text:item.guest_email||applicantNames[item.candidate_id??'']||t('מועמדות חדשה','New application'),context:item.job?.title,detail:item.created_at,time:true,kind:'submitted',
       label:t('פתיחת מועמדות','Open application'),run:()=>open({jobId:item.job!.id,recordId:item.id}),
       owner:item.handler_id===userId?t('משויך אליי','Assigned to me'):t('טרם שויך','Unassigned'),
     })),
@@ -161,7 +161,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
         <button onClick={()=>open(item.target)}>{openLabel}</button>
       </article>)}{!interviews.length&&<p className="queueEmpty">{t('אין ראיונות קרובים.','No upcoming interviews.')}</p>}</>}
       {!loading&&activeTab==='applications'&&<>{newApplications.slice(0,20).map(item=><article className="orgWorkRow" key={item.id}>
-        <UiIcon name="jobs"/><div><b dir="auto">{applicantNames[item.candidate_id]||t('מועמדות חדשה','New application')}</b><small dir="auto">{item.job?.title}</small></div><small>{dateTime(item.created_at)}</small>
+        <UiIcon name="jobs"/><div><b dir="auto">{item.guest_email||applicantNames[item.candidate_id??'']||t('מועמדות חדשה','New application')}</b><small dir="auto">{item.job?.title}</small></div><small>{dateTime(item.created_at)}</small>
         <button onClick={()=>open({jobId:item.job!.id,recordId:item.id})}>{t('פתיחת מועמדות','Open application')}</button>
       </article>)}{!newApplications.length&&<p className="queueEmpty">{t('אין מועמדויות חדשות.','No new applications.')}</p>}
       {newApplications.length>20&&<button className="queueMore" onClick={()=>onNavigate('org-jobs')}>{t('לכל המועמדויות','All applications')}</button>}</>}
