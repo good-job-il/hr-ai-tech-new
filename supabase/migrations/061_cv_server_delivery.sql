@@ -29,14 +29,5 @@ end$$;
 revoke all on function public.candidate_cv_download(text) from public,anon;
 grant execute on function public.candidate_cv_download(text) to authenticated;
 
--- CV bytes may only be served by the no-store server endpoint after a user-JWT
--- authorization RPC. Metadata listing remains available under the existing RLS.
--- Restrictive policy also blocks signing, S3 reads and newly added read policies.
-create policy cv_server_delivery_only on storage.objects as restrictive for select to authenticated
-using(bucket_id not in ('organization-cvs','candidate-cvs')
- or storage.allow_any_operation(array['object.list','object.list_v2']));
-
--- IMPORTANT: deploy only with SUPABASE_SECRET_KEY configured; purge legacy CV
--- bucket CDN caches and rotate legacy object paths before acceptance, preserving
--- bytes and document references. A cached or pre-issued signed URL bypasses RLS.
+-- Release the byte-read policy separately, after the application uses /api/cv.
 commit;

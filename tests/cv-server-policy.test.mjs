@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { testDatabase, actAs } from './support/database.mjs';
 
-test('CV metadata can be listed but raw download, signing and S3 bytes are blocked; RPC enforces current grant', async () => {
-  const pg = await testDatabase();
+const cutoverMigration = '081_cv_server_delivery_cutover.sql';
+
+test('CV rollout preserves authorized direct access before cutover and requires the server after cutover', async () => {
+  const pg = await testDatabase({ beforeMigration: cutoverMigration });
   try {
     const admin = 'c1000000-0000-4000-8000-000000000001', recruiter = 'c1000000-0000-4000-8000-000000000002';
     await pg.query('insert into auth.users(id) values($1),($2)', [admin, recruiter]);
@@ -23,6 +26,13 @@ test('CV metadata can be listed but raw download, signing and S3 bytes are block
     await pg.query("select set_member_permission($1,$2,'cv.download',true)", [org, recruiter]);
     await actAs(pg, recruiter);
     assert.equal((await pg.query('select candidate_document_download($1) path', [doc])).rows[0].path, path);
+    await pg.query("select set_config('storage.operation','object.get_authenticated',false)");
+    assert.deepEqual((await pg.query("select name from storage.objects order by name")).rows.map(row => row.name).sort(), [path, ownPath].sort());
+    await pg.exec('reset role');
+    await pg.exec(await readFile(new URL('../supabase/migrations/' + cutoverMigration, import.meta.url), 'utf8'));
+    await actAs(pg, recruiter);
+    assert.equal((await pg.query('select candidate_document_download($1) path', [doc])).rows[0].path, path);
+    assert.equal((await pg.query('select candidate_cv_download($1) path', [ownPath])).rows[0].path, ownPath);
     for (const operation of ['object.get_authenticated', 'object.sign', 'object.sign_many', 's3.object.get', 'object.copy', 'unknown']) {
       await pg.query("select set_config('storage.operation',$1,false)", [operation]);
       assert.equal((await pg.query("select name from storage.objects where bucket_id in ('organization-cvs','candidate-cvs')")).rows.length, 0, operation);
