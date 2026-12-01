@@ -21,6 +21,13 @@ test('Candidate keeps personal tools without marketing, recruiting or technical 
   assert.equal(allowed('employers',candidate),true);
 });
 
+test('Employer pricing is public without appearing in workspace navigation',()=>{
+  for(const context of [{signedIn:false,ready:true},candidate,employer,agency,client,admin]) {
+    assert.equal(resolve('employer-pricing',context),'employer-pricing');
+    assert.equal(visible('employer-pricing',context),false);
+  }
+});
+
 test('Direct links cannot mount business or administration components for a candidate',()=>{
   for(const view of managementViews) assert.equal(resolve(view,candidate),'dashboard',view);
   for(const view of candidateViews) assert.equal(resolve(view,candidate),view);

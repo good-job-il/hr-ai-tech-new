@@ -11,6 +11,7 @@ import './brand-wordmark.css';
 import './landing-v2.css';
 import './landing-tech.css';
 import './landing-precision.css';
+import './employers.css';
 import {DEFAULT_LANGUAGE,siteLanguageCopy,sitePageTitle} from '../lib/site-language.mjs';
 import PublicCatalogPreload from './public-catalog-preload';
 export const metadata = { title:sitePageTitle(DEFAULT_LANGUAGE), description:siteLanguageCopy(DEFAULT_LANGUAGE).description, robots:{index:false,follow:false},icons:{icon:'/favicon-48.png',apple:'/apple-touch-icon.png'} };

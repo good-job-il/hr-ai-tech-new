@@ -1,0 +1,8 @@
+.employerPricingLink {
+  margin-inline-start: 10px;
+  margin-block-start: 8px;
+}
+
+.publicHeader nav a.employerNavLink {
+  display: inline-flex;
+}
