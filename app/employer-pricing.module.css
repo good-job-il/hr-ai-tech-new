@@ -59,20 +59,27 @@
   margin-block: 18px 8px;
 }
 
-.actions button {
+.actions :global(.gradientButton) {
   min-height: 46px;
   background: linear-gradient(110deg, #732fd8, #1a58cd);
   font-size: 15px;
 }
 
-.actions a {
+.actions .demoButton {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  font-weight: 650;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--pricing-purple);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
 }
 
-.page:dir(rtl) .actions button svg {
+.page:dir(rtl) .actions :global(.gradientButton) svg {
   transform: scaleX(-1);
 }
 
@@ -210,6 +217,54 @@
 .priceNote {
   margin-block: 12px 0;
   color: var(--pricing-muted);
+}
+
+.demoDialog {
+  width: min(820px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid var(--pricing-border);
+  border-radius: 16px;
+  color: var(--pricing-ink);
+  background: #fff;
+}
+
+.demoDialog::backdrop {
+  background: #141633ad;
+}
+
+.demoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-end: 8px;
+}
+
+.demoHeader h2 {
+  margin: 0;
+  font-size: clamp(17px, 3.5vw, 22px);
+}
+
+.demoHeader button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 22px;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #141633;
+}
+
+.demoNote {
+  color: var(--pricing-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
 }
 
 @media (max-width: 760px) {

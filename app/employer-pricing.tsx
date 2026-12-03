@@ -1,3 +1,4 @@
+import {useRef} from 'react';
 import BrandIcon from './brand-icon';
 import BrandWordmark from './brand-wordmark';
 import UiIcon from './ui-icon';
@@ -25,6 +26,8 @@ export default function EmployerPricing({lang, onStart}: {lang: 'he' | 'en'; onS
   const he = lang === 'he';
   const tr = (hebrew: string, english: string) => he ? hebrew : english;
   const locale = he ? 0 : 1;
+  const demoDialog = useRef<HTMLDialogElement>(null);
+  const demoVideo = useRef<HTMLVideoElement>(null);
 
   return (
     <section className={styles.page} dir={he ? 'rtl' : 'ltr'} aria-labelledby="employer-pricing-title">
@@ -45,7 +48,10 @@ export default function EmployerPricing({lang, onStart}: {lang: 'he' | 'en'; onS
               {tr('נסו בחינם ל־30 יום', 'Try free for 30 days')}
               <UiIcon name="arrow-forward" size={17}/>
             </button>
-            <a href="#recruiting-preview">{tr('לצפייה בהדגמה', 'View the demo')}</a>
+            <button type="button" className={styles.demoButton} aria-haspopup="dialog" onClick={() => demoDialog.current?.showModal()}>
+              <UiIcon name="camera" size={18}/>
+              {tr('לצפייה בהדגמה', 'View the demo')}
+            </button>
           </div>
           <p className={styles.trialNote}>{tr('בלי כרטיס אשראי ובלי חיוב אוטומטי', 'No credit card or automatic billing')}</p>
           <ul className={styles.inclusions}>
@@ -102,6 +108,20 @@ export default function EmployerPricing({lang, onStart}: {lang: 'he' | 'en'; onS
         </article>
       </div>
       <p className={styles.priceNote}>{tr('מחירי הפרסום והקרדיטים יפורסמו לאחר אישורם.', 'Posting and credit prices will be listed once finalized.')}</p>
+      <dialog ref={demoDialog} className={styles.demoDialog} aria-labelledby="employer-demo-title" onClose={() => demoVideo.current?.pause()}>
+        <div className={styles.demoHeader}>
+          <h2 id="employer-demo-title">{tr('הדגמה של מערכת הגיוס', 'Recruitment system demo')}</h2>
+          <form method="dialog">
+            <button type="submit" aria-label={tr('סגירת ההדגמה', 'Close demo')}>×</button>
+          </form>
+        </div>
+        <video ref={demoVideo} controls playsInline preload="none" poster="/media/employer-demo-poster.webp" className={styles.video}>
+          <source src="/media/employer-demo-he.mp4" type="video/mp4"/>
+          <track kind="captions" srcLang="he" label="עברית" src="/media/employer-demo-he.vtt" default={he}/>
+          <track kind="subtitles" srcLang="en" label="English" src="/media/employer-demo-en.vtt" default={!he}/>
+        </video>
+        <p className={styles.demoNote}>{tr('קריינות בעברית. כתוביות בעברית ובאנגלית.', 'Hebrew narration with Hebrew and English captions.')}</p>
+      </dialog>
     </section>
   );
 }

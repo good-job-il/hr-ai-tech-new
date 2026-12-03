@@ -10,7 +10,11 @@ test('Account profile isolation, contact gates, role preservation and private av
  const owner='ec000000-0000-4000-8000-000000000001',candidate='ec000000-0000-4000-8000-000000000002',other='ec000000-0000-4000-8000-000000000003';
  await pg.query("insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values($1,'owner@example.invalid',now(),'{}'),($2,'candidate@example.invalid',now(),'{}'),($3,'other@example.invalid',now(),'{}')",[owner,candidate,other]);
  await assert.rejects(pg.query("insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),'business@example.invalid','{\"account_type\":\"agency\"}')"),/PRIMARY_CONTACT_PHONE_REQUIRED/);
- await pg.query("insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),'business-valid@example.invalid','{\"account_type\":\"employer\",\"contact_phone\":\"0508234567\"}')");
+ const employer=(await pg.query("insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),'business-valid@example.invalid','{\"account_type\":\"employer\",\"full_name\":\"Primary Contact\",\"contact_phone\":\"0508234567\"}') returning id")).rows[0].id;
+ await actAs(pg,employer);
+ const registeredContact=(await pg.query('select my_account_data() d')).rows[0].d;
+ assert.equal(registeredContact.full_name,'Primary Contact');
+ assert.equal(registeredContact.contact_phone,'0508234567');
  await actAs(pg,owner);await assert.rejects(pg.query("select create_organization('Needs phone','agency')"),/PRIMARY_CONTACT_PHONE_REQUIRED/);
  const org=(await pg.query("select create_organization_with_contact('Phone fixture','agency','0508234567') id")).rows[0].id;
  await assert.rejects(pg.query("select save_my_account('Owner','Title','','he',false,null)"),/PRIMARY_CONTACT_PHONE_REQUIRED/);
