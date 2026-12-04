@@ -21,18 +21,34 @@ test('candidate pool consent defaults closed, scopes discovery with one-time con
     assert.equal((await getPool(agency)).count,0);
     assert.equal((await db.query('select count(*)::int as count from public.candidate_placements where job_id=$1',[job])).rows[0].count,1);
     assert.equal((await db.query('select * from public.export_candidates($1)',[agency])).rows.length,0);
+    // Simulate the transaction-scoped context set by the HTTP API. Raw filters
+    // cannot return an unconsented record even when it is in an existing process.
+    await db.query("select set_config('request.path','/candidates',false), set_config('request.jwt.claims','{}',false)");
+    assert.deepEqual((await db.query("select id from public.candidates where lower(current_company) like '%demo%'")).rows,[]);
+    assert.deepEqual((await db.query("select id from public.candidates where id=$1",[legacy])).rows,[]);
+    const known=(await db.query('select public.read_organization_candidate($1) as card',[legacy])).rows[0].card;
+    assert.equal(known.id,legacy);
+    assert.equal((await db.query('select public.read_organization_candidate($1) as card',[otherRow])).rows[0].card,null);
+    await db.query("select set_config('request.path','/candidate_placements',false)");
+    assert.deepEqual((await db.query('select id from public.candidates where id=$1',[legacy])).rows,[{id:legacy}]);
+    assert.deepEqual((await db.query('select id from public.candidates where id=$1',[approved])).rows,[]);
+    await db.query("select set_config('request.path','/organizations',false)");
+    assert.deepEqual((await db.query('select id from public.candidates where id=$1',[legacy])).rows,[]);
+    await db.query("select set_config('request.path','/candidates',false)");
+    await db.query("insert into public.candidates(id,organization_id,owner_id,full_name,email,visibility) values($1,$2,$3,'Manual record','manual@example.invalid','shared')",[recent,agency,recruiter]);
+    assert.equal((await db.query('select public.read_organization_candidate($1) as card',[recent])).rows[0].card.id,recent);
     await actAs(db,unverified);
     await assert.rejects(accept(),/EMAIL_CONFIRMATION_REQUIRED/);
     await actAs(db,candidate);
     assert.equal(await accept(),true);
     await actAs(db,recruiter);
     assert.deepEqual((await getPool(agency,{company:'Demo Corp',experience_min:'4'})).rows.map(row=>row.id),[approved]);
+    assert.deepEqual((await db.query('select id from public.candidates where organization_id=$1',[agency])).rows,[{id:approved}]);
     assert.deepEqual((await getPool(employer,{query:'Employer'})).rows.map(row=>row.id),[employerRow]);
     await assert.rejects(getPool(otherOrg),/Not permitted/);
     await actAs(db,admin);
-    assert.equal((await getPool(agency)).count,2);
+    assert.equal((await getPool(agency)).count,3);
     await db.exec('reset role');
-    await db.query("insert into public.candidates(id,organization_id,owner_id,created_by,full_name,email,visibility) values($1,$2,$3,$3,'Added later','new@example.invalid','shared')",[recent,agency,recruiter]);
     await actAs(db,recruiter);
     assert.equal((await getPool(agency)).count,1);
     await actAs(db,candidate);

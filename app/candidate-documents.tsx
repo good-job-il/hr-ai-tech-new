@@ -6,7 +6,6 @@ export function CandidateDocumentView({document,lang}:{document:CandidateDocumen
 export default function CandidateDocuments({org,candidate,userId,lang,onFilled}:{org:string;candidate:string;userId:string;lang:'he'|'en';onFilled?:()=>void}){
  const tr=(a:string,b:string)=>lang==='he'?a:b,cap=useCapabilities(org),context=org+':'+candidate+':'+userId,active=useRef(context);active.current=context;
  const [cvFile,CF]=useState<{file:File;context:string}|null>(null),[cvCurrent,CC]=useState<Record<string,unknown>>({}),[open,O]=useState(false),[files,F]=useState<CandidateDocument[]>([]),[busy,B]=useState(false),[message,M]=useState('');
- const currentFields='id,full_name,email,phone,headline,experience,education,skills,languages,city';
  async function load(){const r=await db!.from('candidate_documents').select('id,object_path,label,created_at').eq('candidate_id',candidate).eq('organization_id',org).order('created_at',{ascending:false});if(active.current!==context)return;if(r.error)M(tr('טעינת המסמכים נכשלה','Unable to load documents'));else F(r.data??[])}
  useEffect(()=>{CF(null);CC({});F([]);M('');B(false);if(open)void load()},[context,open]);
  async function upload(file:File){
@@ -26,9 +25,9 @@ export default function CandidateDocuments({org,candidate,userId,lang,onFilled}:
    }
    if(active.current!==context)return;await load();
    if(format.extension!=='pdf'){if(active.current===context)M(tr('המסמך נשמר.','Document saved.'));return}
-   const record=await db!.from('candidates').select(currentFields).eq('id',candidate).eq('organization_id',org).single();
+   const record=await db!.rpc('read_organization_candidate',{candidate});
    if(active.current!==context)return;
-   if(record.error){M(tr('המסמך נשמר. לא ניתן לטעון פרטים למילוי אוטומטי; בדוק הרשאה ועדכון מערכת.','Document saved. Unable to load autofill details; check access and system update.'));return}
+   if(record.error||!record.data||record.data.organization_id!==org){M(tr('המסמך נשמר. לא ניתן לטעון פרטים למילוי אוטומטי; בדוק הרשאה ועדכון מערכת.','Document saved. Unable to load autofill details; check access and system update.'));return}
    CC(record.data);CF({file,context});M(tr('המסמך נשמר. קורא פרטים למילוי השדות הריקים.','Document saved. Reading details to fill empty fields.'));
   }catch{if(active.current===context)M(tr('לא ניתן להשלים את העלאת המסמך ושיוכו. מידע קיים לא שונה.','Unable to complete the upload and attachment. Existing information was not changed.'))}
   finally{if(active.current===context)B(false)}
@@ -41,7 +40,7 @@ export default function CandidateDocuments({org,candidate,userId,lang,onFilled}:
   {cvFile?.context===context&&<CvAutofill key={context} file={cvFile.file} current={cvCurrent} scope="organization" lang={lang} onClose={()=>CF(null)} onApply={async details=>{
    if(active.current!==context)throw Error('CV_CONTEXT_CHANGED');
    const r=await db!.rpc('fill_candidate_from_cv',{candidate,details});if(r.error)throw r.error;
-   const record=await db!.from('candidates').select(currentFields).eq('id',candidate).eq('organization_id',org).single();if(record.error)throw record.error;
+   const record=await db!.rpc('read_organization_candidate',{candidate});if(record.error||!record.data||record.data.organization_id!==org)throw Error('CANDIDATE_UNAVAILABLE');
    if(active.current!==context)throw Error('CV_CONTEXT_CHANGED');CC(record.data);window.dispatchEvent(new CustomEvent('hh-candidate-profile-updated',{detail:{id:candidate}}));onFilled?.();return r.data?.filled??[];
   }}/>}
   {message&&<p role="status">{message}</p>}

@@ -12,7 +12,7 @@ const statusLabels:Record<string,[string,string]>={submitted:['הוגש','Submit
 export function activityTitle(row:Pick<ActivityRow,'kind'|'title'>,he:boolean){return labels[row.kind]?.[he?0:1]??row.title??row.kind.replace(/^civi:/,'')}
 export function CandidateHistoryIdentity({candidate,name,visibility,lang}:{candidate:string;name:string;visibility:string;lang:'he'|'en'}){
  const [headline,H]=useState('');
- useEffect(()=>{let alive=true;H('');void db?.from('candidates').select('headline').eq('id',candidate).single().then(result=>{if(alive&&!result.error)H(result.data?.headline??'')});return()=>{alive=false}},[candidate]);
+ useEffect(()=>{let alive=true;H('');void db?.rpc('read_organization_candidate',{candidate}).then(result=>{if(alive&&!result.error)H(result.data?.headline??'')});return()=>{alive=false}},[candidate]);
  return <header className="candidateHistoryIdentity"><span className="candidateHistoryAvatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('')}</span><div><div className="candidateHistoryName"><h2 dir="auto">{name}</h2><span className="candidateHistoryPool">{visibility==='shared'?(lang==='he'?'מאגר משותף':'Shared pool'):(lang==='he'?'מאגר אישי':'Personal pool')}</span></div>{headline&&<p dir="auto">{headline}</p>}</div></header>
 }
 function rowTone(row:ActivityRow){const kind=row.kind;return /phone|שיחה|טלפון|ענה/.test(kind)?'phone':/status|סטטוס|סינון|feedback/.test(kind)?'status':/document|מסמך|קו"ח|קורות/.test(kind)?'document':/referral|הפניה/.test(kind)?'referral':'note'}
