@@ -26,6 +26,17 @@ test('Hebrew points are removed from imported and translated content without dam
  assert.doesNotMatch(sitePageTitle('he',title),points);
 });
 
+test('Imported job titles suppress emoji without rewriting source identifiers or normal symbols',()=>{
+ const original={title:'Support 📞 24/7',location:'Kiryat Gat',source_url:'https://example.invalid/📞',localized_content:{en:{title:'Support 👩🏽‍💻 24/7 ™'}}};
+ const result=unpointedContent({job:original,job_title:original.title});
+ assert.equal(result.job.title,'Support 24/7');
+ assert.equal(result.job_title,'Support 24/7');
+ assert.equal(result.job.source_url,original.source_url);
+ assert.equal(localizeJob(original,'en').title,'Support 24/7 ™');
+ assert.equal(localizeJob({title:'Support ☎️',localized_content:{}},'he').title,'Support');
+ assert.equal(original.title,'Support 📞 24/7');
+});
+
 test('Shared Supabase boundary cleans nested REST results while preserving request bodies, status and count headers',async()=>{
  const input='https://data.invalid/rest/v1/rpc/example';
  const init={method:'POST',body:JSON.stringify({title})};let received;
