@@ -1,0 +1,12 @@
+.root h2, .root h3 { margin-block: 0 8px; }
+.root p { margin-block: 0 14px; line-height: 1.65; }
+.back { margin-block: 0 14px; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.options article, .assisted { padding: 18px; border: 1px solid #e6dff4; border-radius: 14px; background: #fff; }
+.options article { display: flex; flex-direction: column; align-items: start; }
+.options article > svg { color: #6839d6; margin-block-end: 8px; }
+.options article button { margin-block-start: auto; }
+.assisted form { display: grid; gap: 10px; justify-items: start; }
+.assisted label { display: grid; gap: 6px; }
+.assisted button, .options button { min-height: 44px; }
+@media (max-width: 700px) { .options { grid-template-columns: 1fr; } }
