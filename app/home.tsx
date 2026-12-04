@@ -5,6 +5,7 @@ import {resolveWorkspaceView,workspaceNavigationVisible} from '../lib/workspace-
 import BrandIcon from './brand-icon';
 import BrandWordmark from './brand-wordmark';
 const OrganizationPortalConnections=dynamic(()=>import('./portal-organization-transition').then(m=>m.OrganizationPortalConnections));const OrganizationWhatsAppSettings=dynamic(()=>import('./organization-whatsapp-settings'));import OrganizationNavigation from './organization-navigation';import WorkspaceHeader from './workspace-header';import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';import dynamic from 'next/dynamic';import {loadPublicCatalog,invalidatePublicCatalog} from '../lib/public-catalog';import {Fragment,useEffect,useState,useRef,useMemo} from 'react';
+import type {JobEditorValues} from './job-editor';
 import GuestApplication,{claimGuestApplications} from './guest-application';
 import GuestApplicationCv from './guest-application-cv';
 import type {Session} from '@supabase/supabase-js';
@@ -85,6 +86,32 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  }
  function shareJob(j:Job){setSharingJob(j)}
 
+ async function saveOrganizationJob(id:string,values:JobEditorValues){
+  if(!db||!org||!session)return false;
+  const userId=session.user.id;
+  setBusy(true);
+  setMessage('');
+  try{
+   const {data,error}=await db.from('jobs').update(values).eq('id',id).eq('organization_id',org.id).select('*,organization:organizations(name)').single();
+   if(error||!data)throw error??Error('Job update returned no record');
+   invalidatePublicCatalog();
+   void loadPublicCatalog().then(catalog=>{
+    setJobs(catalog.jobs);
+    setJobTotal(catalog.count);
+   }).catch(()=>{});
+   if(activeUser.current!==userId)return false;
+   const updated=data as Job;
+   setTeamJobs(current=>current.map(job=>job.id===id?updated:job));
+   setApps(current=>current.map(application=>application.job?.id===id&&!application.external_job_id?{...application,job:updated}:application));
+   setMessage(t.done);
+   return true;
+  }catch{
+   if(activeUser.current===userId)setMessage(t.error);
+   return false;
+  }finally{
+   if(activeUser.current===userId)setBusy(false);
+  }
+ }
  async function action(fn:()=>PromiseLike<{error:unknown}>,refreshCatalog=false){setBusy(true);setMessage('');try{const r=await fn();if(r.error){setMessage(t.error);return false}setMessage(t.done);if(refreshCatalog||tab==='team')invalidatePublicCatalog();await refresh();return true}catch{setMessage(t.error);return false}finally{setBusy(false)}}
  function startRecruiting(){setAccountType('employer');setTab('team');if(!session)setModal('auth')}
  function startPricingTrial(){if(session){startRecruiting();return}setAccountType('employer');setModal('auth')}
@@ -150,7 +177,7 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  {tab==='org-connections'&&orgCapabilities.can('organization.manage')&&<OrganizationPortalConnections org={org.id} lang={lang}/>}
  {['org-work','org-interviews'].includes(tab)&&<OrganizationDaily key={org.id+tab} org={org} userId={session.user.id} lang={lang} applications={orgApplications} onNavigate={navigateHiring} interviewsOnly={tab==='org-interviews'}/>}
  {tab==='org-candidates'&&<OrganizationCandidates key={org.id+":"+session.user.id} org={org} userId={session.user.id} lang={lang} jobs={teamJobs} memory={workMemory} onPipeline={target=>navigateHiring('org-jobs',target,true)}/>}
- {tab==='org-jobs'&&<OrganizationJobs key={org.id+':'+session.user.id} memory={workMemory} target={validHiringTarget?.target} onReturn={validHiringTarget?.fromCandidates?()=>navigateHiring('org-candidates'):undefined} initialJob={typeof window!=='undefined'?new URLSearchParams(window.location.search).get('job')??'':''} jobs={teamJobs} apps={orgApplications} orgId={org.id} orgKind={org.kind} userId={session.user.id} role={role} lang={lang} busy={busy} onRefresh={refresh} onAdd={orgCapabilities.can('jobs.manage')?()=>{setEditing(null);setModal('job')}:undefined} onSaveEdit={orgCapabilities.can('jobs.manage')?(id,values)=>action(()=>db!.from('jobs').update(values).eq('id',id).eq('organization_id',org.id),true):undefined}/>}
+ {tab==='org-jobs'&&<OrganizationJobs key={org.id+':'+session.user.id} memory={workMemory} target={validHiringTarget?.target} onReturn={validHiringTarget?.fromCandidates?()=>navigateHiring('org-candidates'):undefined} initialJob={typeof window!=='undefined'?new URLSearchParams(window.location.search).get('job')??'':''} jobs={teamJobs} apps={orgApplications} orgId={org.id} orgKind={org.kind} userId={session.user.id} role={role} lang={lang} busy={busy} onRefresh={refresh} onAdd={orgCapabilities.can('jobs.manage')?()=>{setEditing(null);setModal('job')}:undefined} onSaveEdit={orgCapabilities.can('jobs.manage')?saveOrganizationJob:undefined}/>}
  {['org-team','org-clients','org-partnerships','org-rewards','org-company'].includes(tab)&&<OrganizationManagement key={org.id+tab} org={org} userId={session.user.id} role={role} lang={lang} section={tab}/>}
  {tab==='org-connections'&&orgCapabilities.can('organization.manage')&&<OrganizationWhatsAppSettings key={org.id} org={org.id} lang={lang}/>}
  {tab==='org-billing'&&<CommercialWorkspace key={org.id} org={org.id} lang={lang} onHelp={()=>window.dispatchEvent(new Event('hh-open-help'))}/>}
