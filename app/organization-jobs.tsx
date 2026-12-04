@@ -1,18 +1,19 @@
 'use client';
 
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import type {Application,Job,OrganizationJob} from './models';
+import type {Application,OrganizationJob} from './models';
 import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';
 import {useListScroll} from '../lib/use-list-scroll';
 import RecruitmentBoard from './recruitment-board';
 import OrganizationReports from './organization-reports';
 import TestApplicationDelete from './test-application-delete';
+import JobEditor, {type JobEditorValues} from './job-editor';
 import UiIcon from './ui-icon';
 import './organization-workspace-design.css';
 
-export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRefresh,onAdd,onEdit,initialJob='',target,memory,onReturn}:{
-  jobs:OrganizationJob[];apps:Application[];orgId:string;userId:string;role:string;lang:'he'|'en';
-  onRefresh:()=>Promise<void>;onAdd?:()=>void;onEdit?:(job:Job)=>void;initialJob?:string;
+export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,lang,busy,onRefresh,onAdd,onSaveEdit,initialJob='',target,memory,onReturn}:{
+  jobs:OrganizationJob[];apps:Application[];orgId:string;orgKind:string;userId:string;role:string;lang:'he'|'en';busy:boolean;
+  onRefresh:()=>Promise<void>;onAdd?:()=>void;onSaveEdit?:(id:string,values:JobEditorValues)=>Promise<boolean>;initialJob?:string;
   target?:HiringTarget;memory:RecruitmentListMemory;onReturn?:()=>void;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
@@ -21,6 +22,7 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
   const [visibility,setVisibility]=useState(memory.jobs?.visibility??'all');
   const [tab,setTab]=useState(target?'candidates':memory.jobs?.tab??'candidates');
   const [activeTarget,setActiveTarget]=useState(target);
+  const [editingId,setEditingId]=useState('');
   const [cleanupNotice,setCleanupNotice]=useState('');
   const restoreFocus=useRef('');
   const heading=useRef<HTMLHeadingElement>(null);
@@ -31,6 +33,7 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
       setActiveTarget(target);
       setSelected(target.jobId);
       setTab('candidates');
+      setEditingId('');
     }
   },[target]);
   useEffect(()=>{memory.jobs={query,status,visibility,selected,tab};},[memory,query,status,visibility,selected,tab]);
@@ -54,6 +57,7 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
     );
   },[jobs,query,status,visibility]);
   const job=jobs.find(job=>job.id===selected);
+  const editing=!!job&&editingId===job.id&&tab==='details'&&!!onSaveEdit;
   const jobApps=job?apps.filter(entry=>entry.job?.id===job.id):[];
   const statusLabel=(item:OrganizationJob)=>item.status==='closed'
     ? item.closure_reason==='filled'?t('אוישה','Filled'):t('סגורה','Closed')
@@ -63,13 +67,20 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
     memory.jobScroll.page=window.scrollY;
     setActiveTarget(undefined);
     setTab('candidates');
+    setEditingId('');
     setSelected(id);
   }
 
   function backToList() {
     restoreFocus.current=selected;
     setActiveTarget(undefined);
+    setEditingId('');
     setSelected('');
+  }
+
+  function finishEditing(){
+    setEditingId('');
+    heading.current?.focus();
   }
 
   return <section className="orgJobs organizationJobWorkspace">
@@ -105,8 +116,8 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
       {!filtered.length&&<p className="organizationJobEmpty">{jobs.length?t('אין משרות שמתאימות לסינון.','No jobs match these filters.'):t('אין משרות להצגה.','No jobs to display.')}</p>}
     </section>:<div className="orgJobMain organizationJobDetail">
       <div className="organizationJobBack">
-        <button type="button" onClick={backToList}><UiIcon name="arrow-forward" size={18}/>{t('חזרה לרשימת המשרות','Back to job list')}</button>
-        {onReturn&&<button type="button" onClick={onReturn}>{t('חזרה למאגר המועמדים','Back to candidate list')}</button>}
+        <button type="button" disabled={editing&&busy} onClick={backToList}><UiIcon name="arrow-forward" size={18}/>{t('חזרה לרשימת המשרות','Back to job list')}</button>
+        {onReturn&&<button type="button" disabled={editing&&busy} onClick={onReturn}>{t('חזרה למאגר המועמדים','Back to candidate list')}</button>}
       </div>
       {job?<div className="organizationJobCard">
         <header className="organizationJobHeader">
@@ -116,8 +127,8 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
             {job.is_public===false&&<span className="badge">{t('פנימית','Internal')}</span>}
           </div></div>
           <div className="organizationJobActions">
-            {onEdit&&<button onClick={()=>onEdit(job)}>{t('עריכת משרה','Edit job')}</button>}
-            {job.is_public===false&&<TestApplicationDelete
+            {onSaveEdit&&!editing&&<button type="button" onClick={()=>{setTab('details');setEditingId(job.id)}}>{t('עריכת משרה','Edit job')}</button>}
+            {!editing&&job.is_public===false&&<TestApplicationDelete
               key={job.id} id={job.id} kind="job" lang={lang} onDeleted={()=>{
                 memory.boards.delete(job.id);
                 backToList();
@@ -129,11 +140,18 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
         </header>
         <div className="orgViewTabs organizationJobTabs">
           {[['candidates',t('מועמדים למשרה','Applicants')],['details',t('פרטי משרה','Job details')],['activity',t('דוח המשרה','Job report')]].map(([key,label])=>
-            <button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}
+            <button key={key} type="button" aria-pressed={tab===key} disabled={editing&&busy} onClick={()=>{if(key!==tab)setEditingId('');setTab(key)}}>{label}</button>)}
         </div>
         <div className="organizationJobBody">
-          {tab==='details'?<section className="detailPanel"><h3>{t('תיאור המשרה','Job description')}</h3><p className="prewrap" dir="auto">{job.description}</p>
-            {job.requirements&&<><h3>{t('דרישות','Requirements')}</h3><p className="prewrap" dir="auto">{job.requirements}</p></>}</section>
+          {editing&&onSaveEdit?<JobEditor key={job.id} org={{id:orgId,kind:orgKind}} userId={userId} lang={lang} editing={job} busy={busy} onCancel={finishEditing} onSave={async values=>{
+            const saved=await onSaveEdit(job.id,values);
+            if(saved)finishEditing();
+            return saved;
+          }}/>
+          :tab==='details'?<section className="detailPanel"><h3>{t('תיאור המשרה','Job description')}</h3><p className="prewrap" dir="auto">{job.description}</p>
+            {job.responsibilities&&<><h3>{t('תחומי אחריות','Responsibilities')}</h3><p className="prewrap" dir="auto">{job.responsibilities}</p></>}
+            {job.requirements&&<><h3>{t('דרישות','Requirements')}</h3><p className="prewrap" dir="auto">{job.requirements}</p></>}
+            {job.benefits&&<><h3>{t('תנאים והטבות','Benefits')}</h3><p className="prewrap" dir="auto">{job.benefits}</p></>}</section>
           :tab==='activity'?<OrganizationReports key={job.id} initialJob={job.id} org={{id:orgId,name:''}} jobs={[job]} apps={jobApps} lang={lang}/>
           :<RecruitmentBoard key={job.id} compact initialJob={job.id} target={activeTarget?.jobId===job.id?activeTarget:undefined} memory={memory.boards}
             jobs={[job]} apps={jobApps} orgId={orgId} userId={userId} role={role} lang={lang} onRefresh={onRefresh}/>}

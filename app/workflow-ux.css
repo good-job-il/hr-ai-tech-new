@@ -14,9 +14,28 @@
 .jobEditor details[open] > label {margin-block-start:10px}
 .jobEditorPreview {display:grid;gap:7px;overflow-wrap:anywhere}
 .jobEditor [hidden] {display:none}
+.jobEditorInline {display:block;min-inline-size:0;}
+.jobEditorInline h2 {margin-block:0 18px;}
+.jobEditorGroups {display:grid;gap:18px;}
+.jobEditorInline fieldset {padding:16px;gap:14px 18px;}
+.jobEditorInline legend {padding-inline:6px;font-size:1rem;}
+.jobEditorInline label {min-inline-size:0;margin:0;}
+.jobEditorInline :is(input:not([type="checkbox"]),textarea,select) {box-sizing:border-box;min-inline-size:0;inline-size:100%;font:inherit;}
+.jobEditorInline textarea {min-block-size:110px;resize:vertical;}
+.jobEditorInline textarea[name="description"] {min-block-size:185px;}
+.jobEditorInline small {line-height:1.5;}
+.jobEditorColumns {grid-template-columns:repeat(2,minmax(0,1fr));}
+.jobEditorWide {grid-column:1 / -1;}
+.jobEditorBar {position:sticky;inset-block-end:0;z-index:2;justify-content:flex-end;padding:12px 0;margin-block-start:14px;background:#fff;border-block-start:1px solid #e5e5f3;}
+.jobEditorBar button {min-block-size:44px;}
+.jobEditorBar p {flex:1 0 100%;margin:0;color:#802344;}
 .workflowQueueRow small {display:block}
 .workflowMobilePool {display:none}
 @media (max-width:640px) {
+  .jobEditorColumns {grid-template-columns:1fr;}
+  .jobEditorInline fieldset {padding:12px;}
+  .jobEditorBar {justify-content:stretch;}
+  .jobEditorBar button {flex:1 1 auto;}
   .workflowQueueRow {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
   .workflowQueueRow button {min-height:42px}
   .workflowMobilePool {display:grid;gap:8px;padding:10px}
