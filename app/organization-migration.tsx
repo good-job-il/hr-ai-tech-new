@@ -4,12 +4,13 @@ import {useRef, useState, type FormEvent} from 'react';
 import {db} from '../lib/supabase';
 import BulkCandidateImport from './bulk-candidate-import';
 import LargeCandidateImport from './large-candidate-import';
+import OrganizationMigrationCheck from './organization-migration-check';
 import UiIcon from './ui-icon';
 import styles from './organization-migration.module.css';
 
 const providers = ['Civi', 'Nilosoft', 'Adam Total', 'other'] as const;
 type Provider = typeof providers[number];
-type Mode = 'choose' | 'spreadsheet' | 'assisted';
+type Mode = 'choose' | 'spreadsheet' | 'check' | 'assisted';
 
 export default function OrganizationMigration({org, userId, lang, onSaved}: {
   org: {id: string; kind: string};
@@ -70,9 +71,12 @@ export default function OrganizationMigration({org, userId, lang, onSaved}: {
       <article>
         <UiIcon name="history"/>
         <h3>{tr('מעבר עם היסטוריה ומסמכים', 'Move with history and documents')}</h3>
-        <p>{tr('עוברים מ־Civi, Nilosoft, אדם טוטאל או מערכת אחרת? בחרו מערכת כדי לפתוח בקשת מעבר לצוות.', 'Moving from Civi, Nilosoft, Adam Total or another system? Select it to open a migration request.')}</p>
-        <button type="button" className="outlineButton" onClick={() => setMode('assisted')}>
-          {tr('התחלת מעבר', 'Start migration')}
+        <p>{tr('בדקו שתיקיית הייצוא כוללת את הרשומות והמסמכים המקושרים הנדרשים למעבר.', 'Check whether your export folder contains the records and linked documents needed for migration.')}</p>
+        <button type="button" className="gradientButton" onClick={() => setMode('check')}>
+          {tr('בדיקת תיקיית ייצוא', 'Check export folder')}
+        </button>
+        <button type="button" className={styles.secondary} onClick={() => setMode('assisted')}>
+          {tr('עזרה בקבלת ייצוא', 'Get help obtaining an export')}
         </button>
       </article>
     </div>}
@@ -83,6 +87,7 @@ export default function OrganizationMigration({org, userId, lang, onSaved}: {
         <BulkCandidateImport org={org.id} kind={org.kind} userId={userId} lang={lang} onSaved={onSaved}/>
       </details>
     </>}
+    {mode === 'check' && <OrganizationMigrationCheck lang={lang} onHelp={() => setMode('assisted')}/>}
     {mode === 'assisted' && <section className={styles.assisted}>
       <h3>{tr('מעבר עם היסטוריה ומסמכים', 'Move with history and documents')}</h3>
       {requestSent ? <div role="status">

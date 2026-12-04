@@ -5,7 +5,14 @@
 .options article, .assisted { padding: 18px; border: 1px solid #e6dff4; border-radius: 14px; background: #fff; }
 .options article { display: flex; flex-direction: column; align-items: start; }
 .options article > svg { color: #6839d6; margin-block-end: 8px; }
-.options article button { margin-block-start: auto; }
+.options article button:first-of-type { margin-block-start: auto; }
+.secondary { margin-block-start: 10px; color: #5631aa; background: transparent; border-color: transparent; text-align: start; }
+.file { max-inline-size: 100%; margin-block-end: 14px; }
+.file input { inline-size: 100%; }
+.report dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+.report dl div { padding: 10px; border: 1px solid #e6dff4; border-radius: 8px; }
+.report dd { margin: 4px 0 0; font-weight: 650; }
+.report li { margin-block-end: 6px; }
 .assisted form { display: grid; gap: 10px; justify-items: start; }
 .assisted label { display: grid; gap: 6px; }
 .assisted button, .options button { min-height: 44px; }
