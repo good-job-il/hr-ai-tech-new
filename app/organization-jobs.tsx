@@ -55,7 +55,9 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
   },[jobs,query,status,visibility]);
   const job=jobs.find(job=>job.id===selected);
   const jobApps=job?apps.filter(entry=>entry.job?.id===job.id):[];
-  const statusLabel=(item:OrganizationJob)=>item.status==='closed'?t('סגורה','Closed'):t('פתוחה','Open');
+  const statusLabel=(item:OrganizationJob)=>item.status==='closed'
+    ? item.closure_reason==='filled'?t('אוישה','Filled'):t('סגורה','Closed')
+    : t('פתוחה להגשות','Open for applications');
 
   function openJob(id:string) {
     memory.jobScroll.page=window.scrollY;
