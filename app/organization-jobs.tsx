@@ -6,6 +6,7 @@ import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-contex
 import {useListScroll} from '../lib/use-list-scroll';
 import RecruitmentBoard from './recruitment-board';
 import OrganizationReports from './organization-reports';
+import TestApplicationDelete from './test-application-delete';
 import UiIcon from './ui-icon';
 import './organization-workspace-design.css';
 
@@ -20,6 +21,7 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
   const [visibility,setVisibility]=useState(memory.jobs?.visibility??'all');
   const [tab,setTab]=useState(target?'candidates':memory.jobs?.tab??'candidates');
   const [activeTarget,setActiveTarget]=useState(target);
+  const [cleanupNotice,setCleanupNotice]=useState('');
   const restoreFocus=useRef('');
   const heading=useRef<HTMLHeadingElement>(null);
   const list=useListScroll<HTMLElement>(memory.jobScroll,!selected&&jobs.length>0,'y');
@@ -69,6 +71,7 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
   }
 
   return <section className="orgJobs organizationJobWorkspace">
+    {cleanupNotice&&<p role="alert">{cleanupNotice}</p>}
     {!selected?<section className="organizationJobIndex" ref={list}>
       <div className="orgPageHeading">
         <div><h1>{t('משרות ותהליכים','Jobs & processes')}</h1></div>
@@ -110,7 +113,17 @@ export default function OrganizationJobs({jobs,apps,orgId,userId,role,lang,onRef
             {job.location&&<span dir="auto">{job.location}</span>}<span className="badge" data-job-status={job.status==='closed'?'closed':'open'}>{statusLabel(job)}</span>
             {job.is_public===false&&<span className="badge">{t('פנימית','Internal')}</span>}
           </div></div>
-          {onEdit&&<button onClick={()=>onEdit(job)}>{t('עריכת משרה','Edit job')}</button>}
+          <div className="organizationJobActions">
+            {onEdit&&<button onClick={()=>onEdit(job)}>{t('עריכת משרה','Edit job')}</button>}
+            {job.is_public===false&&<TestApplicationDelete
+              key={job.id} id={job.id} kind="job" lang={lang} onDeleted={()=>{
+                memory.boards.delete(job.id);
+                backToList();
+                setCleanupNotice('');
+                void onRefresh().catch(()=>setCleanupNotice(t('המשרה נמחקה. לא ניתן לרענן את הרשימה.', 'The job was deleted. Could not refresh the list.')));
+              }}
+            />}
+          </div>
         </header>
         <div className="orgViewTabs organizationJobTabs">
           {[['candidates',t('מועמדים למשרה','Applicants')],['details',t('פרטי משרה','Job details')],['activity',t('דוח המשרה','Job report')]].map(([key,label])=>
