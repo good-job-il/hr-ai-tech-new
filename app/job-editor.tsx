@@ -152,7 +152,7 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave,onCancel}
     </div>
     {preview&&<section className="jobEditorPreview">
       <h2 ref={reviewHeading} tabIndex={-1}>{t('תצוגה מקדימה','Preview')}</h2>
-      <span className="badge">{preview.status==='closed'?statusLabel(preview.status,preview.closure_reason):preview.is_public?t('משרה ציבורית','Public job'):t('משרה פנימית','Internal job')}</span>
+      <span className="badge">{preview.status==='closed'?statusLabel(preview.status,preview.closure_reason):preview.is_public?t('משרה ציבורית','Public job'):t('ללא פרסום באתר','Not published on the job site')}</span>
       <h3 dir="auto">{preview.title}</h3>
       <p><bdi>{preview.location}</bdi> · {typeLabels[preview.type]} · {modeLabels[preview.work_mode]}</p>
       <p className="prewrap" dir="auto">{preview.description}</p>
@@ -161,7 +161,7 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave,onCancel}
       {(preview.salary_min!=null||preview.salary_max!=null)&&<p>{t('שכר חודשי בש״ח','Monthly salary in ILS')} · <bdi>{preview.salary_min?.toLocaleString()??'–'} – {preview.salary_max?.toLocaleString()??'–'}</bdi></p>}
       {sections.map(([name,label])=>preview[name]&&<section key={name}><h4>{label}</h4><p className="prewrap" dir="auto">{preview[name]}</p></section>)}
       {!inline&&<div className="workflowActions"><button type="button" disabled={busy} onClick={()=>setPreview(null)}>{t('חזרה לעריכה','Back to editing')}</button>
-        <button type="submit" className="gradientButton" disabled={busy}>{busy?t('שומר…','Saving…'):editing?t('שמירת שינויים','Save changes'):preview.is_public?t('פרסום באתר','Publish on the job site'):t('יצירת משרה פנימית','Create internal job')}</button></div>}
+        <button type="submit" className="gradientButton" disabled={busy}>{busy?t('שומר…','Saving…'):editing?t('שמירת שינויים','Save changes'):preview.is_public?t('פרסום באתר','Publish on the job site'):t('שמירה ללא פרסום','Save without publishing')}</button></div>}
     </section>}
     {inline?<div className="workflowActions jobEditorBar">
       {notice&&<p role="status">{notice}</p>}

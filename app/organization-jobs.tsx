@@ -7,6 +7,7 @@ import {useListScroll} from '../lib/use-list-scroll';
 import RecruitmentBoard from './recruitment-board';
 import OrganizationReports from './organization-reports';
 import TestApplicationDelete from './test-application-delete';
+import OrganizationJobSharing from './organization-job-sharing';
 import JobEditor, {type JobEditorValues} from './job-editor';
 import UiIcon from './ui-icon';
 import './organization-workspace-design.css';
@@ -96,7 +97,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
           <option value="all">{t('כל הסטטוסים','All statuses')}</option><option value="open">{t('פתוחות','Open')}</option><option value="closed">{t('סגורות','Closed')}</option>
         </select></label>
         <label>{t('תצוגה באתר','Visibility')}<select value={visibility} onChange={e=>setVisibility(e.target.value)}>
-          <option value="all">{t('כל המשרות','All jobs')}</option><option value="public">{t('ציבוריות','Public')}</option><option value="internal">{t('פנימיות','Internal')}</option>
+          <option value="all">{t('כל המשרות','All jobs')}</option><option value="public">{t('מפורסמות באתר','Published on the job site')}</option><option value="internal">{t('לא מפורסמות באתר','Not published on the job site')}</option>
         </select></label>
         <button type="button" disabled={!query&&status==='all'&&visibility==='all'} onClick={()=>{setQuery('');setStatus('all');setVisibility('all');}}>{t('ניקוי סינון','Clear filters')}</button>
       </div>
@@ -106,9 +107,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
             <span className="organizationJobRowIcon"><UiIcon name="jobs" size={22}/></span>
             <span className="organizationJobRowText"><strong dir="auto">{item.title}</strong>{item.location&&<small dir="auto">{item.location}</small>}</span>
             <span className="organizationJobRowMeta">
-              <span className="badge" data-job-status={item.status==='closed'?'closed':'open'}>{statusLabel(item)}</span>
-              {item.is_public===false&&<span className="badge">{t('פנימית','Internal')}</span>}
-            </span>
+              <span className="badge" data-job-status={item.status==='closed'?'closed':'open'}>{statusLabel(item)}</span>            </span>
             <span className="organizationJobRowArrow"><UiIcon name="arrow-forward" size={20}/></span>
           </button>
         </li>)}
@@ -123,11 +122,10 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
         <header className="organizationJobHeader">
           <span className="organizationJobRowIcon"><UiIcon name="jobs" size={26}/></span>
           <div><h1 ref={heading} tabIndex={-1} dir="auto">{job.title}</h1><div className="organizationJobHeaderMeta">
-            {job.location&&<span dir="auto">{job.location}</span>}<span className="badge" data-job-status={job.status==='closed'?'closed':'open'}>{statusLabel(job)}</span>
-            {job.is_public===false&&<span className="badge">{t('פנימית','Internal')}</span>}
-          </div></div>
+            {job.location&&<span dir="auto">{job.location}</span>}<span className="badge" data-job-status={job.status==='closed'?'closed':'open'}>{statusLabel(job)}</span>          </div></div>
           <div className="organizationJobActions">
             {onSaveEdit&&!editing&&<button type="button" onClick={()=>{setTab('details');setEditingId(job.id)}}>{t('עריכת משרה','Edit job')}</button>}
+            {!editing&&job.is_public===true&&job.status==='open'&&<OrganizationJobSharing key={job.id} job={job} lang={lang}/>}
             {!editing&&job.is_public===false&&<TestApplicationDelete
               key={job.id} id={job.id} kind="job" lang={lang} onDeleted={()=>{
                 memory.boards.delete(job.id);
