@@ -45,3 +45,24 @@ test('CV authorization errors fail closed and never invoke privileged storage', 
   assert.equal(response.status, 403); assert.equal(read, false);
   assert.equal((await response.text()).includes('diagnostics'), false);
 });
+
+test('Only organization document requests can read matching DOCX and TXT originals', async () => {
+  const types = {
+    docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    txt:'text/plain',
+  };
+  for (const [extension, type] of Object.entries(types)) {
+    const deps = {
+      authorize:async () => ({bucket:'organization-cvs', path:`fixture.${extension}`}),
+      download:async () => new Blob(['test original'], {type}),
+    };
+    const body={kind:'organization',document:id};
+    const success=await deliverCv(request(body),deps);
+    assert.equal(success.status,200);
+    assert.equal(success.headers.get('content-type'),type);
+    assert.match(success.headers.get('cache-control'),/no-store/);
+    assert.equal(await success.text(),'test original');
+    assert.equal((await deliverCv(request({kind:'presentation',presentation:id}),deps)).status,403);
+    assert.equal((await deliverCv(request(body),{...deps,download:async()=>new Blob(['x'],{type:'text/html'})})).status,403);
+  }
+});

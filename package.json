@@ -20,6 +20,7 @@
     "@tesseract.js-data/heb": "1.0.0",
     "cheerio": "^1.2.0",
     "exceljs": "4.4.0",
+    "fflate": "0.8.2",
     "next": "16.4.5",
     "pdfjs-dist": "^6.4.299",
     "react": "19.2.0",
