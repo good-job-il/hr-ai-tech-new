@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {testDatabase,actAs} from './support/database.mjs';
 
 test('Faster pool preserves exact rows, counts, ordering and RLS for owner, manager, team, explicit access, outsider and suspended member',async()=>{
- const pg=await testDatabase();try{
+ // Compare both historical search implementations before the separately tested consent policy.
+ const pg=await testDatabase({beforeMigration:'087_candidate_search_consent.sql'});try{
   const historical=await readFile(new URL('../supabase/migrations/041_candidate_pool_sort.sql',import.meta.url),'utf8');
   await pg.exec(historical.replace('public.search_candidate_pool(', 'public.search_candidate_pool_reference('));
   const extension=await readFile(new URL('../supabase/migrations/054_candidate_company_search.sql',import.meta.url),'utf8');

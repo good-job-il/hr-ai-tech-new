@@ -1,3 +1,4 @@
+import {acceptSearchConsentForFixtures} from './support/search-consent.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {testDatabase,actAs} from './support/database.mjs';
 test('Commercial benefits, retries, organization isolation, employer search and private screenshots',async()=>{
  const pg=await testDatabase();try{
@@ -35,6 +36,7 @@ test('Commercial benefits, retries, organization isolation, employer search and 
  const candidate=(await pg.query("insert into candidates(organization_id,owner_id,full_name,email,visibility) values($1,$2,'Test accountant','person@example.invalid','shared') returning id",[org,owner])).rows[0].id;
  await pg.query("select save_candidate_professional($1,'{\"current_company\":\"Current employer\",\"previous_companies\":\"Previous employer\",\"city\":\"Haifa\",\"region\":\"North\",\"skills\":\"Excel\",\"experience_years\":5,\"salary_min\":10000}')",[candidate]);
  await pg.query("select set_candidate_interest($1,'Accountant','Finance')",[candidate]);
+ await acceptSearchConsentForFixtures(pg,['person@example.invalid'],owner);
  const search=async filters=>(await pg.query('select search_candidate_pool($1,$2::jsonb,0) d',[org,JSON.stringify(filters)])).rows[0].d;
  assert.equal((await search({company:'Current',company_scope:'current',role:'Accountant',domain:'Finance',skill:'Excel',region:'North',experience_max:'6',salary_ceiling:'12000'})).count,1);
  assert.equal((await search({company:'Previous',company_scope:'current'})).count,0);
