@@ -1,4 +1,9 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {parseDelimitedTable,suggestCandidateMapping,mapCandidateRows,largeImportRowError,safeImportCsvCell} from '../lib/large-candidate-import.mjs';
+test('Candidate-name headers are recognized in English templates and Civi profile exports',()=>{
+ for(const name of ['Full name','שם המועמד']) {
+  assert.deepEqual(suggestCandidateMapping([name,'Email']),{0:'full_name',1:'email'});
+ }
+});
 test('52,000-row Hebrew source maps roles, preserves phones and preserves requested source fields and ignores status and original recruiter',()=>{
  const header=['עדכון אחרון','שם מלא','סוג משרה','סטטוס','תאריך עדכון','טלפון 1','עיר מגורים','מין','גיל','שנת לידה','מצב משפחתי','ניידות','רשיון נהיגה','רכז'];
  const text=[header.join('\t'),...Array.from({length:52000},(_,i)=>['01/10/2026',`מועמד בדיקה ${i}`,'הנהלת חשבונות','ישן','02/10/2026','0508234567','חיפה','מידע שלא מיובא','40','1986','','','','רכז קודם'].join('\t'))].join('\n');
