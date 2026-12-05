@@ -16,16 +16,24 @@ test('only authorized origin-team members can discover the approved private impo
       ($1,$2,'recruitment_coordinator','active'),($1,$3,'viewer','active'),($1,$4,'org_admin','suspended'),($5,$6,'org_admin','active'),($7,$8,'org_admin','active')`, [org, staff, viewer, suspended, agency, agencyUser, employer, employerUser]);
     await db.query(`insert into public.candidates(id,organization_id,owner_id,created_by,full_name,email,visibility,current_company)
       select id,org,owner_id,owner_id,'Fixture',id::text||'@example.invalid',visibility,'Fixture employer'
-      from (values ($1::uuid,$5::uuid,$6::uuid,'shared'),($2,$5,$7,'personal'),($3,$5,$6,'shared'),($4,$8,$6,'shared')) as c(id,org,owner_id,visibility)`, [shared, personal, outsideBatch, foreign, org, agencyUser, staff, agency]);
+      from (values ($1::uuid,$5::uuid,$7::uuid,'shared'),($2,$5,$7,'personal'),($3,$5,$6,'shared'),($4,$8,$6,'shared')) as c(id,org,owner_id,visibility)`, [shared, personal, outsideBatch, foreign, org, agencyUser, staff, agency]);
     await db.query(`insert into public.candidate_import_jobs(id,organization_id,created_by,request_id,filename,total,pool,state) values ($1,$2,$3,$1,'import.csv',2,'shared','completed')`, [batch, org, staff]);
     await db.query(`insert into public.candidate_import_rows(job_id,row_number,payload,status,candidate_id) values ($1,1,'{}','created',$2),($1,2,'{}','created',$3),($1,3,'{}','created',$4)`, [batch, shared, personal, foreign]);
 
     await actAs(db, staff);
     await db.query(`select set_config('request.path','/rpc/search_workspace_candidate_pool',false),set_config('request.jwt.claims','{}',false)`);
+    await db.query('select public.save_candidate_professional($1,$2)',[shared,{
+      experience:'Operated an electric forklift',previous_roles:'Warehouse supervisor',previous_companies:'Fixture Logistics'
+    }]);
     const result = await workspace(org, { company: 'Fixture employer' });
     assert.equal(result.count, 2);
     assert.deepEqual(result.rows.map(row=>row.id).sort(), [shared, personal].sort());
     assert.equal((await workspace(org, { company: 'missing' })).count, 0);
+    for (const filter of [{experience_query:'FORKLIFT'},{previous_role:'supervisor'},{company_scope:'previous',company:'Fixture Logistics'}]) {
+      assert.deepEqual((await workspace(org,filter)).rows.map(row=>row.id),[shared]);
+    }
+    assert.equal((await workspace(org,{role:'supervisor'})).count,0);
+    assert.equal((await workspace(org,{experience_query:'%'})).count,0);
     assert.equal((await db.query('select public.search_candidate_pool($1)->>\'count\' as count', [org])).rows[0].count, '0');
     assert.deepEqual((await db.query('select id from public.candidates')).rows, []);
 
@@ -46,6 +54,7 @@ test('only authorized origin-team members can discover the approved private impo
       await actAs(db, user);
       if (tenant) assert.equal((await workspace(tenant)).count, 0);
       await assert.rejects(workspace(org), /Not permitted/);
+      await assert.rejects(workspace(org,{previous_role:'supervisor'}), /Not permitted/);
       assert.deepEqual((await db.query('select id from public.candidates where id=$1', [shared])).rows, []);
       const card = await db.query('select public.read_organization_candidate($1) as card', [shared]);
       assert.equal(card.rows[0].card, null);
