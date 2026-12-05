@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {validateJob} from '../lib/domain.mjs';
 import type {Job} from './models';
+import {organizationJobField} from '../lib/organization-job-content.mjs';
 import {JobClientSelect} from './organization-operations';
 
 const draftKeys=['client','title','location','description','responsibilities','requirements','benefits','category','work_mode','experience','salary_min','salary_max','is_public','type'] as const;
@@ -90,7 +91,7 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave,onCancel}
   const location=<label>{t('מיקום','Location')}<input name="location" defaultValue={editing?.location??draft.location} required maxLength={120}/></label>;
   const description=<label>{t('תיאור התפקיד','Job description')}<textarea name="description" defaultValue={editing?.description??draft.description} required maxLength={12000}/></label>;
   const client=org.kind==='agency'&&<JobClientSelect org={org.id} lang={lang} value={editing?.client_id??draft.client}/>;
-  const category=<label>{t('תחום','Field')}<input name="category" defaultValue={editing?.category??draft.category} maxLength={120}/></label>;
+  const category=<label>{t('תחום המשרה','Job field')}<input name="category" defaultValue={editing?.category??draft.category} placeholder={editing&&!editing.category?organizationJobField(editing,lang):undefined} maxLength={120}/></label>;
   const employment=<label>{t('היקף משרה','Employment type')}<select name="type" defaultValue={editing?.type??(draft.type||'full-time')}>{Object.entries(typeLabels).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>;
   const workMode=<label>{t('אופן העבודה','Work arrangement')}<select name="work_mode" defaultValue={editing?.work_mode??(draft.work_mode||'onsite')}>{Object.entries(modeLabels).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>;
   const minSalary=<label>{t('שכר חודשי בש״ח — מינימום','Monthly salary in ILS — minimum')}<input type="number" name="salary_min" min="0" defaultValue={editing?.salary_min??draft.salary_min}/></label>;

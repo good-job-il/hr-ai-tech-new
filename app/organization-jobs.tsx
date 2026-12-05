@@ -10,6 +10,7 @@ import TestApplicationDelete from './test-application-delete';
 import OrganizationJobSharing from './organization-job-sharing';
 import JobEditor, {type JobEditorValues} from './job-editor';
 import UiIcon from './ui-icon';
+import {organizationJobField,structureOrganizationJob} from '../lib/organization-job-content.mjs';
 import './organization-workspace-design.css';
 
 export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,lang,busy,onRefresh,onAdd,onSaveEdit,initialJob='',target,memory,onReturn}:{
@@ -54,10 +55,11 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
     return jobs.filter(job=>
       (status==='all'||(job.status==='closed'?'closed':'open')===status)&&
       (visibility==='all'||(job.is_public===false?'internal':'public')===visibility)&&
-      (job.title+' '+job.location).toLocaleLowerCase().includes(term)
+      (job.title+' '+job.location+' '+organizationJobField(job,lang)).toLocaleLowerCase().includes(term)
     );
-  },[jobs,query,status,visibility]);
+  },[jobs,query,status,visibility,lang]);
   const job=jobs.find(job=>job.id===selected);
+  const details=useMemo(()=>job?structureOrganizationJob(job):null,[job]);
   const editing=!!job&&editingId===job.id&&tab==='details'&&!!onSaveEdit;
   const jobApps=job?apps.filter(entry=>entry.job?.id===job.id):[];
   const statusLabel=(item:OrganizationJob)=>item.status==='closed'
@@ -92,7 +94,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
         {onAdd&&<button className="gradientButton" onClick={onAdd}><UiIcon name="plus" size={18}/>{t('משרה חדשה','New job')}</button>}
       </div>
       <div className="organizationJobFilters">
-        <label>{t('חיפוש משרה','Find job')}<input value={query} placeholder={t('שם המשרה או מיקום','Job title or location')} onChange={e=>setQuery(e.target.value)}/></label>
+        <label>{t('חיפוש משרה','Find job')}<input value={query} placeholder={t('שם המשרה, תחום או מיקום','Job title, field or location')} onChange={e=>setQuery(e.target.value)}/></label>
         <label>{t('סטטוס','Status')}<select value={status} onChange={e=>setStatus(e.target.value)}>
           <option value="all">{t('כל הסטטוסים','All statuses')}</option><option value="open">{t('פתוחות','Open')}</option><option value="closed">{t('סגורות','Closed')}</option>
         </select></label>
@@ -105,7 +107,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
         {filtered.map(item=><li key={item.id}>
           <button type="button" data-job-row={item.id} onClick={()=>openJob(item.id)}>
             <span className="organizationJobRowIcon"><UiIcon name="jobs" size={22}/></span>
-            <span className="organizationJobRowText"><strong dir="auto">{item.title}</strong>{item.location&&<small dir="auto">{item.location}</small>}</span>
+            <span className="organizationJobRowText"><strong dir="auto">{item.title}</strong>{item.location&&<small dir="auto">{item.location}</small>}{organizationJobField(item,lang)&&<small dir="auto">{organizationJobField(item,lang)}</small>}</span>
             <span className="organizationJobRowMeta">
               <span className="badge" data-job-status={item.status==='closed'?'closed':'open'}>{statusLabel(item)}</span>            </span>
             <span className="organizationJobRowArrow"><UiIcon name="arrow-forward" size={20}/></span>
@@ -141,15 +143,15 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
             <button key={key} type="button" aria-pressed={tab===key} disabled={editing&&busy} onClick={()=>{if(key!==tab)setEditingId('');setTab(key)}}>{label}</button>)}
         </div>
         <div className="organizationJobBody">
-          {editing&&onSaveEdit?<JobEditor key={job.id} org={{id:orgId,kind:orgKind}} userId={userId} lang={lang} editing={job} busy={busy} onCancel={finishEditing} onSave={async values=>{
+          {editing&&onSaveEdit?<JobEditor key={job.id} org={{id:orgId,kind:orgKind}} userId={userId} lang={lang} editing={details??job} busy={busy} onCancel={finishEditing} onSave={async values=>{
             const saved=await onSaveEdit(job.id,values);
             if(saved)finishEditing();
             return saved;
           }}/>
-          :tab==='details'?<section className="detailPanel"><h3>{t('תיאור המשרה','Job description')}</h3><p className="prewrap" dir="auto">{job.description}</p>
-            {job.responsibilities&&<><h3>{t('תחומי אחריות','Responsibilities')}</h3><p className="prewrap" dir="auto">{job.responsibilities}</p></>}
-            {job.requirements&&<><h3>{t('דרישות','Requirements')}</h3><p className="prewrap" dir="auto">{job.requirements}</p></>}
-            {job.benefits&&<><h3>{t('תנאים והטבות','Benefits')}</h3><p className="prewrap" dir="auto">{job.benefits}</p></>}</section>
+          :tab==='details'&&details?<section className="detailPanel"><dl><div><dt>{t('תחום המשרה','Job field')}</dt><dd dir="auto">{organizationJobField(job,lang)||t('לא צוין','Not specified')}</dd></div></dl><h3>{t('תיאור המשרה','Job description')}</h3><p className="prewrap" dir="auto">{details.description}</p>
+            {details.responsibilities&&<><h3>{t('תחומי אחריות','Responsibilities')}</h3><p className="prewrap" dir="auto">{details.responsibilities}</p></>}
+            {details.requirements&&<><h3>{t('דרישות','Requirements')}</h3><p className="prewrap" dir="auto">{details.requirements}</p></>}
+            {details.benefits&&<><h3>{t('תנאים והטבות','Benefits')}</h3><p className="prewrap" dir="auto">{details.benefits}</p></>}</section>
           :tab==='activity'?<OrganizationReports key={job.id} initialJob={job.id} org={{id:orgId,name:''}} jobs={[job]} apps={jobApps} lang={lang}/>
           :<RecruitmentBoard key={job.id} compact initialJob={job.id} target={activeTarget?.jobId===job.id?activeTarget:undefined} memory={memory.boards}
             jobs={[job]} apps={jobApps} orgId={orgId} userId={userId} role={role} lang={lang} onRefresh={onRefresh}/>}

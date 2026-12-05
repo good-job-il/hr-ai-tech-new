@@ -1,5 +1,6 @@
 'use client';
 import BrandIcon from './brand-icon';
+import {organizationJobField,structureOrganizationJob} from '../lib/organization-job-content.mjs';
 import {verifiedJobConditions} from '../lib/verified-job-conditions.mjs';
 import BrandWordmark from './brand-wordmark';
 import UiIcon from './ui-icon';
@@ -9,7 +10,9 @@ import {terms} from './models';import {CompanyProfile,CandidateExamples} from '.
 export type DetailJob={id?:string;organization_id?:string;source_id?:string;external?:boolean;organization?:{name:string}|null;title:string;location:string;type:string;description:string;responsibilities?:string;requirements?:string;benefits?:string;category?:string;work_mode?:string;experience_years?:number|null;salary_min?:number|null;salary_max?:number|null;verified_at?:string};
 export default function JobDetail({job,lang='he',draft=false,onClose,application,saved,onSave,onShare,related=[],onOpen,match}:{match?:ReactNode;job:DetailJob;lang?:'he'|'en';draft?:boolean;onClose?:()=>void;application?:ReactNode;saved?:boolean;onSave?:()=>void;onShare?:()=>void;related?:Job[];onOpen?:(j:Job)=>void}){
  const he=lang==='he';const [active,setActive]=useState('description');
- const sections=[['description',he?'תיאור המשרה':'Overview',job.description],['responsibilities',he?'תחומי אחריות':'Responsibilities',job.responsibilities],['requirements',he?'דרישות התפקיד':'Requirements',job.requirements],['benefits',he?'מה מציעים בתפקיד':'Benefits',job.benefits]];
+ const content=!job.external&&!draft?structureOrganizationJob(job):job;
+ const field=job.external||draft?job.category:organizationJobField(job,lang);
+ const sections=[['description',he?'תיאור המשרה':'Overview',content.description],['responsibilities',he?'תחומי אחריות':'Responsibilities',content.responsibilities],['requirements',he?'דרישות התפקיד':'Requirements',content.requirements],['benefits',he?'מה מציעים בתפקיד':'Benefits',content.benefits]];
  const recipient=job.external?(he?'צוות hr-ai.tech · לא נשלח אוטומטית למעסיק':'hr-ai.tech team · not sent automatically to the employer'):job.organization?.name||(he?'צוות הגיוס במשרה':'The recruiting team for this job');
  const conditions=draft?null:verifiedJobConditions(job);
  const conditionRows=conditions?[[he?'סניף או מיקום':'Branch or location',conditions.branch],[he?'שעות ומשמרות':'Hours and shifts',conditions.schedule],[he?'שכר שפורסם':'Published pay',conditions.pay],[he?'הגעה והסעות':'Transport',conditions.transport]] as const:[];
@@ -21,7 +24,7 @@ export default function JobDetail({job,lang='he',draft=false,onClose,application
   {draft&&<p className="draftBanner" role="status">{he?'תצוגת עריכה מקומית · המשרה לא פורסמה · נדרשת בדיקת תוכן':'Local editorial preview · Unpublished · Content review required'}</p>}
   <div className="detailLayout"><div className="detailMain">
    <section className="detailPanel detailHero"><span className="detailEyebrow">{he?'ההזדמנות הבאה שלך':'Your next opportunity'}</span><h1 dir="auto">{job.title}</h1><p className="detailEmployer" dir="auto">{job.organization?.name||(he?'פרטי התפקיד ומידע להגשה':'Position details and application information')}</p>
-    <div className="detailMeta"><span>♧ <bdi dir="auto">{job.location||missing}</bdi></span><span>▣ {type}</span>{mode&&<span>◇ {mode}</span>}</div>{job.category&&<div className="detailTags"><span>{job.category}</span></div>}
+    <div className="detailMeta"><span>♧ <bdi dir="auto">{job.location||missing}</bdi></span><span>▣ {type}</span>{mode&&<span>◇ {mode}</span>}</div>{field&&<div className="detailTags"><span>{field}</span></div>}
     <div className="detailTags">{terms(job as Job).map(s=><span key={s}>{s}</span>)}</div><div className="detailFacts"><div><small>{he?'שכר':'Salary'}</small><strong><bdi dir="ltr">{job.salary_min!=null||job.salary_max!=null?`₪${job.salary_min?.toLocaleString()??'—'} – ₪${job.salary_max?.toLocaleString()??'—'}`:he?'לא נמסר':'Not provided'}</bdi></strong></div><div><small>{he?'ניסיון נדרש':'Experience'}</small><strong>{job.experience_years!=null?`${job.experience_years} ${he?'שנים':'years'}`:he?'לפי דרישות התפקיד':'See requirements'}</strong></div><div><small>{he?'מסלול הגשה':'Application route'}</small><strong dir="auto">{draft?'hr-ai.tech':recipient}</strong></div></div>
     {conditions&&<section aria-label={he?'תנאי עבודה לפי המודעה':'Working conditions from the posting'}>
      <h2>{he?'תנאי עבודה במבט מהיר':'Working conditions at a glance'}</h2>

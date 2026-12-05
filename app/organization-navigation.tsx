@@ -13,8 +13,8 @@ const managementIcons:Record<string,string>={
   'org-company':'employers', 'org-billing':'jobs', 'org-connections':'settings',
 };
 
-export default function OrganizationNavigation({name,items,active,lang,onNavigate,onHelp}:{
-  name:string;items:string[][];active:string;lang:'he'|'en';onNavigate:(key:string)=>void;onHelp:()=>void;
+export default function OrganizationNavigation({name,items,active,lang,onNavigate}:{
+  name:string;items:string[][];active:string;lang:'he'|'en';onNavigate:(key:string)=>void;
 }) {
   const he=lang==='he';
   const [mobileOpen,setMobileOpen]=useState(false),[managementOpen,setManagementOpen]=useState(Boolean(managementIcons[active]));
@@ -40,7 +40,6 @@ export default function OrganizationNavigation({name,items,active,lang,onNavigat
         <div id="organization-management-links" hidden={!managementOpen}>{management.map(renderItem)}</div>
       </div>}
       {items.filter(([key])=>!dailyIcons[key]&&!managementIcons[key]).map(renderItem)}
-      <button type="button" onClick={()=>{setMobileOpen(false);onHelp();}}><UiIcon name="support" size={24}/>{he?'עזרה ותמיכה':'Help & support'}</button>
     </nav>
   </>;
 }
