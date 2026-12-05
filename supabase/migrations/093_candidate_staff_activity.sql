@@ -39,22 +39,59 @@ begin
 end;
 $$;
 
-create function public.guard_candidate_search_status()
-returns trigger language plpgsql set search_path='' as $$
+create table public.organization_candidate_status_names (
+  organization_id uuid not null references public.organizations on delete cascade,
+  status_key text not null check (status_key in ('unknown','looking','not_looking','later')),
+  lang text not null check (lang in ('he','en')),
+  label text not null check (length(trim(label)) between 1 and 80),
+  primary key (organization_id,status_key,lang)
+);
+alter table public.organization_candidate_status_names enable row level security;
+revoke all on public.organization_candidate_status_names from public,anon,authenticated;
+
+create function public.candidate_status_names(org uuid, language_code text)
+returns jsonb language sql stable security definer set search_path='' as $$
+  select coalesce(jsonb_object_agg(n.status_key,n.label),'{}'::jsonb)
+  from public.organization_candidate_status_names n
+  where n.organization_id=org and n.lang=language_code and public.is_member(org)
+$$;
+
+create function public.rename_candidate_status(org uuid, new_status text, language_code text, new_label text)
+returns void language plpgsql security definer set search_path='' as $$
+declare status_label text := trim(coalesce(new_label,''));
 begin
-  if auth.uid() is not null and not public.org_capability(new.organization_id,'organization.manage') then
-    if tg_op='UPDATE' and new.search_status is distinct from old.search_status then
-      raise exception 'ONLY_ORGANIZATION_ADMIN_CAN_CHANGE_STATUS' using errcode='42501';
-    end if;
-    if tg_op='INSERT' and new.search_status<>'unknown' then
-      raise exception 'ONLY_ORGANIZATION_ADMIN_CAN_CHANGE_STATUS' using errcode='42501';
-    end if;
+  if not public.org_capability(org,'organization.manage') then
+    raise exception 'NOT_PERMITTED' using errcode='42501';
   end if;
-  return new;
+  if new_status is null or new_status not in ('unknown','looking','not_looking','later')
+    or language_code is null or language_code not in ('he','en') or length(status_label)>80 then
+    raise exception 'INVALID_STATUS_NAME';
+  end if;
+  if status_label='' then
+    delete from public.organization_candidate_status_names n
+    where n.organization_id=org and n.status_key=new_status and n.lang=language_code;
+  else
+    insert into public.organization_candidate_status_names(organization_id,status_key,lang,label)
+    values(org,new_status,language_code,status_label)
+    on conflict (organization_id,status_key,lang) do update set label=excluded.label;
+  end if;
 end;
 $$;
-create trigger candidate_search_status_guard before insert or update of search_status on public.candidates
-  for each row execute function public.guard_candidate_search_status();
+
+create function public.set_candidate_search_status(candidate uuid, new_status text)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if not public.can_read_candidate(candidate) then
+    raise exception 'NOT_PERMITTED' using errcode='42501';
+  end if;
+  if new_status is null or new_status not in ('unknown','looking','not_looking','later') then
+    raise exception 'INVALID_CANDIDATE_STATUS';
+  end if;
+  update public.candidates c set search_status=new_status
+  where c.id=candidate and c.merged_into is null and c.search_status is distinct from new_status
+    and public.can_read_candidate(c.id);
+end;
+$$;
 
 -- Older clients can omit the field when editing other profile details.
 do $$
@@ -140,8 +177,10 @@ end;
 $$;
 
 revoke all on function public.log_candidate_staff_event(uuid,text,text,uuid),
-  public.guard_candidate_search_status(),public.record_candidate_profile_events(),public.record_candidate_role_events()
+  public.record_candidate_profile_events(),public.record_candidate_role_events(),public.candidate_status_names(uuid,text),
+  public.rename_candidate_status(uuid,text,text,text),public.set_candidate_search_status(uuid,text)
   from public,anon,authenticated;
-grant execute on function public.log_candidate_staff_event(uuid,text,text,uuid) to authenticated;
+grant execute on function public.log_candidate_staff_event(uuid,text,text,uuid),public.candidate_status_names(uuid,text),
+  public.rename_candidate_status(uuid,text,text,text),public.set_candidate_search_status(uuid,text) to authenticated;
 
 commit;

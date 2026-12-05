@@ -3,7 +3,8 @@ import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {db} from '../lib/supabase';
 import UiIcon from './ui-icon';
-import CandidateStaffEventForm, {candidateSearchStatuses, candidateStaffEventLabels} from './candidate-staff-event-form';
+import CandidateStaffEventForm, {candidateStaffEventLabels} from './candidate-staff-event-form';
+import {candidateStatusLabel,useCandidateStatusNames} from './candidate-search-status';
 import './candidate-activity.css';
 
 export type ActivityRow={id:string;source:'native'|'civi';kind:string;title:string;occurred_at:string;source_date_text:string;author_label:string;body:string;job_key:string;job_label:string;client_label:string;document_id:string|null};
@@ -19,12 +20,13 @@ export function CandidateHistoryIdentity({candidate,name,visibility,lang}:{candi
 function rowTone(row:ActivityRow){const kind=row.kind;return /phone|שיחה|טלפון|ענה/.test(kind)?'phone':/status|סטטוס|סינון|feedback/.test(kind)?'status':/document|מסמך|קו"ח|קורות/.test(kind)?'document':/referral|הפניה/.test(kind)?'referral':'note'}
 function ActivityBody({body,status}:{body:string;status:boolean}){const parts=status&&body.length<100?body.split(' → '):[];return parts.length===2?<p className="activityStatusFlow"><bdi>{parts[0]}</bdi><span aria-hidden="true">→</span><bdi>{parts[1]}</bdi></p>:<p className="activityBody" dir="auto">{body}</p>}
 
-export default function CandidateActivity({candidate,lang,onDocuments,noteActionTarget}:{candidate:string;lang:'he'|'en';onDocuments:()=>void;noteActionTarget?:HTMLElement|null}){
+export default function CandidateActivity({candidate,org,lang,onDocuments,noteActionTarget}:{candidate:string;org?:string;lang:'he'|'en';onDocuments:()=>void;noteActionTarget?:HTMLElement|null}){
  const he=lang==='he',t=(a:string,b:string)=>he?a:b;
  const [job,J]=useState(''),[kind,K]=useState(''),[query,Q]=useState(''),[search,S]=useState(''),[page,P]=useState(0),[reload,R]=useState(0);
  const [response,D]=useState<{candidate:string;data:ActivityData}|null>(null),[busy,B]=useState(true),[error,E]=useState('');
  const [noteOpen,O]=useState(false),[note,N]=useState(''),[saving,V]=useState(false),[noteError,NE]=useState('');
  const [eventOpen,setEventOpen]=useState(false);
+ const {names}=useCandidateStatusNames(org,lang);
  const sequence=useRef(0),current=useRef(candidate);current.current=candidate;
  const data=response?.candidate===candidate?response.data:null;
  useEffect(()=>{J('');K('');Q('');S('');P(0);D(null);O(false);N('');NE('');V(false);setEventOpen(false)},[candidate]);
@@ -52,7 +54,7 @@ export default function CandidateActivity({candidate,lang,onDocuments,noteAction
   <div className="activitySources"><span>{t('מקורות:','Sources:')}</span><span className="activitySource native" dir="ltr">hr-ai.tech</span><span className="activitySource civi" dir="ltr">Civi</span>{data&&<small>{data.count.toLocaleString(he?'he-IL':'en-GB')} {t('אירועים','events')}</small>}</div>
   {busy?<p role="status" className="activityEmpty">{t('טוען היסטוריה…','Loading history…')}</p>:error?<div className="activityEmpty"><p role="alert">{error==='unavailable'?t('היסטוריית הפעילות עדיין אינה זמינה בסביבה זו.','Activity history is not available in this environment yet.'):t('לא ניתן לטעון את ההיסטוריה. בדוק את החיבור וההרשאה.','Unable to load history. Check your connection and access.')}</p><button onClick={()=>R(x=>x+1)}>{t('ניסיון נוסף','Retry')}</button></div>:!data?.rows.length?<div className="activityEmpty"><UiIcon name="history" size={30}/><h4>{job||kind||search?t('לא נמצאו אירועים התואמים לסינון','No events match your filters'):t('עדיין אין פעילות להצגה','No activity to display yet')}</h4><p>{t('יוצגו כאן פעילות שנרשמה במערכת ואירועי Civi שיובאו למועמד הזה.','Recorded activity and Civi events imported for this candidate will appear here.')}</p></div>:<ol className="activityTimeline">{data.rows.map((row,index)=>{
    const day=dayKey(row.occurred_at),previous=index?dayKey(data.rows[index-1].occurred_at):'';
-   const tone=rowTone(row),body=row.kind==='status'?(statusLabels[row.body]?.[he?0:1]??row.body):row.kind==='candidate_search_status'?row.body.split(' → ').map(value=>candidateSearchStatuses[value as keyof typeof candidateSearchStatuses]?.[he?0:1]??value).join(' → '):row.body;
+   const tone=rowTone(row),body=row.kind==='status'?(statusLabels[row.body]?.[he?0:1]??row.body):row.kind==='candidate_search_status'?row.body.split(' → ').map(value=>candidateStatusLabel(value,lang,names)).join(' → '):row.body;
    return <li key={row.id}>{(index===0||(day!==today&&previous===today))&&<h4 className="activityDay">{day===today?t('היום','Today'):t('היסטוריה קודמת','Earlier history')}</h4>}<article className={'activityEvent tone-'+tone}><span className="activityEventIcon"><UiIcon name={tone==='phone'?'phone':tone==='document'?'mine':tone==='referral'?'referral':tone==='status'?'refresh':'chat'} size={29}/></span><div className="activityEventMain"><div className="activityEventTitle"><strong>{activityTitle(row,he)}</strong><span className={'activitySource '+row.source}>{row.source==='civi'?t('מקור: Civi','Source: Civi'):'hr-ai.tech'}</span></div>{body&&(body.length>240?<><p className="activityBody activityExcerpt" dir="auto">{body.slice(0,body.indexOf('\n')>0?body.indexOf('\n'):160)}</p><details className="activityBody"><summary>{t('הצגת פרטים','Show details')}</summary><p dir="auto">{body}</p></details></>:<ActivityBody body={body} status={tone==='status'&&(row.source==='civi'||row.kind==='candidate_search_status')}/>)}<div className="activityContext">{row.job_label&&<span>{t('משרה: ','Job: ')}<bdi>{row.job_label}</bdi></span>}{row.client_label&&<span>{t('לקוח: ','Client: ')}<bdi>{row.client_label}</bdi></span>}{row.source==='civi'&&<small>{t('רישום היסטורי','Historical record')}</small>}</div>{row.document_id&&<button className="activityDocument" onClick={onDocuments}><UiIcon name="mine" size={17}/>{t('צפייה במסמך','View document')}</button>}</div><div className="activityEventMeta"><time dateTime={row.occurred_at}><bdi>{row.source_date_text||date(row.occurred_at,{dateStyle:'short',timeStyle:'short'})}</bdi></time><span dir="auto">{row.author_label||(row.source==='civi'?t('לא צוין במקור','Not recorded in source'):t('המערכת','System'))}</span></div></article></li>
   })}</ol>}
   {!busy&&data&&data.count>25&&<nav className="activityPagination" aria-label={t('דפדוף בהיסטוריה','History pages')}><button disabled={page===0} onClick={()=>P(x=>x-1)}>{t('הקודם','Previous')}</button><span>{page+1} / {Math.ceil(data.count/25)}</span><button disabled={(page+1)*25>=data.count} onClick={()=>P(x=>x+1)}>{t('הבא','Next')}</button></nav>}

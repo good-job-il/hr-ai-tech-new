@@ -27,6 +27,9 @@ const server=http.createServer(async(req,res)=>{
   log_candidate_staff_event:['select log_candidate_staff_event($1,$2,$3,$4) data',[body.candidate,body.event_kind,body.note,body.vacancy]],
   read_organization_candidate:['select read_organization_candidate($1) data',[body.candidate]],
   save_candidate_professional:['select save_candidate_professional($1,$2) data',[body.candidate,body.details]],
+  candidate_status_names:['select candidate_status_names($1,$2) data',[body.org,body.language_code]],
+  set_candidate_search_status:['select set_candidate_search_status($1,$2) data',[body.candidate,body.new_status]],
+  rename_candidate_status:['select rename_candidate_status($1,$2,$3,$4) data',[body.org,body.new_status,body.language_code,body.new_label]],
  };
  if(Object.hasOwn(calls,rpc)){
   const work=queue.then(async()=>{try{

@@ -22,13 +22,6 @@ export const candidateStaffEventLabels: Record<string, readonly [string, string]
   candidate_search_status: ['עודכן מצב חיפוש העבודה', 'Job search status updated'],
 };
 
-export const candidateSearchStatuses = {
-  unknown: ['לא ידוע', 'Unknown'],
-  looking: ['מחפש עבודה', 'Looking'],
-  not_looking: ['לא מחפש כעת', 'Not looking'],
-  later: ['בהמשך', 'Later'],
-} as const;
-
 export default function CandidateStaffEventForm({candidate, lang, jobs, onSaved, onCancel}: {
   candidate: string;
   lang: 'he' | 'en';
