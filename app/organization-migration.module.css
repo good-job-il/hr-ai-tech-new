@@ -15,5 +15,7 @@
 .report li { margin-block-end: 6px; }
 .assisted form { display: grid; gap: 10px; justify-items: start; }
 .assisted label { display: grid; gap: 6px; }
+.assisted .confirm { display: flex; align-items: center; gap: 8px; min-block-size: 44px; cursor: pointer; }
+.confirm input[type=checkbox] { flex: none; inline-size: 16px; block-size: 16px; margin: 0; padding: 0; }
 .assisted button, .options button { min-height: 44px; }
 @media (max-width: 700px) { .options { grid-template-columns: 1fr; } }
