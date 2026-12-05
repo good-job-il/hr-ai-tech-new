@@ -22,8 +22,9 @@ test('Staff timeline preserves source events, filters before pagination and refu
  await assert.rejects(pg.query('select import_candidate_source_events($1,$2,$3)',[c,'civi-record',JSON.stringify([{...rows[0],body:'changed'}])]),/SOURCE_EVENT_CHANGED/);
  await assert.rejects(pg.query('select import_candidate_source_events($1,$2,$3)',[c,'civi-record',JSON.stringify([{...rows[0],key:'no-offset',occurred_at:'2025-02-01 10:00'}])]),/OFFSET_REQUIRED/);
  await actAs(pg,owner);
- let data=(await pg.query('select candidate_activity($1) d',[c])).rows[0].d;assert.equal(data.count,34);assert.equal(data.rows.length,25);assert.ok(data.can_note);assert.equal(data.jobs.length,2);
- const last=(await pg.query("select candidate_activity($1,'','','',1) d",[c])).rows[0].d;assert.equal(last.rows.length,9);assert.equal(new Set([...data.rows,...last.rows].map(r=>r.id)).size,34);
+ let data=(await pg.query('select candidate_activity($1) d',[c])).rows[0].d;assert.equal(data.count,35);assert.equal(data.rows.length,25);assert.ok(data.can_note);assert.equal(data.jobs.length,2);
+ assert.equal(data.rows.filter(row=>row.kind==='candidate_created').length,1);
+ const last=(await pg.query("select candidate_activity($1,'','','',1) d",[c])).rows[0].d;assert.equal(last.rows.length,10);assert.equal(new Set([...data.rows,...last.rows].map(r=>r.id)).size,35);
  assert.equal(last.rows.find(r=>r.body.startsWith('Exact long note')).body,rows[0].body);
  assert.equal((await pg.query("select candidate_activity($1,$2,'','',0) d",[c,job])).rows[0].d.count,17); //15 imported + placement/status
  assert.equal((await pg.query("select candidate_activity($1,'','civi:שיחה טלפונית','',0) d",[c])).rows[0].d.count,15);

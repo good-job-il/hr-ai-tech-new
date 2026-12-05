@@ -54,8 +54,13 @@ body .shell .historyWorkspace .candidateInspector.historyInspector {
 }
 
 .candidateCardActions:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   flex-shrink: 0;
 }
+
+.activityActions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .candidateCardActions:empty {
   display: none;

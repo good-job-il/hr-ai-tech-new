@@ -21,13 +21,20 @@ const server=http.createServer(async(req,res)=>{
  let input='';for await(const chunk of req)input+=chunk;let body={};try{body=JSON.parse(input||'{}')}catch{}
  const pathname=new URL(req.url,'http://127.0.0.1').pathname,rpc=pathname.split('/rpc/')[1];
  const send=(value,status=200)=>{res.statusCode=status;res.setHeader('Content-Range',Array.isArray(value)&&value.length?`0-${value.length-1}/${value.length}`:'*/0');res.end(JSON.stringify(value))};
- if(['candidate_activity','add_candidate_internal_note'].includes(rpc)){
+ const calls={
+  candidate_activity:['select candidate_activity($1,$2,$3,$4,$5) data',[body.candidate,body.job_filter??'',body.event_filter??'',body.search_query??'',body.page??0]],
+  add_candidate_internal_note:['select add_candidate_internal_note($1,$2) data',[body.candidate,body.note]],
+  log_candidate_staff_event:['select log_candidate_staff_event($1,$2,$3,$4) data',[body.candidate,body.event_kind,body.note,body.vacancy]],
+  read_organization_candidate:['select read_organization_candidate($1) data',[body.candidate]],
+  save_candidate_professional:['select save_candidate_professional($1,$2) data',[body.candidate,body.details]],
+ };
+ if(Object.hasOwn(calls,rpc)){
   const work=queue.then(async()=>{try{
-   const result=rpc==='candidate_activity'?await pg.query('select candidate_activity($1,$2,$3,$4,$5) data',[body.candidate,body.job_filter??'',body.event_filter??'',body.search_query??'',body.page??0]):await pg.query('select add_candidate_internal_note($1,$2) data',[body.candidate,body.note]);send(result.rows[0].data);
+   const result=await pg.query(...calls[rpc]);send(result.rows[0].data);
   }catch{send({code:'42501',message:'NOT_PERMITTED'},403)}});queue=work.catch(()=>{});await work;return;
  }
- if(rpc==='my_capabilities'){send(['candidates.write','candidates.all','jobs.manage']);return}
- if(rpc==='search_candidate_pool'){send({rows:[{id:candidate,owner_id:owner,full_name:'דניאל לוי',email:'qa@example.invalid',visibility:'shared',created_at:'2026-11-01T00:00:00Z'}],count:1});return}
+ if(rpc==='my_capabilities'){send(['candidates.write','candidates.all','jobs.manage','organization.manage']);return}
+ if(rpc==='search_workspace_candidate_pool'){send({rows:[{id:candidate,owner_id:owner,full_name:'דניאל לוי',email:'qa@example.invalid',visibility:'shared',created_at:'2026-11-01T00:00:00Z'}],count:1});return}
  if(rpc==='team_directory'){send([]);return}
  if(pathname==='/rest/v1/candidates'){send({headline:'מנהל תפעול'});return}
  if(pathname==='/rest/v1/candidate_table_preferences'){send(null);return}
