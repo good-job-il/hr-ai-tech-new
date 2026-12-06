@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {jobBoardMailConfig,jobMailId,receiveJobBoardMail} from '../../../../lib/job-board-mail.mjs';
 import {MAX_CV_BYTES,readBody,validBytes} from '../../../../lib/good-job-intake.mjs';
@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     const storage = db.storage.from('organization-cvs');
     let path: string | null = null;
     let label: string | null = null;
+    let digest: string | null = null;
     const documents = mail.attachments.filter(file => file?.content_disposition !== 'inline');
     const cv = documents.length === 1 ? documents[0] : null;
     if (documents.length && !cv) return 'review_in_provider';
@@ -41,13 +42,14 @@ export async function POST(request: Request) {
       if (!response.ok) return 'unavailable';
       const bytes = await readBody(response,MAX_CV_BYTES);
       if (!bytes || !validBytes(format.extension,bytes)) return 'review_in_provider';
+      digest = createHash('sha256').update(bytes).digest('hex');
       path = `${job.data.organization_id}/${mail.delivery}/${randomUUID()}.${format.extension}`;
       label = cv.filename?.replace(/[\x00-\x1f\x7f]/g,'').slice(0,160) || 'CV.'+format.extension;
       const upload = await storage.upload(path,bytes,{contentType:format.mime,cacheControl:'0',upsert:false});
       if (upload.error) return 'unavailable';
     }
     const result = await db.rpc('receive_job_board_mail',{vacancy:mail.job,delivery:mail.delivery,board:mail.board,
-      applicant_email:mail.email,applicant_name:mail.name,document_path:path,document_label:label});
+      applicant_email:mail.email,applicant_name:mail.name,document_path:path,document_label:label,document_sha256:digest});
     if (path && (['replayed','inactive','invalid'].includes(result.data) || /^[0-9A-Z]{5}$/.test(result.error?.code ?? ''))) {
       await storage.remove([path]);
     }

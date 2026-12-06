@@ -2,6 +2,7 @@
 
 import {useState} from 'react';
 import {db} from '../lib/supabase';
+import {applicationSourceLabel} from '../lib/application-sources.mjs';
 
 type Route = {board:string;label:string;address:string};
 
@@ -34,7 +35,7 @@ export default function JobBoardMailAddresses({jobId,lang}:{jobId:string;lang:'h
     <div className="detailPanel">
       {loading && <p role="status">{t('טוען כתובות קליטה','Loading intake addresses')}</p>}
       {routes?.map(route=><div key={route.board} className="organizationInlineActions">
-        <label><bdi>{route.board==='drushim' ? t('דרושים','Drushim') : route.label}</bdi>
+        <label><bdi>{applicationSourceLabel(route.board,lang)} · <code>{route.board}</code></bdi>
           <input readOnly dir="ltr" value={route.address} onFocus={event=>event.currentTarget.select()}/>
         </label>
         <button type="button" onClick={async ()=>{

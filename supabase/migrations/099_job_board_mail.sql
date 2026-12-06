@@ -2,7 +2,7 @@ begin;
 
 alter table public.candidate_placements
   add column board_sources text[] not null default '{}'
-  check (board_sources <@ array['AllJobs','דרושים','JobMaster','JOBS AI']::text[]);
+  check (board_sources <@ array['alljobs','drushim','jobmaster','jobsai']::text[]);
 
 create function public.protect_job_board_sources() returns trigger
 language plpgsql set search_path='' as $$
@@ -21,7 +21,10 @@ create trigger protect_job_board_sources before insert or update of board_source
 
 create table public.job_board_mail_receipts (
   delivery uuid primary key,
-  job_id uuid not null references public.jobs on delete cascade
+  job_id uuid not null references public.jobs on delete cascade,
+  candidate_id uuid references public.candidates on delete set null,
+  source_code text not null,
+  document_sha256 text check (document_sha256 ~ '^[a-f0-9]{64}$')
 );
 alter table public.job_board_mail_receipts enable row level security;
 revoke all on public.job_board_mail_receipts from public, anon, authenticated;
@@ -35,12 +38,12 @@ revoke all on function public.can_copy_job_board_addresses(uuid) from public, an
 grant execute on function public.can_copy_job_board_addresses(uuid) to authenticated;
 
 create function public.receive_job_board_mail(vacancy uuid, delivery uuid, board text,
-  applicant_email text, applicant_name text, document_path text default null, document_label text default null)
+  applicant_email text, applicant_name text, document_path text default null, document_label text default null, document_sha256 text default null)
 returns text language plpgsql security definer set search_path='' as $$
 declare org uuid; actor uuid; candidate uuid; merged uuid;
 begin
   if vacancy is null or delivery is null or board is null
-     or board not in ('AllJobs','דרושים','JobMaster','JOBS AI')
+     or board not in ('alljobs','drushim','jobmaster','jobsai')
      or applicant_email is null or length(trim(applicant_email))>254
      or trim(applicant_email) !~ '^[^[:space:]@]+@[^[:space:]@.]+(\.[^[:space:]@.]+)+$'
      or applicant_name is null or length(trim(applicant_name)) not between 1 and 160 then
@@ -54,6 +57,10 @@ begin
     order by m.user_id limit 1 for share;
   if actor is null then return 'inactive'; end if;
 
+  if document_sha256 is not null and (document_path is null or document_sha256 !~ '^[a-f0-9]{64}$') then
+    return 'invalid';
+  end if;
+
   if document_path is not null and (
     document_label is null or length(document_label) not between 1 and 240
     or split_part(document_path,'/',1)<>org::text
@@ -61,7 +68,7 @@ begin
     or not exists(select 1 from storage.objects where bucket_id='organization-cvs' and name=document_path)
   ) then return 'invalid'; end if;
 
-  insert into public.job_board_mail_receipts values(delivery,vacancy)
+  insert into public.job_board_mail_receipts(delivery,job_id,source_code) values(delivery,vacancy,board)
     on conflict do nothing;
   if not found then return 'replayed'; end if;
 
@@ -83,6 +90,10 @@ begin
     end if;
   end if;
 
+  update public.job_board_mail_receipts r
+    set candidate_id=candidate, document_sha256=receive_job_board_mail.document_sha256
+    where r.delivery=receive_job_board_mail.delivery;
+
   insert into public.candidate_placements as p(organization_id,candidate_id,job_id,created_by,source,board_sources)
     values(org,candidate,vacancy,actor,board,array[board])
     on conflict(candidate_id,job_id) do update
@@ -96,6 +107,6 @@ begin
   return 'received';
 end;
 $$;
-revoke all on function public.receive_job_board_mail(uuid,uuid,text,text,text,text,text) from public,anon,authenticated;
-grant execute on function public.receive_job_board_mail(uuid,uuid,text,text,text,text,text) to service_role;
+revoke all on function public.receive_job_board_mail(uuid,uuid,text,text,text,text,text,text) from public,anon,authenticated;
+grant execute on function public.receive_job_board_mail(uuid,uuid,text,text,text,text,text,text) to service_role;
 commit;

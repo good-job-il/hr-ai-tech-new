@@ -3,6 +3,7 @@
 import {useRef,useState,type FormEvent} from 'react';
 import {db} from '../lib/supabase';
 import {applicationReceipt} from '../lib/candidate-application-status.mjs';
+import {jobApplicationSource} from '../lib/application-sources.mjs';
 import type {Job} from './models';
 
 type Receipt = {id:string; token:string; email:string};
@@ -63,7 +64,11 @@ export default function GuestApplication({job,lang,onSignIn,onAccount}:{job:Job;
     setBusy(true);
     try {
       if(await file.slice(0,5).text()!=='%PDF-')throw new Error('INVALID_GUEST_CV');
-      const result=await db.rpc('submit_guest_application',{vacancy:job.id,is_external:!!job.external,contact_email:address,cv_base64:await encodeFile(file),receipt:token});
+      const submission={vacancy:job.id,contact_email:address,cv_base64:await encodeFile(file),receipt:token};
+      const source=jobApplicationSource(job,window.location.href);
+      const result=source==='whatsapp'
+        ? await db.rpc('submit_whatsapp_application',submission)
+        : await db.rpc('submit_guest_application',{...submission,is_external:!!job.external});
       if(result.error||!result.data)throw result.error??new Error('Missing receipt');
       saveReceipts([...savedReceipts().filter(item=>item.id!==result.data),{id:result.data,token,email:address}]);
       setSent(true);
