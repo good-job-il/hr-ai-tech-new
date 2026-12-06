@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Good Job Candidate Intake
  * Description: Shortcode for the private Good Job candidate form.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 
 defined('ABSPATH') || exit;
@@ -31,7 +31,7 @@ add_action('admin_menu', function () {
 
 function gjci_form() {
     if (!gjci_token()) return '';
-    wp_enqueue_script('gjci-form', plugins_url('form.js', __FILE__), array(), '1.0.0', true);
+    wp_enqueue_script('gjci-form', plugins_url('form.js', __FILE__), array(), '1.0.1', true);
     ob_start(); ?>
     <section dir="rtl" lang="he">
       <h2>לא מצאת משרה מתאימה?</h2>
@@ -99,12 +99,16 @@ function gjci_submit() {
             'Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $id),
         'body' => $body, 'timeout' => 15, 'redirection' => 0,
     ));
-    if (is_wp_error($result)) wp_send_json_error(array('code' => 'unavailable'), 503);
-    $status = wp_remote_retrieve_response_code($result);
+    if (is_wp_error($result)) {
+        $diagnostic = current_user_can('manage_options') ? sanitize_key($result->get_error_code()) : '';
+        wp_send_json_error(array('code' => 'unavailable', 'diagnostic' => $diagnostic), 503);
+    }
+    $status = (int) wp_remote_retrieve_response_code($result);
     $response = json_decode(wp_remote_retrieve_body($result), true);
     if (in_array($status, array(200, 201), true) && ($response['code'] ?? '') === 'accepted') wp_send_json_success();
     if (in_array($status, array(400, 413, 415), true)) wp_send_json_error(array('code' => $response['code'] ?? 'invalid_fields'), $status);
-    wp_send_json_error(array('code' => 'unavailable'), 503);
+    $diagnostic = current_user_can('manage_options') ? 'hr-ai-http-' . (int) $status : '';
+    wp_send_json_error(array('code' => 'unavailable', 'diagnostic' => $diagnostic), 503);
 }
 add_action('wp_ajax_gjci_submit', 'gjci_submit');
 add_action('wp_ajax_nopriv_gjci_submit', 'gjci_submit');

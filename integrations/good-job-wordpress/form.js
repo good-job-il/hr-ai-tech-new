@@ -12,7 +12,8 @@ for (const form of document.querySelectorAll('[data-good-job-intake]')) {
       submissionId ??= crypto.randomUUID();
       const payload = new FormData(form);
       payload.set('submission_id', submissionId);
-      const response = await fetch(form.action, {method:'POST', body:payload, credentials:'same-origin'});
+      // WordPress also needs a field called "action". Read the URL attribute explicitly.
+      const response = await fetch(form.getAttribute('action'), {method:'POST', body:payload, credentials:'same-origin'});
       const result = await response.json();
       if (response.ok && result.success) {
         form.reset();
@@ -28,6 +29,7 @@ for (const form of document.querySelectorAll('[data-good-job-intake]')) {
         status.textContent = 'התקבלו ניסיונות שליחה רבים. אפשר לנסות שוב בעוד כמה דקות.';
       } else {
         status.textContent = 'לא ניתן לאשר שהפרטים התקבלו. אפשר לנסות שוב.';
+        if (result.data?.diagnostic) status.append(` (${result.data.diagnostic})`);
       }
     } catch {
       status.textContent = 'לא ניתן לאשר שהפרטים התקבלו. אפשר לנסות שוב.';
