@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HR AI Candidate Intake
  * Description: Shortcode for an organization's private candidate form.
- * Version: 1.1.0
+ * Version: 1.1.1
  */
 
 defined('ABSPATH') || exit;
@@ -31,7 +31,7 @@ add_action('admin_menu', function () {
 
 function gjci_form() {
     if (!gjci_token()) return '';
-    wp_enqueue_script('gjci-form', plugins_url('form.js', __FILE__), array(), '1.1.0', true);
+    wp_enqueue_script('gjci-form', plugins_url('form.js', __FILE__), array(), '1.1.1', true);
     ob_start(); ?>
     <section dir="rtl" lang="he">
       <h2>לא מצאת משרה מתאימה?</h2>
@@ -41,6 +41,7 @@ function gjci_form() {
         <?php wp_nonce_field('gjci_submit', 'gjci_nonce', false); ?>
         <p><label>שם מלא <input name="full_name" autocomplete="name" required maxlength="160"></label></p>
         <p><label>אימייל <input name="email" type="email" autocomplete="email" required maxlength="254"></label></p>
+        <p><label>טלפון (אופציונלי) <input name="phone" type="tel" autocomplete="tel" maxlength="40"></label></p>
         <p><label>תחום עבודה מבוקש <input name="desired_work_field" required maxlength="160"></label></p>
         <p><label>אזור עבודה מבוקש <input name="desired_work_region" required maxlength="240"></label></p>
         <p><label>קורות חיים (אופציונלי, עד 3MB) <input name="cv" type="file" accept=".pdf,.docx,.txt"></label></p>
@@ -82,6 +83,14 @@ function gjci_submit() {
         $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";
     }
 
+    $phone = isset($_POST['phone']) && is_string($_POST['phone']) ? trim(wp_unslash($_POST['phone'])) : '';
+    if ($phone !== '') {
+        if (strlen($phone) > 40 || !preg_match('/^[+0-9() .-]+$/D', $phone)) {
+            wp_send_json_error(array('code' => 'invalid_phone'), 400);
+        }
+        $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"phone\"\r\n\r\n$phone\r\n";
+    }
+
     $file = $_FILES['cv'] ?? null;
     if ($file && $file['error'] !== UPLOAD_ERR_NO_FILE) {
         if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 3 * 1024 * 1024 || !is_uploaded_file($file['tmp_name'])) {
@@ -94,11 +103,7 @@ function gjci_submit() {
     }
     $body .= "--$boundary--\r\n";
 
-    $result = wp_remote_post('https://www.hr-ai.tech/api/integrations/website/candidates', array(
-        'headers' => array('Content-Type' => 'multipart/form-data; boundary=' . $boundary,
-            'Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $id),
-        'body' => $body, 'timeout' => 15, 'redirection' => 0,
-    ));
+    $result = gjci_send($token, $id, $boundary, $body);
     if (is_wp_error($result)) {
         $diagnostic = current_user_can('manage_options') ? sanitize_key($result->get_error_code()) : '';
         wp_send_json_error(array('code' => 'unavailable', 'diagnostic' => $diagnostic), 503);
@@ -112,3 +117,44 @@ function gjci_submit() {
 }
 add_action('wp_ajax_gjci_submit', 'gjci_submit');
 add_action('wp_ajax_nopriv_gjci_submit', 'gjci_submit');
+
+function gjci_send($token, $id, $boundary, $body) {
+    return wp_remote_post('https://www.hr-ai.tech/api/integrations/website/candidates', array(
+        'headers' => array('Content-Type' => 'multipart/form-data; boundary=' . $boundary,
+            'Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $id),
+        'body' => $body, 'timeout' => 15, 'redirection' => 0,
+    ));
+}
+
+add_action('elementor_pro/forms/new_record', function ($record) {
+    $host = wp_parse_url(home_url(), PHP_URL_HOST);
+    $post_id = isset($_POST['post_id']) && is_string($_POST['post_id']) ? wp_unslash($_POST['post_id']) : '';
+    $form_id = isset($_POST['form_id']) && is_string($_POST['form_id']) ? wp_unslash($_POST['form_id']) : '';
+    if (!in_array($host, array('good-job.co.il', 'www.good-job.co.il'), true)
+        || $post_id !== '35' || $form_id !== 'a74a4cc' || !gjci_token()) {
+        return;
+    }
+
+    $fields = $record->get('fields');
+    $name = sanitize_text_field($fields['name']['value'] ?? '');
+    $email = sanitize_email($fields['field_b7e4ff4']['value'] ?? '');
+    $phone = sanitize_text_field($fields['field_2522475']['value'] ?? '');
+    if ($name === '' || !is_email($email)) {
+        return;
+    }
+    $data = array('form_type' => 'contact', 'full_name' => $name, 'email' => $email);
+    if ($phone !== '' && strlen($phone) <= 40 && preg_match('/^[+0-9() .-]+$/D', $phone)) {
+        $data['phone'] = $phone;
+    }
+
+    $boundary = 'goodjob-' . wp_generate_password(40, false, false);
+    $body = '';
+    foreach ($data as $key => $value) {
+        $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";
+    }
+    $body .= "--$boundary--\r\n";
+    $result = gjci_send(gjci_token(), wp_generate_uuid4(), $boundary, $body);
+    if (is_wp_error($result) || !in_array(wp_remote_retrieve_response_code($result), array(200, 201), true)) {
+        error_log('Good Job contact form: HR AI intake failed.');
+    }
+});

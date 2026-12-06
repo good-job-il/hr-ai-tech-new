@@ -71,7 +71,7 @@ test('non-WordPress form submits through HTTP using custom fields with and witho
       const calls = {
         resolve_external_website_intake:['digest'],resolve_website_intake:['digest'],
         record_external_website_intake:['digest','expected_org','receipt','has_cv','endpoint'],
-        submit_website_candidate:['expected_org','submission','digest','candidate_name','candidate_email','work_field','work_region','fingerprint','cv_path','cv_label'],
+        submit_website_candidate_v2:['expected_org','submission','digest','candidate_name','candidate_email','work_field','work_region','fingerprint','cv_path','cv_label','candidate_phone','contact_form'],
       };
       if (!Object.hasOwn(calls,name)) return json({code:'unexpected_request'},404);
       const keys = calls[name];
@@ -129,6 +129,31 @@ test('non-WordPress form submits through HTTP using custom fields with and witho
     assert.equal(fileObjects.size,2);
     for (const doc of docs) assert.deepEqual(fileObjects.get(doc.object_path),samplePdf);
     assert.equal((await pg.query('select count(*)::int n from public.candidate_placements')).rows[0].n,0);
+    async function wordpressSubmission(email, phone, values) {
+      const body = new FormData();
+      for (const [name, value] of Object.entries({full_name:'Synthetic QA', email, phone, ...values})) body.set(name,value);
+      return fetch(hr.url + '/api', {
+        method:'POST', body,
+        headers:{Authorization:'Bearer ' + legacyToken, 'Idempotency-Key':randomUUID()},
+      });
+    }
+    const contactEmail = 'wordpress-contact@example.invalid';
+    const jobsEmail = 'wordpress-jobs@example.invalid';
+    const contact = {form_type:'contact'};
+    const jobs = {desired_work_field:'תפעול', desired_work_region:'השרון'};
+    assert.equal((await wordpressSubmission(contactEmail,'+1 202 555 0102',contact)).status,201);
+    assert.equal((await wordpressSubmission(jobsEmail,'+1 202 555 0103',jobs)).status,201);
+    assert.equal((await wordpressSubmission(contactEmail,'+1 202 555 0104',contact)).status,200);
+    assert.equal((await wordpressSubmission('invalid-phone@example.invalid','555',contact)).status,400);
+    assert.equal((await wordpressSubmission('missing-preferences@example.invalid','+1 202 555 0105',{})).status,400);
+    const contacts = (await pg.query(
+      'select email,phone,desired_work_field,desired_work_region from public.candidates where email=any($1) order by email',
+      [[contactEmail,jobsEmail]],
+    )).rows;
+    assert.deepEqual(contacts,[
+      {email:contactEmail,phone:'+1 202 555 0102',desired_work_field:null,desired_work_region:null},
+      {email:jobsEmail,phone:'+1 202 555 0103',desired_work_field:'תפעול',desired_work_region:'השרון'},
+    ]);
     await actAs(pg,otherAdmin);
     assert.equal((await pg.query('select * from public.organization_website_intake($1)',[org])).rowCount,0);
     await assert.rejects(pg.query('select public.external_website_intake_settings($1)',[org]),{code:'42501'});

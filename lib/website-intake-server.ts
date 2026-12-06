@@ -1,7 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {receiveGoodJobCandidate} from './good-job-intake.mjs';
 
-type IntakeRecord = {submission:string; candidate_name:string; candidate_email:string; work_field:string; work_region:string; fingerprint:string; digest:string};
+type IntakeRecord = {submission:string; candidate_name:string; candidate_email:string; work_field:string|null; work_region:string|null; candidate_phone?:string; contact_form?:boolean; fingerprint:string; digest:string};
 type Attachment = {bytes:Buffer; extension:string; mime:string; label:string};
 type Endpoint = 'legacy'|'api'|'webhook';
 const canonicalMapping = {full_name:'full_name',email:'email',desired_work_field:'desired_work_field',desired_work_region:'desired_work_region',cv:'cv'};
@@ -45,9 +45,9 @@ export async function receiveWebsiteIntake(request: Request, endpoint: Endpoint)
         if (upload.error) return null;
       }
 
-      const result = await db.rpc('submit_website_candidate', {...record, expected_org:organizationId, cv_path:path, cv_label:attachment?.label ?? null});
+      const result = await db.rpc('submit_website_candidate_v2', {candidate_phone:null, contact_form:false, ...record, expected_org:organizationId, cv_path:path, cv_label:attachment?.label ?? null});
       // An uncertain transport failure can occur after commit. Preserve that upload for safe reconciliation.
-      if (path && (['replayed','duplicate','conflict'].includes(result.data) || /^\d{5}$/.test(result.error?.code ?? '') || result.error?.code === 'P0001')) {
+      if (path && (['replayed','duplicate','conflict','invalid_phone'].includes(result.data) || /^\d{5}$/.test(result.error?.code ?? '') || result.error?.code === 'P0001')) {
         await storage.remove([path]);
       }
       return result.error ? null : result.data;

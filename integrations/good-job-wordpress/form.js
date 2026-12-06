@@ -21,6 +21,8 @@ for (const form of document.querySelectorAll('[data-good-job-intake]')) {
         status.textContent = 'תודה, הפרטים התקבלו אצל צוות הגיוס.';
       } else if (response.status === 413 || response.status === 415 || result.data?.code === 'invalid_cv') {
         status.textContent = 'אפשר לצרף קובץ PDF, DOCX או TXT עד 3MB, או לשלוח בלי קובץ.';
+      } else if (result.data?.code === 'invalid_phone') {
+        status.textContent = 'יש להזין מספר טלפון תקין או להשאיר את השדה ריק.';
       } else if (response.status === 400) {
         status.textContent = 'יש לבדוק ששם, אימייל, תחום ואזור מלאים ותקינים.';
       } else if (response.status === 403) {
