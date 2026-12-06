@@ -24,3 +24,9 @@ The two preference fields display under «פרופיל מקצועי» in the can
 4. Submit two synthetic requests using unique test addresses under `example.invalid`, one without a file and one with a synthetic PDF. In the agency workspace, open both cards, verify the two preference fields and open the attachment on the card that received it. Verify that there is no application or placement and no visibility from another account. After successful acceptance, show the shortcode on the job-search page.
 
 An attachment uploaded just before an ambiguous database transport failure can remain unlinked. It is private and is never delivered by the document viewer. If needed, reconcile only `intake-` storage objects older than the retries that have no matching `candidate_documents.object_path`, using the authorized Storage API.
+
+## Organization self-service (HR-73)
+
+Migration 095 preserves the active Good Job connection and enables one website connection per organization. In **ניהול הארגון → חיבורים**, an organization administrator downloads the WordPress plugin, activates it on the organization's site and submits the displayed fingerprint with the site's domain. Install the shortcode in a draft, submit a synthetic request and confirm it in **מועמדים → פניות מהאתר**. The matching fingerprint identifies the organization on the server. It cannot point to another organization's pool or authorize reading candidate data. A duplicate fingerprint cannot be registered to a second organization. Disconnecting or suspending the administrator assigned to the connection blocks new submissions and preserves existing cards.
+
+The generic API endpoint is `POST /api/integrations/website/candidates`. The original Good Job WordPress plugin keeps using its original URL. The installable package is `public/downloads/hr-ai-candidate-intake.zip`, built from the PHP and JavaScript files under `integrations/good-job-wordpress`. Regenerate it if either source file changes.

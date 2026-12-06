@@ -25,7 +25,7 @@ test('private website intake persists preferences with and without a CV and keep
     await db.query("insert into auth.users(id,email) select id,id::text||'@example.invalid' from unnest($1::uuid[]) id",[[actor,outsider]]);
     await db.query("insert into public.organizations(id,name,kind) values ($1,'Intake QA','agency'),($2,'Outside QA','employer')",[GOOD_JOB_ORG,otherOrg]);
     await db.query("insert into public.memberships(organization_id,user_id,role) values ($1,$2,'org_admin'),($3,$4,'org_admin')",[GOOD_JOB_ORG,actor,otherOrg,outsider]);
-    await db.query("insert into public.good_job_intake_config values ('good-job.co.il',$1,$2)",[digest,actor]);
+    await db.query("insert into public.good_job_intake_config(integration,token_digest,intake_actor,organization_id) values ('good-job.co.il',$1,$2,$3)",[digest,actor,GOOD_JOB_ORG]);
 
     const invoke = (record, path = null, label = null) => db.query(
       'select public.submit_good_job_candidate($1,$2,$3,$4,$5,$6,$7,$8,$9) as result',

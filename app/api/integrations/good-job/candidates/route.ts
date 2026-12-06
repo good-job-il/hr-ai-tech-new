@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
-import {GOOD_JOB_ORG, receiveGoodJobCandidate} from '../../../../../lib/good-job-intake.mjs';
+import {receiveGoodJobCandidate} from '../../../../../lib/good-job-intake.mjs';
 
 export const runtime = 'nodejs';
 
@@ -11,15 +11,18 @@ export async function POST(request: Request) {
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) return Response.json({code:'unavailable'}, {status:503, headers:{'Cache-Control':'no-store'}});
   const db = createClient(url, secret, {auth:{persistSession:false, autoRefreshToken:false}});
+  let organizationId: string | null = null;
   return receiveGoodJobCandidate(request, {
     async authorize(digest: string) {
-      const result = await db.rpc('authorize_good_job_intake', {digest});
+      const result = await db.rpc('resolve_website_intake', {digest});
       if (result.error) throw result.error;
-      return result.data === true;
+      organizationId = typeof result.data === 'string' ? result.data : null;
+      return organizationId !== null;
     },
     async persist(record: IntakeRecord, attachment: Attachment | null) {
+      if (!organizationId) return null;
       const storage = db.storage.from('organization-cvs');
-      const path = attachment ? `${GOOD_JOB_ORG}/${record.submission}/intake-${crypto.randomUUID()}.${attachment.extension}` : null;
+      const path = attachment ? `${organizationId}/${record.submission}/intake-${crypto.randomUUID()}.${attachment.extension}` : null;
       if (path && attachment) {
         const upload = await storage.upload(path, attachment.bytes, {contentType:attachment.mime, cacheControl:'0', upsert:false});
         if (upload.error) return null;

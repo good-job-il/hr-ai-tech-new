@@ -18,7 +18,7 @@ for (const form of document.querySelectorAll('[data-good-job-intake]')) {
       if (response.ok && result.success) {
         form.reset();
         submissionId = undefined;
-        status.textContent = 'תודה, הפרטים התקבלו אצל צוות תעסוקה טובה.';
+        status.textContent = 'תודה, הפרטים התקבלו אצל צוות הגיוס.';
       } else if (response.status === 413 || response.status === 415 || result.data?.code === 'invalid_cv') {
         status.textContent = 'אפשר לצרף קובץ PDF, DOCX או TXT עד 3MB, או לשלוח בלי קובץ.';
       } else if (response.status === 400) {

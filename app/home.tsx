@@ -1,4 +1,5 @@
 'use client';
+import {WebsiteIntakeSettings} from './organization-website-intake';
 import {countHiringCompanies} from '../lib/hiring-company-count.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {resolveWorkspaceView,workspaceNavigationVisible} from '../lib/workspace-navigation.mjs';
@@ -179,6 +180,7 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  {tab==='org-candidates'&&<OrganizationCandidates key={org.id+":"+session.user.id} org={org} userId={session.user.id} lang={lang} jobs={teamJobs} memory={workMemory} onPipeline={target=>navigateHiring('org-jobs',target,true)}/>}
  {tab==='org-jobs'&&<OrganizationJobs key={org.id+':'+session.user.id} memory={workMemory} target={validHiringTarget?.target} onReturn={validHiringTarget?.fromCandidates?()=>navigateHiring('org-candidates'):undefined} initialJob={typeof window!=='undefined'?new URLSearchParams(window.location.search).get('job')??'':''} jobs={teamJobs} apps={orgApplications} orgId={org.id} orgKind={org.kind} userId={session.user.id} role={role} lang={lang} busy={busy} onRefresh={refresh} onAdd={orgCapabilities.can('jobs.manage')?()=>{setEditing(null);setModal('job')}:undefined} onSaveEdit={orgCapabilities.can('jobs.manage')?saveOrganizationJob:undefined}/>}
  {['org-team','org-clients','org-partnerships','org-rewards','org-company'].includes(tab)&&<OrganizationManagement key={org.id+tab} org={org} userId={session.user.id} role={role} lang={lang} section={tab}/>}
+ {tab==='org-connections'&&orgCapabilities.can('organization.manage')&&<WebsiteIntakeSettings key={org.id+':website'} org={org.id} lang={lang}/>}
  {tab==='org-connections'&&orgCapabilities.can('organization.manage')&&<OrganizationWhatsAppSettings key={org.id} org={org.id} lang={lang}/>}
  {tab==='org-billing'&&<CommercialWorkspace key={org.id} org={org.id} lang={lang} onHelp={()=>window.dispatchEvent(new Event('hh-open-help'))}/>}
  {tab==='org-reports'&&orgCapabilities.can('reports.read')&&<OrganizationReports org={org} apps={apps.filter(a=>a.job?.organization_id===org.id)} jobs={teamJobs} lang={lang}/>} 

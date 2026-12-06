@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: Good Job Candidate Intake
- * Description: Shortcode for the private Good Job candidate form.
- * Version: 1.0.1
+ * Plugin Name: HR AI Candidate Intake
+ * Description: Shortcode for an organization's private candidate form.
+ * Version: 1.1.0
  */
 
 defined('ABSPATH') || exit;
@@ -31,11 +31,11 @@ add_action('admin_menu', function () {
 
 function gjci_form() {
     if (!gjci_token()) return '';
-    wp_enqueue_script('gjci-form', plugins_url('form.js', __FILE__), array(), '1.0.1', true);
+    wp_enqueue_script('gjci-form', plugins_url('form.js', __FILE__), array(), '1.1.0', true);
     ob_start(); ?>
     <section dir="rtl" lang="he">
       <h2>לא מצאת משרה מתאימה?</h2>
-      <p>אפשר להשאיר פרטים לצוות תעסוקה טובה כדי שנוכל לפנות אליך בנוגע למשרות מתאימות.</p>
+      <p>אפשר להשאיר פרטים לצוות <?php echo esc_html(get_bloginfo('name')); ?> כדי שנוכל לפנות אליך בנוגע למשרות מתאימות.</p>
       <form data-good-job-intake action="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" method="post" enctype="multipart/form-data">
         <input type="hidden" name="action" value="gjci_submit">
         <?php wp_nonce_field('gjci_submit', 'gjci_nonce', false); ?>
@@ -58,7 +58,7 @@ function gjci_submit() {
     if (!$token) wp_send_json_error(array('code' => 'unavailable'), 503);
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') wp_send_json_error(array('code' => 'method'), 405);
     $origin = get_http_origin();
-    if ($origin && !in_array($origin, array('https://good-job.co.il', 'https://www.good-job.co.il'), true)) {
+    if ($origin && !is_allowed_http_origin($origin)) {
         wp_send_json_error(array('code' => 'unauthorized'), 403);
     }
     if (!check_ajax_referer('gjci_submit', 'gjci_nonce', false)) wp_send_json_error(array('code' => 'expired'), 403);
@@ -94,7 +94,7 @@ function gjci_submit() {
     }
     $body .= "--$boundary--\r\n";
 
-    $result = wp_remote_post('https://www.hr-ai.tech/api/integrations/good-job/candidates', array(
+    $result = wp_remote_post('https://www.hr-ai.tech/api/integrations/website/candidates', array(
         'headers' => array('Content-Type' => 'multipart/form-data; boundary=' . $boundary,
             'Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $id),
         'body' => $body, 'timeout' => 15, 'redirection' => 0,
