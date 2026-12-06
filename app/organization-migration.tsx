@@ -5,12 +5,14 @@ import {db} from '../lib/supabase';
 import BulkCandidateImport from './bulk-candidate-import';
 import LargeCandidateImport from './large-candidate-import';
 import OrganizationMigrationCheck from './organization-migration-check';
+import CiviCandidateImport from './civi-candidate-import';
 import UiIcon from './ui-icon';
 import styles from './organization-migration.module.css';
 
 const providers = ['Civi', 'Nilosoft', 'Adam Total', 'other'] as const;
 type Provider = typeof providers[number];
-type Mode = 'choose' | 'spreadsheet' | 'check' | 'assisted';
+type Mode = 'choose' | 'spreadsheet' | 'check' | 'civi' | 'assisted';
+const civiPilotOrg = '9ebb58cd-1ebb-41bd-9b6f-07883551cac9';
 
 export default function OrganizationMigration({org, userId, lang, onSaved}: {
   org: {id: string; kind: string};
@@ -72,6 +74,9 @@ export default function OrganizationMigration({org, userId, lang, onSaved}: {
         <UiIcon name="history"/>
         <h3>{tr('מעבר עם היסטוריה ומסמכים', 'Move with history and documents')}</h3>
         <p>{tr('בדקו שתיקיית הייצוא כוללת את הרשומות והמסמכים המקושרים הנדרשים למעבר.', 'Check whether your export folder contains the records and linked documents needed for migration.')}</p>
+        {org.id===civiPilotOrg&&<button type="button" className="gradientButton" onClick={()=>setMode('civi')}>
+          {tr('ייבוא מועמד אחד מ־Civi','Import one candidate from Civi')}
+        </button>}
         <button type="button" className="gradientButton" onClick={() => setMode('check')}>
           {tr('בדיקת תיקיית ייצוא', 'Check export folder')}
         </button>
@@ -87,6 +92,7 @@ export default function OrganizationMigration({org, userId, lang, onSaved}: {
         <BulkCandidateImport org={org.id} kind={org.kind} userId={userId} lang={lang} onSaved={onSaved}/>
       </details>
     </>}
+    {mode==='civi'&&<CiviCandidateImport org={org.id} lang={lang} onSaved={onSaved}/>}
     {mode === 'check' && <OrganizationMigrationCheck lang={lang} onHelp={() => setMode('assisted')}/>}
     {mode === 'assisted' && <section className={styles.assisted}>
       <h3>{tr('מעבר עם היסטוריה ומסמכים', 'Move with history and documents')}</h3>
