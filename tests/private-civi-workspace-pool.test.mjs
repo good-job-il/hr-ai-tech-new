@@ -38,11 +38,15 @@ test('only authorized origin-team members can discover the approved private impo
     assert.deepEqual((await db.query('select id from public.candidates')).rows, []);
 
     await db.exec('reset role');
+    await db.query("insert into public.candidate_source_links values ($1,'civi','one-card',$2),($1,'civi','wrong-organization',$3)", [org, outsideBatch, foreign]);
     await db.query('update auth.users set email=$2,email_confirmed_at=now() where id=$1',[suspended,`${shared}@example.invalid`]);
+    await db.query('update auth.users set email=$2,email_confirmed_at=now() where id=$1',[viewer,`${outsideBatch}@example.invalid`]);
     await actAs(db, suspended);
     assert.equal((await db.query("select public.accept_my_candidate_search_consent('2026-12-04') as accepted")).rows[0].accepted, true);
+    await actAs(db, viewer);
+    assert.equal((await db.query("select public.accept_my_candidate_search_consent('2026-12-04') as accepted")).rows[0].accepted, true);
     await actAs(db, staff);
-    assert.equal((await workspace(org)).count, 2);
+    assert.deepEqual((await workspace(org)).rows.map(row=>row.id).sort(), [shared, personal, outsideBatch].sort());
     assert.equal((await db.query('select public.search_candidate_pool($1)->>\'count\' as count', [org])).rows[0].count, '0');
     assert.deepEqual((await db.query('select id from public.candidates')).rows, []);
 
@@ -58,6 +62,8 @@ test('only authorized origin-team members can discover the approved private impo
       assert.deepEqual((await db.query('select id from public.candidates where id=$1', [shared])).rows, []);
       const card = await db.query('select public.read_organization_candidate($1) as card', [shared]);
       assert.equal(card.rows[0].card, null);
+      const linkedCard = await db.query('select public.read_organization_candidate($1) as card', [outsideBatch]);
+      assert.equal(linkedCard.rows[0].card, null);
     }
   } finally {
     await db.close();
