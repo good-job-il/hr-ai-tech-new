@@ -62,28 +62,36 @@ export default function OrganizationMigration({org, userId, lang, onSaved}: {
       {tr('חזרה לבחירת מסלול', 'Back to import options')}
     </button>}
     {mode === 'choose' && <div className={styles.options}>
+      {org.id===civiPilotOrg&&<article className={styles.primaryOption}>
+        <UiIcon name="history"/>
+        <h3>{tr('ייבוא מועמד מ־Civi', 'Import a candidate from Civi')}</h3>
+        <p>{tr('העבירו מועמד אחד למאגר הפרטי עם ההיסטוריה, ההפניות והמסמכים. קורות חיים ממותגים יישמרו לצד המקור.', 'Copy one candidate to the private pool with their history, referrals and documents. A branded CV is saved alongside the original.')}</p>
+        <div className={styles.primaryAction}>
+          <button type="button" className="gradientButton" onClick={() => setMode('civi')}>
+            {tr('בחירת תיקיית ייצוא מ־Civi','Select a Civi export folder')}
+          </button>
+          <small>{tr('נדרשת תיקיית ייצוא מוכנה. תוכלו לבדוק מה כלול לפני האישור.', 'A prepared export folder is required. Review its contents before approving the import.')}</small>
+        </div>
+      </article>}
       <article>
         <UiIcon name="team"/>
-        <h3>{tr('העלאת מאגר מועמדים', 'Import a candidate list')}</h3>
+        <h3>{tr('ייבוא רשימת מועמדים', 'Import a candidate list')}</h3>
         <p>{tr('בחרו קובץ Excel או CSV, בדקו את התצוגה המקדימה ואשרו את הייבוא.', 'Choose an Excel or CSV file, review the preview and approve the import.')}</p>
-        <button type="button" className="gradientButton" onClick={() => setMode('spreadsheet')}>
-          {tr('ייבוא מקובץ', 'Import from a file')}
+        <button type="button" className={styles.outlineAction} onClick={() => setMode('spreadsheet')}>
+          {tr('ייבוא מ־Excel או CSV', 'Import from Excel or CSV')}
         </button>
       </article>
-      <article>
-        <UiIcon name="history"/>
-        <h3>{tr('מעבר עם היסטוריה ומסמכים', 'Move with history and documents')}</h3>
-        <p>{tr('בדקו שתיקיית הייצוא כוללת את הרשומות והמסמכים המקושרים הנדרשים למעבר.', 'Check whether your export folder contains the records and linked documents needed for migration.')}</p>
-        {org.id===civiPilotOrg&&<button type="button" className="gradientButton" onClick={()=>setMode('civi')}>
-          {tr('ייבוא מועמד אחד מ־Civi','Import one candidate from Civi')}
-        </button>}
-        <button type="button" className="gradientButton" onClick={() => setMode('check')}>
-          {tr('בדיקת תיקיית ייצוא', 'Check export folder')}
-        </button>
-        <button type="button" className={styles.secondary} onClick={() => setMode('assisted')}>
-          {tr('עזרה בקבלת ייצוא', 'Get help obtaining an export')}
-        </button>
-      </article>
+      <details className={styles.moreOptions}>
+        <summary>{tr('אפשרויות נוספות להעברת נתונים','More migration options')}</summary>
+        <div>
+          <button type="button" className={styles.secondary} onClick={() => setMode('check')}>
+            {tr('בדיקת תיקיית ייצוא לפני מעבר', 'Check an export folder before migrating')}
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => setMode('assisted')}>
+            {tr('עזרה בהכנת ייצוא', 'Get help preparing an export')}
+          </button>
+        </div>
+      </details>
     </div>}
     {mode === 'spreadsheet' && <>
       <LargeCandidateImport org={org.id} kind={org.kind} lang={lang} onSaved={onSaved}/>
