@@ -5,6 +5,7 @@ import type {Application,OrganizationJob} from './models';
 import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';
 import {useListScroll} from '../lib/use-list-scroll';
 import RecruitmentBoard from './recruitment-board';
+import JobBoardMailAddresses from './job-board-mail-addresses';
 import OrganizationReports from './organization-reports';
 import TestApplicationDelete from './test-application-delete';
 import OrganizationJobSharing from './organization-job-sharing';
@@ -127,6 +128,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
             {job.location&&<span dir="auto">{job.location}</span>}<span className="badge" data-job-status={job.status==='closed'?'closed':'open'}>{statusLabel(job)}</span>          </div></div>
           <div className="organizationJobActions">
             {onSaveEdit&&!editing&&<button type="button" onClick={()=>{setTab('details');setEditingId(job.id)}}>{t('עריכת משרה','Edit job')}</button>}
+            {onSaveEdit&&!editing&&job.status==='open'&&<JobBoardMailAddresses key={'mail:'+job.id} jobId={job.id} lang={lang}/>}
             {!editing&&job.is_public===true&&job.status==='open'&&<OrganizationJobSharing key={job.id} job={job} lang={lang}/>}
             {!editing&&job.is_public===false&&<TestApplicationDelete
               key={job.id} id={job.id} kind="job" lang={lang} onDeleted={()=>{
