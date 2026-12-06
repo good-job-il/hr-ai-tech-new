@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from 'react';
 import {db} from '../lib/supabase';
+import ExternalWebsiteIntake from './external-website-intake';
 
 type Connection = {domain: string; active: boolean};
 type Props = {org: string; lang:'he'|'en'};
@@ -38,8 +39,8 @@ export function WebsiteIntakeSettings({org,lang}: Props) {
     setBusy(false);
   }
 
-  return <section className="detailPanel">
-    <h2>{t('טופס מועמדים מהאתר','Website candidate form')}</h2>
+  return <><ExternalWebsiteIntake key={org} org={org} lang={lang}/><section className="detailPanel">
+    <h2>{t('חיבור WordPress','WordPress connection')}</h2>
     <p>{t('קליטת פניות מאתר הארגון ישירות למאגר הפרטי שלו.','Collect inquiries from your organization’s website in its private pool.')}</p>
     {loading ? <p>{t('טוען…','Loading…')}</p> : problem ? <p role="alert">{t('לא ניתן לטעון את החיבור.','Unable to load the connection.')}</p> : <>
       {connection && <p>{connection.active?t('מחובר','Connected'):t('נדרשת הפעלה מחדש','Reconnection required')} · <bdi>{connection.domain}</bdi></p>}
@@ -60,7 +61,7 @@ export function WebsiteIntakeSettings({org,lang}: Props) {
       {connection && <button type="button" disabled={busy} onClick={()=>void save(null,null)}>{t('ניתוק החיבור','Disconnect')}</button>}
     </>}
     {notice && <p role="status">{notice}</p>}
-  </section>;
+  </section></>;
 }
 
 type Inquiry = {id:string;owner_id:string;full_name:string;email:string;visibility:string;created_at:string};
