@@ -28,7 +28,7 @@ export async function POST(request: Request) {
         if (upload.error) return null;
       }
 
-      const result = await db.rpc('submit_good_job_candidate', {...record, cv_path:path, cv_label:attachment?.label ?? null});
+      const result = await db.rpc('submit_website_candidate', {...record, expected_org:organizationId, cv_path:path, cv_label:attachment?.label ?? null});
       // A transport failure can occur after commit. Preserve that upload for safe retry or reconciliation.
       if (path && (['replayed','duplicate','conflict'].includes(result.data) || /^\d{5}$/.test(result.error?.code ?? '') || result.error?.code === 'P0001')) {
         await storage.remove([path]);

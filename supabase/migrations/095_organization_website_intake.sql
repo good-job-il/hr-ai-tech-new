@@ -78,6 +78,18 @@ begin
 end;
 $$;
 
+create function public.submit_website_candidate(
+  expected_org uuid, submission uuid, digest text, candidate_name text, candidate_email text,
+  work_field text, work_region text, fingerprint text, cv_path text default null, cv_label text default null
+)
+returns text language plpgsql security definer set search_path='' as $$
+begin
+  perform 1 from public.good_job_intake_config c where c.organization_id=expected_org and c.token_digest=digest for share;
+  if not found then raise exception 'INTAKE_NOT_CONFIGURED'; end if;
+  return public.submit_good_job_candidate(submission,digest,candidate_name,candidate_email,work_field,work_region,fingerprint,cv_path,cv_label);
+end;
+$$;
+
 create function public.set_website_intake(org uuid, domain text, digest text)
 returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -110,5 +122,7 @@ $$;
 
 revoke all on function public.resolve_website_intake(text), public.website_intake_settings(uuid), public.set_website_intake(uuid,text,text), public.organization_website_intake(uuid,integer,integer) from public,anon,authenticated;
 grant execute on function public.resolve_website_intake(text) to service_role;
+revoke all on function public.submit_website_candidate(uuid,uuid,text,text,text,text,text,text,text,text) from public,anon,authenticated;
+grant execute on function public.submit_website_candidate(uuid,uuid,text,text,text,text,text,text,text,text) to service_role;
 grant execute on function public.website_intake_settings(uuid), public.set_website_intake(uuid,text,text), public.organization_website_intake(uuid,integer,integer) to authenticated;
 commit;
