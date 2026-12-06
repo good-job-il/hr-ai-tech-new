@@ -2,10 +2,19 @@
 .root p { margin-block: 0 14px; line-height: 1.65; }
 .back { margin-block: 0 14px; }
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.options article, .assisted { padding: 18px; border: 1px solid #e6dff4; border-radius: 14px; background: #fff; }
+.options article, .assisted { min-inline-size: 0; padding: 20px; border: 1px solid #e6dff4; border-radius: 14px; background: #fff; }
 .options article { display: flex; flex-direction: column; align-items: start; }
-.options article > svg { color: #6839d6; margin-block-end: 8px; }
+.options article > svg { color: #6839d6; margin-block-end: 12px; }
 .options article button:first-of-type { margin-block-start: auto; }
+.options .primaryOption { border-color: #cdbbf0; background: #fbf9ff; }
+.primaryAction { display: grid; justify-items: start; gap: 8px; margin-block-start: auto; }
+.primaryAction small { color: #4d4560; line-height: 1.55; }
+.outlineAction { background: #fff; border: 1px solid #d6c9ed; color: #4a268c; }
+.outlineAction:hover { background: #f8f4ff; }
+.moreOptions { grid-column: 1 / -1; border-block-start: 1px solid #e6dff4; padding: 12px 4px 0; }
+.moreOptions summary { color: #342653; cursor: pointer; font-weight: 650; padding: 8px 0; }
+.moreOptions > div { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.moreOptions .secondary { margin-block-start: 2px; padding-inline: 8px; }
 .secondary { margin-block-start: 10px; color: #5631aa; background: transparent; border-color: transparent; text-align: start; }
 .file { max-inline-size: 100%; margin-block-end: 14px; }
 .file input { inline-size: 100%; }
@@ -16,4 +25,9 @@
 .assisted form { display: grid; gap: 10px; justify-items: start; }
 .assisted label { display: grid; gap: 6px; }
 .assisted button, .options button { min-height: 44px; }
-@media (max-width: 700px) { .options { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .options { grid-template-columns: 1fr; }
+  .options article, .assisted { padding: 16px; }
+  .primaryAction { inline-size: 100%; }
+  .primaryAction > button, .outlineAction { inline-size: 100%; }
+}
