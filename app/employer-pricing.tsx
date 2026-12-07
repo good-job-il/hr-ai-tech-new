@@ -53,7 +53,7 @@ export default function EmployerPricing({lang, onStart}: {lang: 'he' | 'en'; onS
               {tr('לצפייה בהדגמה', 'View the demo')}
             </button>
           </div>
-          <p className={styles.trialNote}>{tr('בלי כרטיס אשראי ובלי חיוב אוטומטי', 'No credit card or automatic billing')}</p>
+          <p className={styles.trialNote}>{tr('אין חיוב אוטומטי בתום הניסיון.', 'There is no automatic charge when the trial ends.')}</p>
           <ul className={styles.inclusions}>
             <li>{tr('משרה אחת לפרסום ולעריכה לאורך הניסיון', 'One job to publish and edit throughout the trial')}</li>
             <li>{tr('עד 10 מועמדים מומלצים, בכפוף לזמינות ולהסכמתם', 'Up to 10 recommended candidates, subject to availability and consent')}</li>
