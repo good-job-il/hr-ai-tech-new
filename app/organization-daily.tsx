@@ -10,10 +10,13 @@ import './recruitment-work.css';
 type Task={id:string;title:string;due_date:string|null};
 type Interview={id:string;starts_at:string;notes:string;target:HiringTarget};
 type QueueEvent={kind:'approval'|'client_feedback';event_id:string;job_id:string;record_id:string;job_title:string;candidate_name:string;occurred_at:string};
-type FollowupBucket='today'|'overdue';
-type FollowupItem={record_id:string;manual:boolean;job_id:string;job_title:string;candidate_name:string|null;next_action:string;due_date:string};
-type FollowupQueue={today:number;overdue:number;page:number;items:FollowupItem[]};
+type FollowupBucket='today'|'overdue'|'missing'|'task_reminders'|'waiting_feedback';
+type FollowupItem={record_id:string;manual:boolean;job_id:string|null;job_title:string|null;candidate_name:string|null;next_action:string|null;due_date:string|null;task_title:string|null;shared_at:string|null};
+type FollowupQueue=Record<FollowupBucket,number>&{page:number;items:FollowupItem[]};
 type WorkView='attention'|'tasks'|'interviews'|'applications'|QueueEvent['kind']|FollowupBucket;
+function isFollowupBucket(view:WorkView):view is FollowupBucket {
+  return view==='today'||view==='overdue'||view==='missing'||view==='task_reminders'||view==='waiting_feedback';
+}
 
 export default function OrganizationDaily({org,userId,lang,applications,onNavigate,interviewsOnly=false}:{
   org:{id:string;name:string;kind?:string}; userId:string; lang:'he'|'en'; applications:Application[];
@@ -32,8 +35,8 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   const [followupPage,setFollowupPage]=useState(0);
   const [followupRequest,setFollowupRequest]=useState(0);
   const [followup,setFollowup]=useState<{key:string;data:FollowupQueue|null}>();
-  const bucket=tab==='today'||tab==='overdue'?tab:'summary';
-  const followupKey=org.id+':'+userId+':'+bucket+':'+followupPage+':'+followupRequest;
+  const bucket=isFollowupBucket(tab)?tab:'summary';
+  const followupKey=org.id+':'+userId+':'+bucket+':'+followupPage+':'+followupRequest+':'+reload;
   const followupReady=followup?.key===followupKey;
   const newApplications=applications.filter(a=>a.status==='submitted'&&a.job?.organization_id===org.id)
     .sort((a,b)=>a.created_at.localeCompare(b.created_at));
@@ -121,17 +124,27 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
     tabs.unshift(
       {id:'today',label:t('לטיפול היום','Due today'),icon:'calendar',count:followup?.data?.today},
       {id:'overdue',label:t('באיחור','Overdue'),icon:'tasks',count:followup?.data?.overdue},
+      {id:'missing',label:t('ללא פעולת המשך','No next action'),icon:'jobs',count:followup?.data?.missing},
+      {id:'task_reminders',label:t('תזכורות למשימות','Task reminders'),icon:'notifications',count:followup?.data?.task_reminders},
     );
     tabs.unshift({id:'applications',label:t('מועמדויות חדשות','New applications'),icon:'jobs',count:newApplications.length});
     if(agency){
       tabs.unshift({id:'client_feedback',label:t('משוב מלקוחות','Client feedback'),icon:'chat',count:queueError?null:feedback.length});
+      tabs.push({id:'waiting_feedback',label:t('ממתינים למשוב','Awaiting feedback'),icon:'chat',count:followup?.data?.waiting_feedback});
       if(cap.can('approvals.manage'))tabs.unshift({id:'approval',label:t('הפניות לאישור','Referrals to approve'),icon:'mine',count:queueError?null:approvals.length});
     }
   }
   if(!interviewsOnly)tabs.unshift({id:'attention',label:t('דורש טיפול','Needs attention'),icon:'tasks'});
   const activeTab=tabs.some(item=>item.id===tab)?tab:tabs[0].id;
-  const showingFollowup=activeTab==='today'||activeTab==='overdue';
+  const showingFollowup=isFollowupBucket(activeTab);
   const followupPages=showingFollowup&&followup?.data?Math.ceil(followup.data[activeTab]/20):0;
+  const followupEmpty:Record<FollowupBucket,string>={
+    today:t('אין פעולות מעקב להיום.','No follow-ups due today.'),
+    overdue:t('אין פעולות מעקב באיחור.','No overdue follow-ups.'),
+    missing:t('לכל המועמדויות הפעילות בתור יש פעולת המשך.','All active applications in this queue have a next action.'),
+    task_reminders:t('אין משימות פתוחות שהגיע מועדן.','No open tasks are due.'),
+    waiting_feedback:t('אין הפניות שממתינות למשוב.','No referrals are awaiting feedback.'),
+  };
   const chooseTab=(view:WorkView)=>{
     setFollowupPage(0);
     setTab(view);
@@ -158,6 +171,9 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   const attentionLabels:Record<string,string>={approval:t('ממתין לאישור','Awaiting approval'),client_feedback:t('משוב חדש','New feedback'),submitted:t('הגשה חדשה','New application'),interview:t('ראיון','Interview'),overdue:t('עבר המועד','Overdue'),task:t('לטיפול היום','Due today')};
   const open=(target:HiringTarget)=>onNavigate('org-jobs',target);
   const openLabel=t('פתיחה במשרה','Open in job');
+  function completeTask(id:string){
+    return update(()=>db!.from('recruitment_tasks').update({done:true}).eq('organization_id',org.id).eq('id',id));
+  }
   return <section className="orgDaily">
     <div className="orgPageHeading"><div><span className="eyebrow" dir="auto">{org.name}</span>
       <h1>{interviewsOnly?t('ראיונות ומשימות','Interviews and tasks'):t('העבודה שלי','My work')}</h1>
@@ -175,7 +191,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       {tabs.filter(item=>item.id!=='attention'&&item.id!=='interviews').map(item=><button type="button" key={item.id}
         aria-pressed={activeTab===item.id} aria-controls="recruitment-work-items" onClick={()=>chooseTab(item.id)}>
         <UiIcon name={item.icon} size={19}/>
-        <strong>{loading||((item.id==='today'||item.id==='overdue')&&!followupReady&&!followup?.data)?'…':item.count??'—'}</strong>
+        <strong>{loading||(isFollowupBucket(item.id)&&!followupReady&&!followup?.data)?'…':item.count??'—'}</strong>
         <span>{item.label}</span>
       </button>)}
     </div>}
@@ -187,12 +203,15 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       {(showingFollowup?!followupReady:loading)&&<p className="queueEmpty" role="status">{t('טוען את העבודה שלך…','Loading your work…')}</p>}
       {showingFollowup&&followupReady&&(followup?.data?<div>
         {followup.data.items.map(item=><article className="orgWorkRow workflowQueueRow recruitmentFollowupRow" key={String(item.manual)+item.record_id}>
-          <div><b dir="auto">{item.candidate_name||t('מועמדות','Application')}</b><small dir="auto">{item.job_title}</small></div>
-          <span dir="auto">{item.next_action}</span>
-          <time className={activeTab==='overdue'?'badge queueOverdue':undefined} dateTime={item.due_date}>{new Date(item.due_date+'T12:00:00').toLocaleDateString(locale)}</time>
-          <button type="button" onClick={()=>open({jobId:item.job_id,recordId:item.record_id,manual:item.manual})}>{t('פתיחת כרטיס','Open applicant')}</button>
+          <div><b dir="auto">{item.task_title||item.candidate_name||t('מועמדות','Application')}</b><small dir="auto">{item.job_title}</small></div>
+          {item.next_action&&<span dir="auto">{item.next_action}</span>}
+          {item.due_date&&<time className={item.due_date<today?'badge queueOverdue':undefined} dateTime={item.due_date}>{new Date(item.due_date+'T12:00:00').toLocaleDateString(locale)}</time>}
+          {item.shared_at&&<time dateTime={item.shared_at}>{t('נשלחה','Shared')} · {dateTime(item.shared_at)}</time>}
+          {item.job_id?<button type="button" onClick={()=>{
+            if(item.job_id)open({jobId:item.job_id,recordId:item.record_id,manual:item.manual});
+          }}>{t('פתיחת כרטיס','Open applicant')}</button>:cap.can('tasks.manage')&&<button type="button" disabled={busy} onClick={()=>void completeTask(item.record_id)}>{t('השלמת משימה','Complete task')}</button>}
         </article>)}
-        {!followup.data.items.length&&<p className="queueEmpty">{activeTab==='today'?t('אין פעולות מעקב להיום.','No follow-ups due today.'):t('אין פעולות מעקב באיחור.','No overdue follow-ups.')}</p>}
+        {!followup.data.items.length&&<p className="queueEmpty">{followupEmpty[activeTab]}</p>}
         {followupPages>1&&<div className="orgPagination">
           <button disabled={followup.data.page===0} onClick={()=>setFollowupPage(followup.data!.page-1)}>{t('הקודם','Previous')}</button>
           <span aria-live="polite">{followup.data.page+1} / {followupPages}</span>
@@ -212,7 +231,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       </>}
       {!loading&&activeTab==='tasks'&&<>{tasks.map(task=><article className="orgWorkRow" key={task.id}>
         <input type="checkbox" aria-label={t('השלמת משימה','Complete task')} disabled={busy||!cap.can('tasks.manage')}
-          onChange={()=>void update(()=>db!.from('recruitment_tasks').update({done:true}).eq('organization_id',org.id).eq('id',task.id))}/>
+          onChange={()=>void completeTask(task.id)}/>
         <b dir="auto">{task.title}</b>{task.due_date&&task.due_date<today&&<span className="badge queueOverdue">{t('עבר המועד','Overdue')}</span>}
         <small>{task.due_date?new Date(task.due_date+'T12:00:00').toLocaleDateString(locale):t('ללא מועד','No due date')}</small>
       </article>)}{!tasks.length&&<p className="queueEmpty">{t('אין משימות פתוחות.','No open tasks.')}</p>}</>}

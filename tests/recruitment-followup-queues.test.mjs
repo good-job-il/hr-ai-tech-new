@@ -28,9 +28,18 @@ test('follow-up queues count and page only accessible due actions, using the Jer
       select $1,gen_random_uuid()::text||'@example.invalid',$2,'QA' from generate_series(1,20) returning id
     ) insert into public.recruitment_followups(application_id,next_action,due_date)
       select id,'Check later',${date}-2 from extras`,[job,staff]);
+    const [task,doneTask,futureTask,otherTask,client,submission,presentation]=Array.from({length:7},randomUUID);
+    await db.query(`insert into public.recruitment_tasks(id,organization_id,created_by,title,due_date,done) values
+      ($1,$5,$6,'Due QA task',${date},false),($2,$5,$6,'Completed QA task',${date},true),
+      ($3,$5,$6,'Future QA task',${date}+1,false),($4,$7,$8,'Other organization task',${date},false)`,
+      [task,doneTask,futureTask,otherTask,org,staff,otherOrg,outsider]);
+    await db.query("insert into public.agency_clients(id,organization_id,name) values($1,$2,'QA client')",[client,org]);
+    await db.query('update public.jobs set client_id=$2 where id=$1',[job,client]);
+    await db.query("insert into public.candidate_submissions(id,organization_id,placement_id,requested_by,status) values($1,$2,$3,$4,'sent')",[submission,org,assignment,staff]);
+    await db.query("insert into public.client_presentations(id,client_id,placement_id,submission_id,snapshot,shared_by) values($1,$2,$3,$4,'{}',$5)",[presentation,client,assignment,submission,staff]);
 
     await actAs(db,staff);
-    assert.deepEqual(await queue(),{today:1,overdue:21,page:0,items:[]});
+    assert.deepEqual(await queue(),{today:1,overdue:21,missing:1,task_reminders:1,waiting_feedback:1,page:0,items:[]});
     const today=await queue('today');
     assert.equal(today.items[0].record_id,application);
     assert.equal(today.items[0].job_id,job);
@@ -40,13 +49,25 @@ test('follow-up queues count and page only accessible due actions, using the Jer
     assert.equal(last.page,1);
     assert.deepEqual(last.items.map(({record_id,manual,candidate_name})=>({record_id,manual,candidate_name})),
       [{record_id:assignment,manual:true,candidate_name:'Pool candidate'}]);
+    assert.deepEqual((await queue('missing')).items.map(i=>i.record_id),[empty]);
+    assert.deepEqual((await queue('task_reminders')).items.map(i=>[i.record_id,i.task_title]),[[task,'Due QA task']]);
+    assert.deepEqual((await queue('waiting_feedback')).items.map(i=>i.record_id),[assignment]);
     await actAs(db,owner);
     assert.equal((await queue('today')).today,2);
     await actAs(db,viewer);
-    assert.deepEqual(await queue('today'),{today:0,overdue:0,page:0,items:[]});
+    assert.deepEqual(await queue('today'),{today:0,overdue:0,missing:0,task_reminders:0,waiting_feedback:0,page:0,items:[]});
     await actAs(db,outsider);
     await assert.rejects(queue('overdue'),{code:'42501'});
     await actAs(db,applicant);
     await assert.rejects(queue('today'),{code:'42501'});
+    await db.exec('reset role');
+    await db.query("update public.recruitment_followups set next_action='Contact candidate' where application_id=$1",[empty]);
+    await db.query("update public.recruitment_tasks set done=true where id=$1",[task]);
+    await db.query("insert into public.client_feedback(presentation_id,actor_id,action) values($1,$2,'proceed')",[presentation,applicant]);
+    await actAs(db,staff);
+    for(const bucket of ['missing','task_reminders','waiting_feedback']){
+      assert.equal((await queue(bucket))[bucket],0);
+      assert.deepEqual((await queue(bucket)).items,[]);
+    }
   }finally{await db.close();}
 });
