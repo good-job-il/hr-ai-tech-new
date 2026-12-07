@@ -10,7 +10,10 @@ import './recruitment-work.css';
 type Task={id:string;title:string;due_date:string|null};
 type Interview={id:string;starts_at:string;notes:string;target:HiringTarget};
 type QueueEvent={kind:'approval'|'client_feedback';event_id:string;job_id:string;record_id:string;job_title:string;candidate_name:string;occurred_at:string};
-type WorkView='attention'|'tasks'|'interviews'|'applications'|QueueEvent['kind'];
+type FollowupBucket='today'|'overdue';
+type FollowupItem={record_id:string;manual:boolean;job_id:string;job_title:string;candidate_name:string|null;next_action:string;due_date:string};
+type FollowupQueue={today:number;overdue:number;page:number;items:FollowupItem[]};
+type WorkView='attention'|'tasks'|'interviews'|'applications'|QueueEvent['kind']|FollowupBucket;
 
 export default function OrganizationDaily({org,userId,lang,applications,onNavigate,interviewsOnly=false}:{
   org:{id:string;name:string;kind?:string}; userId:string; lang:'he'|'en'; applications:Application[];
@@ -26,6 +29,12 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   const [reload,setReload]=useState(0);
   const [applicantNames,setApplicantNames]=useState<Record<string,string>>({});
   const [applicationPage,setApplicationPage]=useState(0);
+  const [followupPage,setFollowupPage]=useState(0);
+  const [followupRequest,setFollowupRequest]=useState(0);
+  const [followup,setFollowup]=useState<{key:string;data:FollowupQueue|null}>();
+  const bucket=tab==='today'||tab==='overdue'?tab:'summary';
+  const followupKey=org.id+':'+userId+':'+bucket+':'+followupPage+':'+followupRequest;
+  const followupReady=followup?.key===followupKey;
   const newApplications=applications.filter(a=>a.status==='submitted'&&a.job?.organization_id===org.id)
     .sort((a,b)=>a.created_at.localeCompare(b.created_at));
   const pageCount=Math.ceil(newApplications.length/20);
@@ -35,6 +44,20 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   const locale=lang==='he'?'he-IL':'en-GB';
   const dateTime=(value:string)=>new Date(value).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',dateStyle:'short'}).format(new Date());
+
+  useEffect(()=>{
+    if(interviewsOnly||!db)return;
+    const controller=new AbortController();
+    const refresh=()=>setFollowupRequest(value=>value+1);
+    window.addEventListener('focus',refresh);
+    const load=db.rpc('recruitment_followup_queue',{org:org.id,bucket,page_index:followupPage}).abortSignal(controller.signal);
+    void load.then(({data,error})=>{
+      if(!controller.signal.aborted)setFollowup({key:followupKey,data:error?null:data});
+    },()=>{
+      if(!controller.signal.aborted)setFollowup({key:followupKey,data:null});
+    });
+    return ()=>{controller.abort();window.removeEventListener('focus',refresh);};
+  },[interviewsOnly,followupKey,org.id,bucket,followupPage]);
 
   useEffect(()=>{
     const abort=new AbortController(),signal=abort.signal,from=new Date().toISOString();
@@ -95,6 +118,10 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
     {id:'interviews',label:t('ראיונות קרובים','Upcoming interviews'),icon:'interviews'},
   ];
   if(!interviewsOnly){
+    tabs.unshift(
+      {id:'today',label:t('לטיפול היום','Due today'),icon:'calendar',count:followup?.data?.today},
+      {id:'overdue',label:t('באיחור','Overdue'),icon:'tasks',count:followup?.data?.overdue},
+    );
     tabs.unshift({id:'applications',label:t('מועמדויות חדשות','New applications'),icon:'jobs',count:newApplications.length});
     if(agency){
       tabs.unshift({id:'client_feedback',label:t('משוב מלקוחות','Client feedback'),icon:'chat',count:queueError?null:feedback.length});
@@ -103,6 +130,12 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   }
   if(!interviewsOnly)tabs.unshift({id:'attention',label:t('דורש טיפול','Needs attention'),icon:'tasks'});
   const activeTab=tabs.some(item=>item.id===tab)?tab:tabs[0].id;
+  const showingFollowup=activeTab==='today'||activeTab==='overdue';
+  const followupPages=showingFollowup&&followup?.data?Math.ceil(followup.data[activeTab]/20):0;
+  const chooseTab=(view:WorkView)=>{
+    setFollowupPage(0);
+    setTab(view);
+  };
   const myAssignments=newApplications.filter(item=>!item.handler_id||item.handler_id===userId);
   const urgentTasks=tasks.filter(task=>task.due_date&&task.due_date<=today);
   const attention:{id:string;text:string;context?:string;detail:string;label:string;run:()=>void;kind:string;time:boolean;owner?:string}[]=[
@@ -140,18 +173,32 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
     </form>}
     {!interviewsOnly&&<div className="recruitmentQueueCards" aria-label={t('תורי עבודה','Work queues')}>
       {tabs.filter(item=>item.id!=='attention'&&item.id!=='interviews').map(item=><button type="button" key={item.id}
-        aria-pressed={activeTab===item.id} aria-controls="recruitment-work-items" onClick={()=>setTab(item.id)}>
+        aria-pressed={activeTab===item.id} aria-controls="recruitment-work-items" onClick={()=>chooseTab(item.id)}>
         <UiIcon name={item.icon} size={19}/>
-        <strong>{loading?'…':item.count??'—'}</strong>
+        <strong>{loading||((item.id==='today'||item.id==='overdue')&&!followupReady&&!followup?.data)?'…':item.count??'—'}</strong>
         <span>{item.label}</span>
       </button>)}
     </div>}
-    <section className="orgTablePanel recruitmentQueue" id="recruitment-work-items" aria-busy={loading}>
+    <section className="orgTablePanel recruitmentQueue" id="recruitment-work-items" aria-busy={showingFollowup?!followupReady:loading}>
       {(!interviewsOnly&&activeTab!=='attention'&&activeTab!=='interviews')&&<h2 className="recruitmentQueueTitle">{tabs.find(item=>item.id===activeTab)?.label}</h2>}
-      <div className="orgViewTabs">{tabs.filter(item=>interviewsOnly||item.id==='attention'||item.id==='interviews').map(item=><button key={item.id} aria-pressed={activeTab===item.id} onClick={()=>setTab(item.id)}>
+      <div className="orgViewTabs">{tabs.filter(item=>interviewsOnly||item.id==='attention'||item.id==='interviews').map(item=><button key={item.id} aria-pressed={activeTab===item.id} onClick={()=>chooseTab(item.id)}>
         <UiIcon name={item.icon} size={17}/> {item.label} {item.count!=null&&<span className="badge">{item.count}</span>}
       </button>)}</div>
-      {loading&&<p className="queueEmpty" role="status">{t('טוען את העבודה שלך…','Loading your work…')}</p>}
+      {(showingFollowup?!followupReady:loading)&&<p className="queueEmpty" role="status">{t('טוען את העבודה שלך…','Loading your work…')}</p>}
+      {showingFollowup&&followupReady&&(followup?.data?<div>
+        {followup.data.items.map(item=><article className="orgWorkRow workflowQueueRow recruitmentFollowupRow" key={String(item.manual)+item.record_id}>
+          <div><b dir="auto">{item.candidate_name||t('מועמדות','Application')}</b><small dir="auto">{item.job_title}</small></div>
+          <span dir="auto">{item.next_action}</span>
+          <time className={activeTab==='overdue'?'badge queueOverdue':undefined} dateTime={item.due_date}>{new Date(item.due_date+'T12:00:00').toLocaleDateString(locale)}</time>
+          <button type="button" onClick={()=>open({jobId:item.job_id,recordId:item.record_id,manual:item.manual})}>{t('פתיחת כרטיס','Open applicant')}</button>
+        </article>)}
+        {!followup.data.items.length&&<p className="queueEmpty">{activeTab==='today'?t('אין פעולות מעקב להיום.','No follow-ups due today.'):t('אין פעולות מעקב באיחור.','No overdue follow-ups.')}</p>}
+        {followupPages>1&&<div className="orgPagination">
+          <button disabled={followup.data.page===0} onClick={()=>setFollowupPage(followup.data!.page-1)}>{t('הקודם','Previous')}</button>
+          <span aria-live="polite">{followup.data.page+1} / {followupPages}</span>
+          <button disabled={followup.data.page+1>=followupPages} onClick={()=>setFollowupPage(followup.data!.page+1)}>{t('הבא','Next')}</button>
+        </div>}
+      </div>:<p className="queueEmpty" role="status">{t('טעינת המעקב נכשלה.','Unable to load follow-ups.')} <button onClick={()=>setFollowupRequest(value=>value+1)}>{t('ניסיון נוסף','Retry')}</button></p>)}
       {!loading&&activeTab==='attention'&&<>
         {attention.slice(0,12).map(item=><article className="orgWorkRow workflowQueueRow" key={item.kind+item.id}>
           <div><b dir="auto">{item.text}</b>{item.context&&<small dir="auto">{item.context}</small>}</div>

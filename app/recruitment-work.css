@@ -18,6 +18,7 @@
 .recruitmentQueueCards > button > strong {grid-column:1;grid-row:1;font-size:22px;line-height:1.1;}
 .recruitmentQueueCards > button > span {grid-column:1 / -1;}
 .recruitmentQueueTitle {margin:12px 16px 4px;font-size:1rem;}
+.recruitmentFollowupRow > div,.recruitmentFollowupRow > span {min-inline-size:0;overflow-wrap:anywhere;}
 .recruitment .recruitmentMatchSort {
   display:flex;
   align-items:center;
