@@ -6,7 +6,7 @@ export type CandidateListState = {
   section:string; advancedOpen:boolean;
 };
 export type JobListState = {query:string; status:string; visibility:string; selected:string; tab:string};
-export type BoardListState = {query:string; stage:string; view:string; rankByMatch:boolean};
+export type BoardListState = {query:string; stage:string; view:string; rankByMatch:boolean;columns?:import('../app/recruitment-team-views').RecruitmentColumn[]};
 export type RecruitmentListMemory = {
   candidates?:CandidateListState; jobs?:JobListState; boards:Map<string,BoardListState>;
   candidateScroll:ListScroll; jobScroll:ListScroll;

@@ -4,6 +4,7 @@ import TestApplicationDelete from './test-application-delete';
 import {compatibilityRole,useCapabilities,roleLabel} from '../lib/workspace-permissions';
 import {useEffect,useRef,useState} from 'react';
 import RecruitmentApplicantRow,{type Followup} from './recruitment-applicant-row';
+import RecruitmentTeamViews,{defaultRecruitmentColumns,recruitmentColumnLabel,type RecruitmentColumn} from './recruitment-team-views';
 import {stageName,useWorkflowConfig} from './recruitment-workspace-settings';
 import './recruitment-work.css';
 import {rankNewApplications} from '../lib/candidate-job-search.mjs';
@@ -19,7 +20,8 @@ export default function RecruitmentBoard({apps,jobs,lang,orgId,userId,role:assig
  const targetRecord=target?.recordId?combined.find(row=>row.id===target.recordId&&Boolean(row.manual)===Boolean(target.manual)):undefined;
  useEffect(()=>{if(target&&targetRecord&&handledTarget.current!==target){handledTarget.current=target;openApplicant(targetRecord)}},[target,targetRecord]);
  const [rankByMatch,setRankByMatch]=useState(savedList?.rankByMatch??false);
- useEffect(()=>{memory?.set(initialJob,{query,stage:stageFilter,view,rankByMatch})},[memory,initialJob,query,stageFilter,view,rankByMatch]);
+ const [columns,setColumns]=useState<RecruitmentColumn[]>(savedList?.columns??defaultRecruitmentColumns);
+ useEffect(()=>{memory?.set(initialJob,{query,stage:stageFilter,view,rankByMatch,columns})},[memory,initialJob,query,stageFilter,view,rankByMatch,columns]);
  const matchKey=apps.filter(app=>app.status==='submitted').map(app=>app.id).join(',');
  const [matches,setMatches]=useState<{key:string;scores:Record<string,number>|null}>();
  const matchState=!matchKey?'ready':matches?.key!==matchKey?'loading':matches.scores?'ready':'error';
@@ -102,19 +104,26 @@ export default function RecruitmentBoard({apps,jobs,lang,orgId,userId,role:assig
  }
  return <section className={compact?"recruitment jobContextCompact":"recruitment"}><div className="sectionHead"><div><span className="eyebrow">{he?'מרחב הגיוס':'RECRUITMENT WORKSPACE'}</span><h1>{tr('תהליך הגיוס','Hiring pipeline')}</h1></div><select aria-label={tr('בחירת משרה','Choose job')} value={job} onChange={e=>J(e.target.value)}><option value="">{tr('כל המשרות','All positions')}</option>{jobs.map(j=><option key={j.id} value={j.id}>{j.title}</option>)}</select></div>{(error||manual.error)&&<p className="message" role="status">{error||manual.error}</p>}<div className="metricsGrid"><Metric label={tr('מועמדויות','Applications')} value={filtered.length}/><Metric label={tr('בשלב ראיון','Interview stage')} value={filtered.filter(a=>a.status==='interview').length}/><Metric label={tr('בשלב הצעה','Offer stage')} value={filtered.filter(a=>a.status==='offer').length}/><Metric label={tr('התקבלו','Hired')} value={filtered.filter(a=>a.status==='hired').length}/></div>{canEdit&&orgId&&<button className="gradientButton" onClick={()=>Adding(!adding)}>{tr('הוספת מועמד מהמאגר','Add database candidate')} +</button>}{adding&&<form className="detailPanel placementForm" onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(await manual.add(String(f.get('candidate')),String(f.get('job')),String(f.get('source')).trim()||'manual'))Adding(false)}}><label>{tr('חיפוש מועמד בכל המאגר — שם, טלפון או דוא״ל','Search entire pool — name, phone or email')}<input value={manual.candidateQuery} onChange={e=>manual.setCandidateQuery(e.target.value)}/></label><p>{tr('מוצגות עד 25 התאמות. החיפוש מתבצע בכל המאגר המורשה.','Up to 25 matches. Search covers the entire authorized pool.')}</p><label>{tr('מועמד נגיש מהמאגר','Accessible database candidate')}<select name="candidate" required><option value="">—</option>{manual.candidates.map(c=><option key={c.id} value={c.id}>{c.full_name} · {c.email}</option>)}</select></label><label>{tr('משרה פתוחה','Open position')}<select name="job" required defaultValue={initialJob}><option value="">—</option>{jobs.filter(j=>(j as Job&{status?:string}).status!=='closed').map(j=><option key={j.id} value={j.id}>{j.title}</option>)}</select></label><label>{tr('מקור המועמד','Candidate source')}<input name="source" maxLength={120} placeholder={tr('למשל: הפניה, אתר החברה','For example: referral, company website')}/></label><button disabled={manual.busy||!manual.candidates.length}>{tr('שיוך לתהליך','Add to pipeline')}</button>{!manual.candidates.length&&<p>{tr('לא נמצאו מועמדים בחיפוש. שנה את החיפוש או הוסף מועמד למאגר.','No matches. Change your search or add a candidate.')}</p>}</form>}<div className="catalogToolbar"><input aria-label={tr('חיפוש מועמד בתהליך','Search applicants')} placeholder={tr('חיפוש מועמד בתהליך','Search applicants')} value={query} onChange={e=>Q(e.target.value)}/><button aria-pressed={view==='board'} onClick={()=>V('board')}>{tr('לוח גיוס','Board')} ▦</button><button aria-pressed={view==='list'} onClick={()=>V('list')}>{tr('רשימה','List')} ☰</button></div>
  {compact&&<div className="orgStageFilters">{[['',tr('הכול','All')],...Object.keys(statusText).map(key=>[key,labelFor(key)])].map(([key,label])=><button key={key} aria-pressed={stageFilter===key} onClick={()=>FS(key)}>{label}</button>)}</div>}
+ {compact&&view==='list'&&orgId&&<RecruitmentTeamViews key={orgId} org={orgId} lang={lang} canManage={cap.can('team.configure')}
+   value={{columns,stage:stageFilter,rankByMatch}} onColumns={setColumns} onApply={settings=>{
+     setColumns(settings.columns);
+     FS(settings.stage);
+     setRankByMatch(settings.rankByMatch);
+     Q('');
+   }}/>}
  <label className="recruitmentMatchSort">
    <input type="checkbox" checked={rankByMatch} onChange={event=>setRankByMatch(event.target.checked)}/>
    <span>{tr('מיון הגשות חדשות לפי התאמת כישורים','Sort new applications by skill coverage')}</span>
  </label>
  {rankByMatch&&<p className="muted" role="status">{matchState==='loading'?tr('מחשב התאמה…','Calculating coverage…'):matchState==='error'?tr('לא ניתן לחשב התאמה כרגע','Skill coverage is currently unavailable'):tr('הציון מבוסס על כישורים מזוהים. הגשות ללא מספיק מידע נשארות בתור.','The score uses identifiable skills. Applications with insufficient data stay in the queue.')}</p>}
  {view==='board'?<div className="kanban">{stageOrder.map((stage,i)=><section className={'kanbanColumn stage'+i} key={stage} onDragOver={e=>{if(canEdit)e.preventDefault()}} onDrop={e=>{e.preventDefault();const a=combined.find(a=>a.id===e.dataTransfer.getData('text/plain'));if(a)void moveFromCard(a,stage)}}><h3>{labelFor(stage)} <span>{filtered.filter(a=>a.status===stage).length}</span></h3>{filtered.filter(a=>a.status===stage).map(a=><button className="applicantCard" key={a.id} draggable={canEdit&&a.status!=='withdrawn'&&!busy} onDragStart={e=>e.dataTransfer.setData('text/plain',a.id)} onClick={()=>openApplicant(a)}><span className="initialAvatar">{displayProfiles[(a.manual?'manual:':'')+a.candidate_id]?.full_name.slice(0,1)||'◇'}</span><b>{displayProfiles[(a.manual?'manual:':'')+a.candidate_id]?.full_name||a.guest_email||tr('פרופיל טרם הושלם','Profile not completed')}</b><small dir="auto">{displayProfiles[(a.manual?'manual:':'')+a.candidate_id]?.headline||a.job?.title}</small>{rankByMatch&&matchState==='ready'&&a.status==='submitted'&&!a.manual&&<small className="badge">{matchScores[a.id]==null?tr('אין מספיק מידע','Insufficient information'):tr('התאמת כישורים ','Skill coverage ')+matchScores[a.id]+'%'}</small>}<small>{new Date(a.created_at).toLocaleDateString(he?'he-IL':'en-US')}</small></button>)}{!filtered.some(a=>a.status===stage)&&<p className="kanbanEmpty">{tr('אין מועמדים בשלב זה','No applicants in this stage')}</p>}</section>)}</div>:<div className="orgTablePanel"><div className="orgTableScroll">{compact?<table className="recruitmentApplicantTable">
-   <thead><tr>{[tr('מועמד','Applicant'),tr('שלב בתהליך','Stage'),tr('אחראי','Assigned to'),tr('פעולה הבאה','Next action'),tr('מקור הגשה','Submission source')].map(text=><th key={text} scope="col">{text}</th>)}</tr></thead>
+   <thead><tr>{columns.map(column=><th key={column} scope="col">{recruitmentColumnLabel(column,lang)}</th>)}</tr></thead>
    <tbody>{filtered.map(a=>{
      const key=(a.manual?'manual:':'')+a.id;
      const name=displayProfiles[(a.manual?'manual:':'')+a.candidate_id]?.full_name||a.guest_email||tr('פרופיל טרם הושלם','Profile not completed');
      const source=a.manual?(a.source==='manual'?tr('מאגר הארגון','Organization pool'):a.source??''):tr('הגשה באתר','Website application');
      const extra=rankByMatch&&matchState==='ready'&&a.status==='submitted'&&!a.manual?<small className="badge">{matchScores[a.id]==null?tr('אין מספיק מידע','Insufficient information'):tr('התאמת כישורים ','Skill coverage ')+matchScores[a.id]+'%'}</small>:null;
-     return <RecruitmentApplicantRow key={key} application={a} name={name} source={source} lang={lang}
+     return <RecruitmentApplicantRow key={key} application={a} name={name} source={source} lang={lang} columns={columns}
        config={config} followup={followupByRecord.get(key)} handlers={handlers} canEdit={cap.can('candidates.write')}
        canAssign={cap.can('candidates.all')||cap.can('candidates.team')} extra={extra}
        onOpen={()=>openApplicant(a)} onMove={stage=>move(a,stage)} onSaved={async()=>{await Promise.all([loadFollowups(),a.manual?manual.reload():onRefresh()]);}}/>;

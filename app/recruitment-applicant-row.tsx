@@ -6,14 +6,16 @@ import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import type {Application} from './models';
 import {statusText} from './models';
 import {fieldLabel,stageName,type Language,type WorkflowConfig} from './recruitment-workspace-settings';
+import {recruitmentColumnLabel,type RecruitmentColumn} from './recruitment-team-views';
 
 export type Followup={
   record_id:string;manual:boolean;coordinator:string|null;next_action:string;due_date:string|null;field_values:Record<string,string>;revision:string;
 };
 export type Handler={user_id:string;display_name:string;role:string;status:string};
 
-export default function RecruitmentApplicantRow({application:a,name,source,lang,config,followup,handlers,canEdit,canAssign,extra,onOpen,onMove,onSaved}:{
+export default function RecruitmentApplicantRow({application:a,name,source,lang,columns,config,followup,handlers,canEdit,canAssign,extra,onOpen,onMove,onSaved}:{
   application:Application;name:string;source:string;lang:Language;config:WorkflowConfig|null|undefined;followup?:Followup;
+  columns:RecruitmentColumn[];
   handlers:Handler[];canEdit:boolean;canAssign:boolean;extra:ReactNode;onOpen:()=>void;
   onMove:(stage:string)=>Promise<'saved'|'required'|'error'>;onSaved:()=>Promise<void>;
 }) {
@@ -63,10 +65,9 @@ export default function RecruitmentApplicantRow({application:a,name,source,lang,
     } finally {setBusy(false);}
   }
 
-  return <>
-    <tr className="recruitmentApplicant">
-      <td data-label={t('מועמד','Applicant')}><button type="button" className="recruitmentApplicantName" onClick={onOpen}><bdi>{name}</bdi></button>{extra}</td>
-      <td data-label={t('שלב בתהליך','Stage')}>{canUpdate
+  const cells:Record<RecruitmentColumn,ReactNode>={
+      applicant:<><button type="button" className="recruitmentApplicantName" onClick={onOpen}><bdi>{name}</bdi></button>{extra}</>,
+      stage:canUpdate
         ? <select aria-label={t('שלב בתהליך','Stage')+' · '+name} value={a.status} disabled={busy} onChange={async e=>{
           const stage=e.target.value;
           setBusy(true);
@@ -75,16 +76,21 @@ export default function RecruitmentApplicantRow({application:a,name,source,lang,
         }}>
           {Object.keys(statusText).map(stage=><option key={stage} value={stage}>{stageName(stage,lang,config)}</option>)}
         </select>
-        : <span className="badge">{stageName(a.status,lang,config)}</span>}</td>
-      <td data-label={t('אחראי','Assigned to')}><bdi>{coordinatorName??(coordinator?t('אחראי משויך','Assigned'):t('ללא שיוך','Unassigned'))}</bdi></td>
-      <td data-label={t('פעולה הבאה','Next action')}>
+        : <span className="badge">{stageName(a.status,lang,config)}</span>,
+      assignee:<bdi>{coordinatorName??(coordinator?t('אחראי משויך','Assigned'):t('ללא שיוך','Unassigned'))}</bdi>,
+      next_action:<>
         <bdi>{withoutNiqqud(followup?.next_action)||'—'}</bdi>
         {followup?.due_date&&<small className="muted">{new Date(followup.due_date+'T12:00:00').toLocaleDateString(lang==='he'?'he-IL':'en-GB')}</small>}
         {canUpdateFollowup&&<button type="button" className="recruitmentEditFollowup" aria-expanded={editor} onClick={()=>{setEditor(!editor);setPendingStage('');setMessage('');}}>{t('עריכה','Edit')}</button>}
-      </td>
-      <td data-label={t('מקור הגשה','Submission source')}><bdi>{source}</bdi></td>
+      </>,
+      source:<bdi>{source}</bdi>,
+      received:<time dateTime={a.created_at}>{new Date(a.created_at).toLocaleDateString(lang==='he'?'he-IL':'en-GB',{timeZone:'Asia/Jerusalem'})}</time>,
+  };
+  return <>
+    <tr className="recruitmentApplicant">
+      {columns.map(column=><td key={column} data-label={recruitmentColumnLabel(column,lang)}>{cells[column]}</td>)}
     </tr>
-    {(editor&&canUpdateFollowup||message)&&<tr className="recruitmentApplicantDetails"><td colSpan={5}>
+    {(editor&&canUpdateFollowup||message)&&<tr className="recruitmentApplicantDetails"><td colSpan={columns.length}>
       {message&&<p role="status">{message}</p>}
       {editor&&canUpdateFollowup&&<form onSubmit={save}>
         <div className="recruitmentSettingsGrid">
