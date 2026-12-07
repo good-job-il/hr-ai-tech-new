@@ -1,0 +1,57 @@
+.publicCandidateSearch {
+  padding: clamp(18px, 3.5vw, 34px);
+  margin-block: 20px 32px;
+  background: #fff;
+  border: 1px solid #e3def7;
+  border-radius: 20px;
+}
+
+.publicCandidateSearch h2,
+.candidatePublicPreference h2 { margin-block: 0 8px; }
+
+.publicCandidateSearch fieldset,
+.candidatePublicPreference fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.publicCandidateSearch fieldset { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
+.candidatePublicPreference fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.candidatePublicPreference fieldset > :last-child { grid-column: 1 / -1; }
+.candidatePublicPreference > div { inline-size: 100%; }
+
+.publicCandidateSearch label,
+.candidatePublicPreference label { display: grid; gap: 6px; min-inline-size: 0; }
+.publicCandidateSearch select,
+.candidatePublicPreference select { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; }
+.publicCandidateSearch button { min-block-size: 44px; }
+
+.candidatePublicPreference label.publicSummaryConsent {
+  display: flex;
+  align-items: flex-start;
+  grid-column: 1 / -1;
+}
+
+.candidatePublicPreference .publicSummaryConsent input { inline-size: auto; margin-block-start: 4px; }
+
+.publicCandidateResults {
+  list-style: none;
+  margin-block: 20px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+
+.publicCandidateResults li { padding: 16px; background: #f7f5fc; border: 1px solid #e3def7; border-radius: 12px; }
+.publicCandidateResults h3 { margin-block: 0 6px; }
+.publicCandidateResults p { margin-block: 4px 0; }
+
+@media (max-width: 650px) {
+  .publicCandidateSearch fieldset, .candidatePublicPreference fieldset { grid-template-columns: minmax(0, 1fr); }
+}
