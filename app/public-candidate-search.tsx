@@ -1,18 +1,16 @@
 'use client';
 
-import {type FormEvent, useEffect, useState} from 'react';
-import {exactCareerRole, fields, roles} from '../lib/career-taxonomy.mjs';
+import {type FormEvent, useEffect, useId, useState} from 'react';
+import {fields, matchingPublicRoleCodes, roles} from '../lib/career-taxonomy.mjs';
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
-import RoleInput from './role-input';
 import UiIcon from './ui-icon';
 import './public-candidate-search.css';
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
 const emptySummary = {role_code: '', region_code: '', experience_band: 'undisclosed'};
-const noJobPostings: {title: string}[] = [];
 const roleExamples = ['accountant', 'customer-service', 'warehouse-manager']
   .map(id => roles.find(role => role.id === id))
   .filter(role => role !== undefined);
@@ -54,26 +52,34 @@ function RoleAndRegion({lang, value, onChange}: {
 
 export function PublicCandidateSearch({lang}: {lang: Language}) {
   const he = lang === 'he';
+  const filtersId = useId();
   const [query, setQuery] = useState('');
-  const [selectedRole, setSelectedRole] = useState('');
   const [region, setRegion] = useState('');
+  const [experience, setExperience] = useState('');
+  const [matchMode, setMatchMode] = useState<'all' | 'any'>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [rows, setRows] = useState<Summary[] | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'role' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const filterCount = Number(Boolean(region)) + Number(Boolean(experience)) + Number(matchMode !== 'all');
 
   function clearResults() {
     setRows(null);
     setStatus('idle');
   }
 
-  async function search(role: string | null) {
+  async function search(value: string) {
     setRows(null);
-    if (!role) {
-      setStatus('role');
+    const roleCodes = matchingPublicRoleCodes(value, matchMode);
+    if (!roleCodes.length) {
+      setRows([]);
+      setStatus('idle');
       return;
     }
     setStatus('loading');
     try {
-      const {data, error} = await db!.rpc('search_candidate_public_summaries', {role_code: role, region_code: region || null});
+      const {data, error} = await db!.rpc('filter_candidate_public_summaries', {
+        role_codes: roleCodes, region_code: region || null, experience_band: experience || null,
+      });
       if (error || !Array.isArray(data)) throw new Error('Search failed');
       setRows(data);
       setStatus('idle');
@@ -82,44 +88,71 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
     }
   }
 
-  function chooseRole(id: string, label: string) {
-    setQuery(withoutNiqqud(label));
-    setSelectedRole(id);
+  function resetFilters() {
+    setRegion('');
+    setExperience('');
+    setMatchMode('all');
     clearResults();
   }
 
   return <section className="publicCandidateSearch" aria-label={he ? 'חיפוש מועמדים' : 'Find candidates'}>
     <form role="search" aria-label={he ? 'חיפוש תקצירי מועמדים' : 'Search candidate summaries'} onSubmit={event => {
       event.preventDefault();
-      void search(selectedRole || exactCareerRole(query));
+      void search(query);
     }}>
       <fieldset disabled={status === 'loading'}>
-        <div className="publicCandidateField">
-          <span>{he ? 'מקצוע או תפקיד' : 'Job title or profession'}</span>
-          <RoleInput jobs={noJobPostings} lang={lang} value={query} dictionaryOnly
-            placeholder={he ? 'למשל, מנהל מחסן' : 'e.g. Warehouse manager'}
-            onChange={value => { setQuery(value); setSelectedRole(''); clearResults(); }} onSelect={chooseRole}/>
+        <div className="publicCandidateSearchRow">
+          <label className="publicCandidateField">
+            {he ? 'תפקיד או מילות מפתח' : 'Role or keywords'}
+            <input type="search" dir="auto" required maxLength={120}
+              placeholder={he ? 'למשל, מנהל מחסן' : 'e.g. Warehouse manager'}
+              value={query} onChange={event => { setQuery(event.target.value); clearResults(); }}/>
+          </label>
+          <button type="button" className="outlineButton publicCandidateFilterButton"
+            aria-controls={filtersId} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            <UiIcon name="settings" size={18}/>{he ? 'מסננים' : 'Filters'}{filterCount > 0 && <span>{filterCount}</span>}
+          </button>
+          <button className="gradientButton publicCandidateSubmit"><UiIcon name="search" size={18}/>{he ? 'הצגת מועמדים' : 'See candidates'}</button>
         </div>
-        <label className="publicCandidateField">
-          {he ? 'אזור עבודה' : 'Work region'}
-          <select value={region} onChange={event => { setRegion(event.target.value); clearResults(); }}>
-            <option value="">{he ? 'כל האזורים' : 'All regions'}</option>
-            {regions.map(option => <option key={option.key} value={option.key}>{option[lang]}</option>)}
-          </select>
-        </label>
-        <button className="gradientButton publicCandidateSubmit"><UiIcon name="search" size={18}/>{he ? 'הצגת מועמדים' : 'See candidates'}</button>
+        <div id={filtersId} className="publicCandidateFilterPanel" hidden={!filtersOpen}>
+          <label className="publicCandidateField">
+            {he ? 'אזור עבודה' : 'Work region'}
+            <select value={region} onChange={event => { setRegion(event.target.value); clearResults(); }}>
+              <option value="">{he ? 'כל האזורים' : 'All regions'}</option>
+              {regions.map(option => <option key={option.key} value={option.key}>{option[lang]}</option>)}
+            </select>
+          </label>
+          <label className="publicCandidateField">
+            {he ? 'טווח ניסיון' : 'Experience range'}
+            <select value={experience} onChange={event => { setExperience(event.target.value); clearResults(); }}>
+              <option value="">{he ? 'כל טווחי הניסיון' : 'Any experience'}</option>
+              {Object.entries(bands).filter(([key]) => key !== 'undisclosed').map(([key,label]) =>
+                <option key={key} value={key}>{label[lang]}</option>)}
+            </select>
+          </label>
+          <label className="publicCandidateField">
+            {he ? 'התאמת מילים' : 'Keyword matching'}
+            <select value={matchMode} onChange={event => { setMatchMode(event.target.value === 'any' ? 'any' : 'all'); clearResults(); }}>
+              <option value="all">{he ? 'כל המילים' : 'All words'}</option>
+              <option value="any">{he ? 'לפחות מילה אחת' : 'Any word'}</option>
+            </select>
+          </label>
+          {filterCount > 0 && <button type="button" className="publicCandidateReset" onClick={resetFilters}>
+            {he ? 'ניקוי מסננים' : 'Clear filters'}
+          </button>}
+        </div>
       </fieldset>
     </form>
     <div className="publicCandidateExamples">
       <span>{he ? 'חיפושים לדוגמה' : 'Try a role'}</span>
       {roleExamples.map(role => <button type="button" key={role.id} disabled={status === 'loading'} onClick={() => {
-        chooseRole(role.id, role[lang]);
-        void search(role.id);
+        const label = withoutNiqqud(role[lang]);
+        setQuery(label);
+        void search(label);
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
     <div aria-live="polite" aria-busy={status === 'loading'}>
       {status === 'loading' && <p>{he ? 'מחפשים תקצירים…' : 'Finding summaries…'}</p>}
-      {status === 'role' && <p className="publicCandidateFeedback" role="alert">{he ? 'הקלידו מקצוע ובחרו תפקיד מההצעות.' : 'Enter a profession and choose a role from the suggestions.'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {rows && (rows.length ? <ul className="publicCandidateResults">
         {rows.map((row, index) => {
@@ -133,7 +166,7 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
             {band && row.experience_band !== 'undisclosed' && <p>{band[lang]}</p>}
           </li>;
         })}
-      </ul> : <p className="publicCandidateFeedback">{he ? 'עדיין אין תקצירים לתפקיד ולאזור שבחרתם. אפשר לנסות תפקיד אחר או להרחיב את אזור החיפוש.' : 'No published summaries match yet. Try a different role or a wider area.'}</p>)}
+      </ul> : <p className="publicCandidateFeedback">{he ? 'לא נמצאו תקצירים שפורסמו לחיפוש הזה. נסו מילות חיפוש אחרות או הרחיבו את המסננים.' : 'No published summaries match. Try different keywords or broaden your filters.'}</p>)}
     </div>
   </section>;
 }

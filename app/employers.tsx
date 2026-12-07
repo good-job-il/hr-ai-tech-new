@@ -11,7 +11,7 @@ export default function Employers({lang, onStart}: {lang: 'he' | 'en'; jobs: Job
       <div className="employerSearchIntro">
         <span className="eyebrow">{he ? 'hr-ai.tech לארגונים' : 'hr-ai.tech FOR TEAMS'}</span>
         <h1>{he ? 'מצאו מועמדים' : 'Find candidates'}<br/><em>{he ? 'לתפקיד הבא' : 'for your next hire'}</em></h1>
-        <p>{he ? 'בחרו תפקיד ואזור עבודה ועיינו בתקצירים אנונימיים, בלי להתחבר.' : 'Choose a role and work region to browse anonymous summaries without signing in.'}</p>
+        <p>{he ? 'חפשו לפי תפקיד או מילות מפתח ועיינו בתקצירים מקצועיים אנונימיים בלי להתחבר.' : 'Search by role or keywords and browse anonymous career summaries without signing in.'}</p>
         <PublicCandidateSearch lang={lang}/>
         <div className="employerSearchLinks">
           <button className="outlineButton" onClick={onStart}>

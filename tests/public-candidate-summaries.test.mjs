@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {exactCareerRole, roles} from '../lib/career-taxonomy.mjs';
+import {exactCareerRole, matchingPublicRoleCodes, roles} from '../lib/career-taxonomy.mjs';
 import {regions} from '../lib/job-regions.mjs';
 import {actAs, testDatabase} from './support/database.mjs';
 
@@ -12,6 +12,11 @@ test('typed public role queries resolve only controlled taxonomy codes', () => {
   assert.equal(exactCareerRole('warehouse manager'), 'warehouse-manager');
   assert.equal(exactCareerRole('מנה'), null);
   assert.equal(exactCareerRole(''), null);
+  assert.deepEqual(matchingPublicRoleCodes('מנהל מחסן'), ['warehouse-manager']);
+  assert.deepEqual(matchingPublicRoleCodes('warehouse'), ['warehouse','warehouse-manager']);
+  assert.deepEqual(matchingPublicRoleCodes('warehouse unavailable'), []);
+  assert.deepEqual(matchingPublicRoleCodes('warehouse unavailable', 'any'), ['warehouse','warehouse-manager']);
+  assert.deepEqual(matchingPublicRoleCodes('   '), []);
 });
 
 test('public summary accepts only the role and region codes offered in the UI', async () => {
@@ -27,8 +32,10 @@ test('anonymous search requires separate consent and only returns the three publ
   const [candidate, other, unverified, employer, flagged, org] = Array.from({length: 6}, randomUUID);
   const search = async (role = 'accountant', region = null) => (await db.query(
     'select public.search_candidate_public_summaries($1,$2) as rows', [role, region])).rows[0].rows;
-  const publish = async (role = 'accountant', region = 'center', version = '2026-12-07-public-v1') => db.query(
-    'select public.publish_my_candidate_public_summary($1,$2,$3,$4)', [role, region, 'one-to-three', version]);
+  const filter = async (roleCodes, region = null, experience = null) => (await db.query(
+    'select public.filter_candidate_public_summaries($1::text[],$2,$3) as rows', [roleCodes, region, experience])).rows[0].rows;
+  const publish = async (role = 'accountant', region = 'center', version = '2026-12-07-public-v1', experience = 'one-to-three') => db.query(
+    'select public.publish_my_candidate_public_summary($1,$2,$3,$4)', [role, region, experience, version]);
   const asGuest = () => db.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon");
   const publicRow = {role_code: 'accountant', region_code: 'center', experience_band: 'one-to-three'};
   try {
@@ -46,6 +53,7 @@ test('anonymous search requires separate consent and only returns the three publ
     await db.query("select public.accept_my_candidate_search_consent('2026-12-04')");
     await asGuest();
     assert.deepEqual(await search(), []);
+    assert.deepEqual(await filter(['accountant','warehouse']), []);
     await assert.rejects(publish(), /permission denied/);
     await assert.rejects(db.query('select * from public.candidate_public_summaries'), /permission denied/);
     await assert.rejects(db.query('select public.my_candidate_public_summary()'), /permission denied/);
@@ -61,12 +69,21 @@ test('anonymous search requires separate consent and only returns the three publ
     assert.deepEqual((await db.query('select public.my_candidate_public_summary() as own')).rows[0].own, publicRow);
     await actAs(db, other);
     assert.equal((await db.query('select public.my_candidate_public_summary() as own')).rows[0].own, null);
+    await publish('warehouse','north','2026-12-07-public-v1','seven-plus');
     await asGuest();
     assert.deepEqual(await search(), [publicRow]);
     assert.deepEqual(await search('accountant', 'center'), [publicRow]);
     assert.deepEqual(await search('accountant', 'north'), []);
     assert.deepEqual(await search('cook'), []);
     assert.deepEqual(await search('candidate@fixture.local'), []);
+    const warehouse = {role_code:'warehouse',region_code:'north',experience_band:'seven-plus'};
+    assert.deepEqual(await filter(['warehouse','accountant']), [warehouse,publicRow]);
+    assert.deepEqual(await filter(['warehouse','accountant'], 'north'), [warehouse]);
+    assert.deepEqual(await filter(['warehouse','accountant'], null, 'one-to-three'), [publicRow]);
+    assert.deepEqual(await filter(['warehouse','accountant'], 'center', 'seven-plus'), []);
+    assert.deepEqual(await filter(['warehouse','accountant'], 'north', 'seven-plus'), [warehouse]);
+    assert.deepEqual(await filter([]), []);
+    assert.deepEqual(await filter(Array(129).fill('warehouse')), []);
     await actAs(db, candidate);
     await publish('accountant', 'north');
     await asGuest();
