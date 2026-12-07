@@ -2,9 +2,17 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {roles} from '../lib/career-taxonomy.mjs';
+import {exactCareerRole, roles} from '../lib/career-taxonomy.mjs';
 import {regions} from '../lib/job-regions.mjs';
 import {actAs, testDatabase} from './support/database.mjs';
+
+test('typed public role queries resolve only controlled taxonomy codes', () => {
+  assert.equal(exactCareerRole('  Bookkeeper  '), 'accountant');
+  assert.equal(exactCareerRole('מנהל/ת מחסן'), 'warehouse-manager');
+  assert.equal(exactCareerRole('warehouse manager'), 'warehouse-manager');
+  assert.equal(exactCareerRole('מנה'), null);
+  assert.equal(exactCareerRole(''), null);
+});
 
 test('public summary accepts only the role and region codes offered in the UI', async () => {
   const sql = await readFile(new URL('../supabase/migrations/104_public_candidate_summaries.sql', import.meta.url), 'utf8');

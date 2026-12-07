@@ -1,15 +1,21 @@
 'use client';
 
 import {type FormEvent, useEffect, useState} from 'react';
-import {fields, roles} from '../lib/career-taxonomy.mjs';
+import {exactCareerRole, fields, roles} from '../lib/career-taxonomy.mjs';
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
+import RoleInput from './role-input';
+import UiIcon from './ui-icon';
 import './public-candidate-search.css';
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
 const emptySummary = {role_code: '', region_code: '', experience_band: 'undisclosed'};
+const noJobPostings: {title: string}[] = [];
+const roleExamples = ['accountant', 'customer-service', 'warehouse-manager']
+  .map(id => roles.find(role => role.id === id))
+  .filter(role => role !== undefined);
 const bands = {
   undisclosed: {he: 'ללא ציון ניסיון', en: 'Do not show experience'},
   entry: {he: 'בתחילת הדרך', en: 'Early career'},
@@ -18,8 +24,8 @@ const bands = {
   'seven-plus': {he: '7 שנות ניסיון ומעלה', en: '7+ years of experience'},
 } as const;
 
-function RoleAndRegion({lang, value, onChange, requireRegion = false}: {
-  lang: Language; value: Summary; onChange: (summary: Summary) => void; requireRegion?: boolean;
+function RoleAndRegion({lang, value, onChange}: {
+  lang: Language; value: Summary; onChange: (summary: Summary) => void;
 }) {
   const he = lang === 'he';
   return <>
@@ -38,8 +44,8 @@ function RoleAndRegion({lang, value, onChange, requireRegion = false}: {
     </label>
     <label>
       {he ? 'אזור עבודה' : 'Work region'}
-      <select required={requireRegion} value={value.region_code} onChange={event => onChange({...value, region_code: event.target.value})}>
-        <option value="">{requireRegion ? (he ? 'בחרו אזור' : 'Choose a region') : (he ? 'כל האזורים' : 'All regions')}</option>
+      <select required value={value.region_code} onChange={event => onChange({...value, region_code: event.target.value})}>
+        <option value="">{he ? 'בחרו אזור' : 'Choose a region'}</option>
         {regions.map(region => <option key={region.key} value={region.key}>{region[lang]}</option>)}
       </select>
     </label>
@@ -48,16 +54,26 @@ function RoleAndRegion({lang, value, onChange, requireRegion = false}: {
 
 export function PublicCandidateSearch({lang}: {lang: Language}) {
   const he = lang === 'he';
-  const [input, setInput] = useState(emptySummary);
+  const [query, setQuery] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
+  const [region, setRegion] = useState('');
   const [rows, setRows] = useState<Summary[] | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'role' | 'error'>('idle');
 
-  async function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function clearResults() {
     setRows(null);
+    setStatus('idle');
+  }
+
+  async function search(role: string | null) {
+    setRows(null);
+    if (!role) {
+      setStatus('role');
+      return;
+    }
     setStatus('loading');
     try {
-      const {data, error} = await db!.rpc('search_candidate_public_summaries', {role_code: input.role_code, region_code: input.region_code || null});
+      const {data, error} = await db!.rpc('search_candidate_public_summaries', {role_code: role, region_code: region || null});
       if (error || !Array.isArray(data)) throw new Error('Search failed');
       setRows(data);
       setStatus('idle');
@@ -66,17 +82,44 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
     }
   }
 
-  return <section className="publicCandidateSearch" aria-labelledby="public-candidate-search">
-    <h2 id="public-candidate-search">{he ? 'חיפוש מועמדים' : 'Find candidates'}</h2>
-    <p>{he ? 'אפשר לעיין בתקצירים מקצועיים אנונימיים של מועמדים שבחרו לפרסם אותם.' : 'Browse anonymous career summaries that candidates chose to publish.'}</p>
-    <form role="search" aria-label={he ? 'חיפוש תקצירי מועמדים' : 'Search candidate summaries'} onSubmit={search}>
+  function chooseRole(id: string, label: string) {
+    setQuery(withoutNiqqud(label));
+    setSelectedRole(id);
+    clearResults();
+  }
+
+  return <section className="publicCandidateSearch" aria-label={he ? 'חיפוש מועמדים' : 'Find candidates'}>
+    <form role="search" aria-label={he ? 'חיפוש תקצירי מועמדים' : 'Search candidate summaries'} onSubmit={event => {
+      event.preventDefault();
+      void search(selectedRole || exactCareerRole(query));
+    }}>
       <fieldset disabled={status === 'loading'}>
-        <RoleAndRegion lang={lang} value={input} onChange={setInput}/>
-        <button className="gradientButton">{he ? 'חיפוש מועמדים' : 'Find candidates'}</button>
+        <div className="publicCandidateField">
+          <span>{he ? 'מקצוע או תפקיד' : 'Job title or profession'}</span>
+          <RoleInput jobs={noJobPostings} lang={lang} value={query} dictionaryOnly
+            placeholder={he ? 'למשל, מנהל מחסן' : 'e.g. Warehouse manager'}
+            onChange={value => { setQuery(value); setSelectedRole(''); clearResults(); }} onSelect={chooseRole}/>
+        </div>
+        <label className="publicCandidateField">
+          {he ? 'אזור עבודה' : 'Work region'}
+          <select value={region} onChange={event => { setRegion(event.target.value); clearResults(); }}>
+            <option value="">{he ? 'כל האזורים' : 'All regions'}</option>
+            {regions.map(option => <option key={option.key} value={option.key}>{option[lang]}</option>)}
+          </select>
+        </label>
+        <button className="gradientButton publicCandidateSubmit"><UiIcon name="search" size={18}/>{he ? 'הצגת מועמדים' : 'See candidates'}</button>
       </fieldset>
     </form>
+    <div className="publicCandidateExamples">
+      <span>{he ? 'חיפושים לדוגמה' : 'Try a role'}</span>
+      {roleExamples.map(role => <button type="button" key={role.id} disabled={status === 'loading'} onClick={() => {
+        chooseRole(role.id, role[lang]);
+        void search(role.id);
+      }}>{withoutNiqqud(role[lang])}</button>)}
+    </div>
     <div aria-live="polite" aria-busy={status === 'loading'}>
       {status === 'loading' && <p>{he ? 'מחפשים תקצירים…' : 'Finding summaries…'}</p>}
+      {status === 'role' && <p className="publicCandidateFeedback" role="alert">{he ? 'הקלידו מקצוע ובחרו תפקיד מההצעות.' : 'Enter a profession and choose a role from the suggestions.'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {rows && (rows.length ? <ul className="publicCandidateResults">
         {rows.map((row, index) => {
@@ -90,7 +133,7 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
             {band && row.experience_band !== 'undisclosed' && <p>{band[lang]}</p>}
           </li>;
         })}
-      </ul> : <p>{he ? 'עדיין אין תקצירים שפורסמו לתפקיד ולאזור שבחרתם.' : 'No published summaries match this role and region yet.'}</p>)}
+      </ul> : <p className="publicCandidateFeedback">{he ? 'עדיין אין תקצירים לתפקיד ולאזור שבחרתם. אפשר לנסות תפקיד אחר או להרחיב את אזור החיפוש.' : 'No published summaries match yet. Try a different role or a wider area.'}</p>)}
     </div>
   </section>;
 }
@@ -145,7 +188,7 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
       {status === 'unavailable' && <p role="status">{he ? 'פרסום תקציר אינו זמין כרגע.' : 'Publishing a summary is currently unavailable.'}</p>}
       {status !== 'loading' && status !== 'unavailable' && <form onSubmit={publish}>
         <fieldset disabled={status === 'saving'}>
-          <RoleAndRegion lang={lang} value={summary} requireRegion onChange={setSummary}/>
+          <RoleAndRegion lang={lang} value={summary} onChange={setSummary}/>
           <label>
             {he ? 'טווח ניסיון' : 'Experience range'}
             <select value={summary.experience_band} onChange={event => setSummary({...summary, experience_band: event.target.value})}>

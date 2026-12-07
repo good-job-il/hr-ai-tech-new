@@ -1,12 +1,8 @@
 .publicCandidateSearch {
-  padding: clamp(18px, 3.5vw, 34px);
-  margin-block: 20px 32px;
-  background: #fff;
-  border: 1px solid #e3def7;
-  border-radius: 20px;
+  margin-block: 22px 16px;
+  min-inline-size: 0;
 }
 
-.publicCandidateSearch h2,
 .candidatePublicPreference h2 { margin-block: 0 8px; }
 
 .publicCandidateSearch fieldset,
@@ -20,16 +16,88 @@
   min-inline-size: 0;
 }
 
-.publicCandidateSearch fieldset { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
+.publicCandidateSearch fieldset {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  padding: 13px;
+  background: #fff;
+  border: 1px solid #e4def8;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px #3923660e;
+}
 .candidatePublicPreference fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .candidatePublicPreference fieldset > :last-child { grid-column: 1 / -1; }
 .candidatePublicPreference > div { inline-size: 100%; }
 
-.publicCandidateSearch label,
+.publicCandidateField,
 .candidatePublicPreference label { display: grid; gap: 6px; min-inline-size: 0; }
-.publicCandidateSearch select,
+.publicCandidateField { margin: 0; font-size: .8rem; font-weight: 650; line-height: 1.4; }
+.publicCandidateField .fieldPicker { position: relative; min-inline-size: 0; }
+.publicCandidateField input, .publicCandidateField select {
+  width: 100%;
+  min-inline-size: 0;
+  block-size: 48px;
+  box-sizing: border-box;
+  margin: 0;
+  color: var(--hh-ink);
+  background: #faf9ff;
+  border: 1px solid #e3def7;
+  border-radius: 9px;
+  padding-inline: 10px;
+}
+.publicCandidateField input:focus-visible, .publicCandidateField select:focus-visible {
+  outline: 2px solid #7946da;
+  outline-offset: 1px;
+}
+.publicCandidateField [role="listbox"] {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 4px) 0 auto;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e4def8;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px #39236626;
+  max-height: 15rem;
+  overflow: auto;
+}
+.publicCandidateField [role="listbox"] li { padding: 9px; border-radius: 6px; }
+.publicCandidateField [role="option"] { cursor: pointer; }
+.publicCandidateField [aria-selected="true"], .publicCandidateField [role="option"]:hover { background: #f1ebff; }
+
 .candidatePublicPreference select { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; }
-.publicCandidateSearch button { min-block-size: 44px; }
+.publicCandidateSubmit {
+  min-block-size: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.publicCandidateExamples {
+  margin-block-start: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #4f4b65;
+  font-size: .8rem;
+}
+.publicCandidateExamples button {
+  color: #5126a3;
+  border: 1px solid #dcd0f5;
+  background: #f6f1ff;
+  border-radius: 99px;
+  padding: 6px 10px;
+}
+.publicCandidateExamples button:hover { background: #ede1ff; }
+.publicCandidateSearch .publicCandidateFeedback {
+  font-size: .88rem;
+  margin-block: 12px 0;
+  line-height: 1.5;
+}
 
 .candidatePublicPreference label.publicSummaryConsent {
   display: flex;
