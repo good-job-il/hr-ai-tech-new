@@ -5,6 +5,20 @@ export type CandidateListState = {
   sort:{key:import('../app/candidate-column-settings').CandidateColumn; direction:'asc'|'desc'};
   section:string; advancedOpen:boolean;
 };
+export type CandidateSearchScope = 'query'|'experience_query'|'company'|'previous_role'|'skill';
+export type CandidateSearchEntry = {term:string;scope:CandidateSearchScope;openFilters:boolean};
+export function candidateSearchList(entry:CandidateSearchEntry,previous?:CandidateListState):CandidateListState {
+  const term=entry.term.trim();
+  return {
+    query:entry.scope==='query'?term:'',
+    advanced:term&&entry.scope!=='query'?{[entry.scope]:term}:{},
+    pool:'all',
+    page:0,
+    sort:previous?.sort??{key:'name',direction:'asc'},
+    section:'pool',
+    advancedOpen:entry.openFilters,
+  };
+}
 export type JobListState = {query:string; status:string; visibility:string; selected:string; tab:string};
 export type BoardListState = {query:string; stage:string; view:string; rankByMatch:boolean;columns?:import('../app/recruitment-team-views').RecruitmentColumn[]};
 export type RecruitmentListMemory = {

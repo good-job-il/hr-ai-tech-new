@@ -6,6 +6,25 @@
 .queueEmpty {padding:20px;margin:0;color:#5b627a;}
 .queueMore {margin:12px 16px;}
 .queueOverdue {background:#fff0ed;color:#9c301e;}
+.orgCandidateQuickSearch {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(125px,190px) auto auto;
+  gap:8px;
+  align-items:center;
+  margin-block:0 16px;
+  padding:10px;
+  border:1px solid #e2dcf4;
+  border-radius:12px;
+  background:#fff;
+}
+.orgCandidateQuickSearch :is(input,select,button) {min-inline-size:0;min-block-size:44px;margin:0;}
+.orgCandidateQuickSearch :is(input,select) {inline-size:100%;box-sizing:border-box;}
+@media(max-width:540px){
+  .orgCandidateQuickSearch {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .orgCandidateQuickSearch input {grid-column:1 / -1;}
+  .orgCandidateQuickSearch select {grid-column:1 / -1;}
+  .orgCandidateQuickSearch :is(input,select) {font-size:16px;}
+}
 .candidateJobAssignment {margin-block:16px;}
 .candidateJobAssignment button + button {margin-inline-start:8px;}
 .candidateJobAssignment form {margin-top:12px;max-width:620px;}

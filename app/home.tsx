@@ -3,6 +3,7 @@ import {WebsiteIntakeSettings} from './organization-website-intake';
 import {countHiringCompanies} from '../lib/hiring-company-count.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {resolveWorkspaceView,workspaceNavigationVisible} from '../lib/workspace-navigation.mjs';
+import {candidateSearchList,type CandidateSearchEntry} from '../lib/recruitment-context';
 import BrandIcon from './brand-icon';
 import BrandWordmark from './brand-wordmark';
 const OrganizationPortalConnections=dynamic(()=>import('./portal-organization-transition').then(m=>m.OrganizationPortalConnections));const OrganizationWhatsAppSettings=dynamic(()=>import('./organization-whatsapp-settings'));import OrganizationNavigation from './organization-navigation';import WorkspaceHeader from './workspace-header';import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';import dynamic from 'next/dynamic';import {loadPublicCatalog,invalidatePublicCatalog} from '../lib/public-catalog';import {Fragment,useEffect,useState,useRef,useMemo} from 'react';
@@ -157,6 +158,12 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  const validHiringTarget=hiringTarget?.orgId===org?.id?hiringTarget:undefined;
  const candidatesLink=['org-candidates','◇',lang==='he'?'מועמדים':'Candidates'];
  const jobsLink=['org-jobs','◇',lang==='he'?'משרות ותהליכים':'Jobs & processes'];
+ const canOpenCandidateSearch=workspaceNavigationVisible('org-candidates',navigationContext);
+ function openCandidateSearch(entry:CandidateSearchEntry){
+   if(!canOpenCandidateSearch)return;
+   workMemory.candidates=candidateSearchList(entry,workMemory.candidates);
+   openOrganizationSection('org-candidates');
+ }
  const organizationLinks=[['org-work','⌂',lang==='he'?'העבודה שלי':'My work'],...(org?.kind==='agency'?[candidatesLink,jobsLink]:[jobsLink,candidatesLink]),['org-interviews','◇',lang==='he'?'ראיונות ומשימות':'Interviews & tasks'],...(orgCapabilities.can('jobs.manage')&&org?.kind==='agency'?[['org-clients','◇',lang==='he'?'לקוחות':'Clients']]:[]),...(orgCapabilities.can('reports.read')?[['org-reports','◇',lang==='he'?'דוחות':'Reports']]:[]),...(orgCapabilities.can('jobs.manage')?[['org-partnerships','◇',lang==='he'?'שיתופי פעולה':'Partnerships']]:[]),...(orgCapabilities.can('team.configure')?[['org-team','◇',lang==='he'?'צוות והרשאות':'Team & permissions']]:[]),...(org?.kind==='agency'||orgCapabilities.can('rewards.read')?[['org-rewards','◇',lang==='he'?'תגמולים':'Rewards']]:[]),...(orgCapabilities.can('organization.manage')?[['org-company','◇',lang==='he'?'פרופיל החברה':'Company profile']]:[]),...(orgCapabilities.can('organization.manage')||role==='finance'?[['org-billing','◇',lang==='he'?'מנוי וחבילות':'Subscription & packages']]:[]),...(orgCapabilities.can('organization.manage')?[['org-recruitment-settings','⚙',lang==='he'?'שלבים ושדות בגיוס':'Recruitment stages & fields'],['org-connections','⚙',lang==='he'?'חיבורים':'Connections']]:[]),['jobs','◇',lang==='he'?'אתר המשרות':'Job site'] ].filter(([key])=>workspaceNavigationVisible(key,navigationContext));
  const organizationSidebar=!!org&&!platformAdmin;
  const accountView=platformAdmin?'admin' as const:client?'client' as const:org||['employer','agency'].includes(session?.user.user_metadata?.account_type)?'team' as const:'dashboard' as const;
@@ -187,7 +194,7 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  {org&&session&&!platformAdmin&&<Fragment key={sidebarVisit}>
  {tab==='org-recruitment-settings'&&orgCapabilities.can('organization.manage')&&<RecruitmentWorkspaceSettings key={org.id} org={org.id} lang={lang}/>}
  {tab==='org-connections'&&orgCapabilities.can('organization.manage')&&<OrganizationPortalConnections org={org.id} lang={lang}/>}
- {['org-work','org-interviews'].includes(tab)&&<OrganizationDaily key={org.id+tab} org={org} userId={session.user.id} lang={lang} applications={orgApplications} onNavigate={navigateHiring} interviewsOnly={tab==='org-interviews'}/>}
+ {['org-work','org-interviews'].includes(tab)&&<OrganizationDaily key={org.id+tab} org={org} userId={session.user.id} lang={lang} applications={orgApplications} onNavigate={navigateHiring} onCandidateSearch={canOpenCandidateSearch?openCandidateSearch:undefined} interviewsOnly={tab==='org-interviews'}/>}
  {tab==='org-candidates'&&<OrganizationCandidates key={org.id+":"+session.user.id} org={org} userId={session.user.id} lang={lang} jobs={teamJobs} memory={workMemory} onPipeline={target=>navigateHiring('org-jobs',target,true)}/>}
  {tab==='org-jobs'&&<OrganizationJobs key={org.id+':'+session.user.id} memory={workMemory} target={validHiringTarget?.target} onReturn={validHiringTarget?.fromCandidates?()=>navigateHiring('org-candidates'):undefined} initialJob={typeof window!=='undefined'?new URLSearchParams(window.location.search).get('job')??'':''} jobs={teamJobs} apps={orgApplications} orgId={org.id} orgKind={org.kind} userId={session.user.id} role={role} lang={lang} busy={busy} onRefresh={refreshHiringApplications} onAdd={orgCapabilities.can('jobs.manage')?()=>{setEditing(null);setModal('job')}:undefined} onSaveEdit={orgCapabilities.can('jobs.manage')?saveOrganizationJob:undefined}/>}
  {['org-team','org-clients','org-partnerships','org-rewards','org-company'].includes(tab)&&<OrganizationManagement key={org.id+tab} org={org} userId={session.user.id} role={role} lang={lang} section={tab}/>}

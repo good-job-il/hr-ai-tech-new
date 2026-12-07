@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {db} from '../lib/supabase';
 import {useCapabilities} from '../lib/workspace-permissions';
-import type {HiringTarget} from '../lib/recruitment-context';
+import type {CandidateSearchEntry,CandidateSearchScope,HiringTarget} from '../lib/recruitment-context';
 import type {Application} from './models';
 import UiIcon from './ui-icon';
 import './recruitment-work.css';
@@ -18,15 +18,19 @@ function isFollowupBucket(view:WorkView):view is FollowupBucket {
   return view==='today'||view==='overdue'||view==='missing'||view==='task_reminders'||view==='waiting_feedback';
 }
 
-export default function OrganizationDaily({org,userId,lang,applications,onNavigate,interviewsOnly=false}:{
+export default function OrganizationDaily({org,userId,lang,applications,onNavigate,onCandidateSearch,interviewsOnly=false}:{
   org:{id:string;name:string;kind?:string}; userId:string; lang:'he'|'en'; applications:Application[];
-  onNavigate:(view:string,target?:HiringTarget)=>void; interviewsOnly?:boolean;
+  onNavigate:(view:string,target?:HiringTarget)=>void;
+  onCandidateSearch?:(entry:CandidateSearchEntry)=>void;
+  interviewsOnly?:boolean;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const cap=useCapabilities(org.id),agency=org.kind==='agency';
   const [tasks,setTasks]=useState<Task[]>([]),[interviews,setInterviews]=useState<Interview[]>([]);
   const [events,setEvents]=useState<QueueEvent[]>([]),[taskCount,setTaskCount]=useState<number|null>(null);
   const [tab,setTab]=useState<WorkView>(interviewsOnly?'interviews':'attention');
+  const [candidateTerm,setCandidateTerm]=useState('');
+  const [candidateScope,setCandidateScope]=useState<CandidateSearchScope>('experience_query');
   const [show,setShow]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true),[queueError,setQueueError]=useState(false);
   const [reload,setReload]=useState(0);
@@ -179,6 +183,25 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       <h1>{interviewsOnly?t('ראיונות ומשימות','Interviews and tasks'):t('העבודה שלי','My work')}</h1>
       {!interviewsOnly&&<p>{t('פתחו פריט כדי להמשיך לטפל בו.','Open an item to continue working on it.')}</p>}
     </div>{cap.can('tasks.manage')&&<button className="gradientButton" onClick={()=>setShow(!show)}>+ {t('הוספת משימה','Add task')}</button>}</div>
+    {!interviewsOnly&&onCandidateSearch&&<form role="search" className="orgCandidateQuickSearch"
+      aria-label={t('חיפוש במאגר מועמדים','Search candidate pool')}
+      onSubmit={event=>{event.preventDefault();onCandidateSearch({term:candidateTerm,scope:candidateScope,openFilters:false});}}>
+      <input type="search" dir="auto" maxLength={120} value={candidateTerm}
+        aria-label={t('מונח לחיפוש מועמדים','Candidate search term')}
+        placeholder={t('חיפוש מועמדים','Search candidates')} onChange={event=>setCandidateTerm(event.target.value)}/>
+      <select value={candidateScope} onChange={event=>setCandidateScope(event.target.value as CandidateSearchScope)}
+        aria-label={t('חיפוש לפי','Search by')}>
+        <option value="experience_query">{t('ניסיון תעסוקתי','Work experience')}</option>
+        <option value="company">{t('חברה','Employer')}</option>
+        <option value="previous_role">{t('תפקיד קודם','Previous role')}</option>
+        <option value="skill">{t('כישור','Skill')}</option>
+        <option value="query">{t('שם או פרטי קשר','Name or contact details')}</option>
+      </select>
+      <button className="gradientButton" type="submit">{t('חפש','Search')}</button>
+      <button type="button" onClick={()=>onCandidateSearch({term:candidateTerm,scope:candidateScope,openFilters:true})}>
+        {t('מסננים','Filters')}
+      </button>
+    </form>}
     {error&&<p role="status" className="message">{error}</p>}
     {show&&<form className="detailPanel orgInlineForm" onSubmit={async event=>{
       event.preventDefault();const data=new FormData(event.currentTarget);
