@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{ if eq .Data.language "en" }}en{{ else }}he{{ end }}" dir="{{ if eq .Data.language "en" }}ltr{{ else }}rtl{{ end }}">
+<body style="margin:0;padding:24px 12px;background:#f5f3fa;color:#171c39;font:16px Arial,sans-serif">
+  <table role="presentation" style="margin:auto;width:100%;max-width:560px;border:1px solid #ddd5ef;background:#fff;border-radius:16px">
+    <tr><td style="padding:24px;border-bottom:1px solid #ddd5ef">
+      <a href="https://www.hr-ai.tech/" style="color:#171c39;text-decoration:none"><img width="34" height="34" alt="" src="https://www.hr-ai.tech/brand-icon.jpg" style="vertical-align:middle;border-radius:8px"> <strong dir="ltr">hr-ai.tech</strong></a>
+    </td></tr>
+    <tr><td style="padding:24px;line-height:1.6">
+      {{ if eq .Data.language "en" }}
+        <h1 style="font-size:24px;margin:0 0 16px">Reset your password</h1>
+        <p>We received a request to reset the password for your hr-ai.tech account.</p>
+        <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#5734c6;color:#fff;border-radius:8px;padding:12px 20px;text-decoration:none;font-weight:bold">Choose a new password</a></p>
+        <p style="color:#524b63">If you did not make this request, you can ignore this email.</p>
+      {{ else }}
+        <h1 style="font-size:24px;margin:0 0 16px">איפוס סיסמה</h1>
+        <p>התקבלה בקשה לאיפוס הסיסמה לחשבון שלך ב־hr-ai.tech.</p>
+        <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#5734c6;color:#fff;border-radius:8px;padding:12px 20px;text-decoration:none;font-weight:bold">בחירת סיסמה חדשה</a></p>
+        <p style="color:#524b63">אם לא ביקשתם את הפעולה, אפשר להתעלם מההודעה.</p>
+      {{ end }}
+    </td></tr>
+  </table>
+</body>
+</html>

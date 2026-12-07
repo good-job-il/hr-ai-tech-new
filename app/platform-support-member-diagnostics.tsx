@@ -16,7 +16,7 @@ const views = [
   ['org-reports', 'דוחות', 'Reports'],
   ['org-partnerships', 'שיתופי פעולה', 'Partnerships'],
   ['org-rewards', 'תגמולים', 'Rewards'],
-  ['org-billing', 'מנוי וחבילות', 'Subscriptions and packages'],
+  ['org-billing', 'מנוי וחבילות', 'Subscription and packages'],
   ['org-company', 'פרופיל חברה', 'Company profile'],
   ['org-connections', 'חיבורים', 'Connections'],
 ] as const;
@@ -50,7 +50,7 @@ export default function PlatformSupportMemberDiagnostics({sessionId, members, or
       if (response.error) throw response.error;
       setResult(response.data as Result);
     } catch {
-      setError(t('הבדיקה לא זמינה. בדוק את סיבת התמיכה ואת תוקף הגישה.', 'Diagnostics unavailable. Check the support reason and session expiry.'));
+      setError('unavailable');
     } finally {
       setBusy(false);
     }
@@ -59,7 +59,7 @@ export default function PlatformSupportMemberDiagnostics({sessionId, members, or
   if (!members.length) return null;
 
   return <section className="detailPanel">
-    <h2>{t('בדיקת גישה של חבר צוות', 'Diagnose team member access')}</h2>
+    <h2>{t('בדיקת גישה של חבר צוות', 'Check a team member’s access')}</h2>
     <p>{t('הבדיקה מציגה את הרשאות המשתמש בארגון ואת התפריטים הזמינים לפי הרשאותיו. הבדיקה מתועדת על שמך.', 'Review organization permissions and menu availability. The diagnosis is recorded under your name.')}</p>
     <form onSubmit={inspect} onChange={() => {setResult(null); setError('');}}>
       <label>{t('חבר צוות', 'Team member')}
@@ -73,7 +73,7 @@ export default function PlatformSupportMemberDiagnostics({sessionId, members, or
       </label>
       <button type="submit" disabled={busy}>{t('בדיקת הרשאות', 'Check access')}</button>
     </form>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t('בדיקת ההרשאות נכשלה. ודאו שסיבת התמיכה הוזנה ושהסשן עדיין פעיל.', 'We could not check permissions. Enter a reason and make sure the support session is still active.')}</p>}
     {result && <div role="status">
       <h3>{roleLabel(result.role, he)}</h3>
       {result.status === 'active' ? <ul>
