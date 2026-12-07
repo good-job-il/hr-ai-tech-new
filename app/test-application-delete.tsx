@@ -23,10 +23,10 @@ export default function TestApplicationDelete({id, lang, onDeleted, kind = 'appl
 
   async function remove() {
     if (!db || busy || !allowed || !window.confirm(kind === 'job' ? t(
-      'למחוק לצמיתות את משרת הטסט, הגשות הטסט שלה וקובצי קורות החיים שצורפו?',
+      'למחוק לצמיתות את משרת הבדיקה, הגשות הבדיקה שלה וקובצי קורות החיים שצורפו?',
       'Permanently delete this test job, its test applications, and their attached CVs?',
     ) : t(
-      'למחוק לצמיתות את הגשת הטסט, קובץ קורות החיים המצורף והיסטוריית ההגשה?',
+      'למחוק לצמיתות את הגשת הבדיקה, קובץ קורות החיים המצורף והיסטוריית ההגשה?',
       'Permanently delete this test application, its attached CV, and its application history?',
     ))) return;
     setBusy(true);
@@ -46,8 +46,8 @@ export default function TestApplicationDelete({id, lang, onDeleted, kind = 'appl
   if (!allowed) return null;
   return <div>
     <button type="button" disabled={busy} onClick={() => void remove()}>
-      {busy ? t('מוחק…', 'Deleting…') : kind === 'job' ? t('מחיקת משרת טסט', 'Delete test job') : t('מחיקת הגשת טסט', 'Delete test application')}
+      {busy ? t('מוחק…', 'Deleting…') : kind === 'job' ? t('מחיקת משרת בדיקה', 'Delete test job') : t('מחיקת הגשת בדיקה', 'Delete test application')}
     </button>
-    {error && <p role="alert">{kind === 'job' ? t('מחיקת משרת הטסט נכשלה.', 'Could not delete the test job.') : t('מחיקת הגשת הטסט נכשלה.', 'Could not delete the test application.')}</p>}
+    {error && <p role="alert">{kind === 'job' ? t('מחיקת משרת הבדיקה נכשלה.', 'Could not delete the test job.') : t('מחיקת הגשת הבדיקה נכשלה.', 'Could not delete the test application.')}</p>}
   </div>;
 }

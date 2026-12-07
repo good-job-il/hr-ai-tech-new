@@ -1,7 +1,17 @@
 .publicCandidateSearch {
   margin-block: 22px 16px;
   min-inline-size: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid #e4def8;
+  border-radius: 20px;
+  background: #fcfaff;
+  box-shadow: 0 12px 28px #39236610;
 }
+
+.publicCandidateSearchHeading { display: flex; align-items: flex-start; gap: 11px; margin-block-end: 13px; }
+.publicCandidateSearchHeading > span { display: grid; place-items: center; flex: 0 0 38px; block-size: 38px; color: #6531bf; background: #efe7ff; border-radius: 11px; }
+.publicCandidateSearch .publicCandidateSearchHeading h2 { margin: 0; font-size: 1.22rem; line-height: 1.35; }
+.publicCandidateSearch .publicCandidateSearchHeading p { color: #504963; margin: 5px 0 0; font-size: .85rem; line-height: 1.5; }
 
 .candidatePublicPreference h2 { margin-block: 0 8px; }
 
@@ -46,6 +56,13 @@
   background: #f6f1ff;
   border-color: #e4def8;
 }
+.publicCandidateSearch .publicCandidateFilterNote { grid-column: 1 / -1; font-size: .8rem; margin: 0; }
+.publicCvImport { grid-column: 1 / -1; background: #f8f5ff; border: 1px solid #e4def8; border-radius: 12px; padding: 12px; }
+.publicCvImport p { margin-block: 5px 0; }
+.publicCvChoice { align-self: start; min-inline-size: 0; }
+.publicCvChips { display: flex; flex-wrap: wrap; gap: 5px; margin-block-start: 7px; }
+.publicCvChips:empty { display: none; }
+.publicCvChips > :is(span, button) { padding: 4px 8px; color: #5126a3; background: #efe7ff; border: 1px solid #e4def8; border-radius: 99px; font-size: .76rem; }
 .candidatePublicPreference fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .candidatePublicPreference fieldset > :last-child { grid-column: 1 / -1; }
 .candidatePublicPreference > div { inline-size: 100%; }
@@ -132,4 +149,8 @@
   .publicCandidateSearchRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .publicCandidateSearchRow .publicCandidateField { grid-column: 1 / -1; }
   .publicCandidateFilterPanel:not([hidden]), .candidatePublicPreference fieldset { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 651px) and (max-width: 1050px) {
+  .publicCandidateFilterPanel:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
