@@ -10,7 +10,7 @@ const dailyIcons:Record<string,string>={
 };
 const managementIcons:Record<string,string>={
   'org-partnerships':'share', 'org-team':'admin', 'org-rewards':'chart',
-  'org-company':'employers', 'org-billing':'jobs', 'org-connections':'settings',
+  'org-recruitment-settings':'pipeline','org-company':'employers', 'org-billing':'jobs', 'org-connections':'settings',
 };
 
 export default function OrganizationNavigation({name,items,active,lang,onNavigate}:{

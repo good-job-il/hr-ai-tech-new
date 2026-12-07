@@ -25,9 +25,13 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   const [loading,setLoading]=useState(true),[queueError,setQueueError]=useState(false);
   const [reload,setReload]=useState(0);
   const [applicantNames,setApplicantNames]=useState<Record<string,string>>({});
+  const [applicationPage,setApplicationPage]=useState(0);
   const newApplications=applications.filter(a=>a.status==='submitted'&&a.job?.organization_id===org.id)
     .sort((a,b)=>a.created_at.localeCompare(b.created_at));
-  const applicantIds=Array.from(new Set(newApplications.slice(0,20).map(item=>item.candidate_id).filter(Boolean))).join(',');
+  const pageCount=Math.ceil(newApplications.length/20);
+  const visiblePage=Math.min(applicationPage,Math.max(0,pageCount-1));
+  const pageApplications=newApplications.slice(visiblePage*20,(visiblePage+1)*20);
+  const applicantIds=Array.from(new Set([...newApplications.slice(0,20),...pageApplications].map(item=>item.candidate_id).filter(Boolean))).join(',');
   const locale=lang==='he'?'he-IL':'en-GB';
   const dateTime=(value:string)=>new Date(value).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',dateStyle:'short'}).format(new Date());
@@ -93,8 +97,8 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
   if(!interviewsOnly){
     tabs.unshift({id:'applications',label:t('מועמדויות חדשות','New applications'),icon:'jobs',count:newApplications.length});
     if(agency){
-      tabs.unshift({id:'client_feedback',label:t('משוב חדש מלקוחות','New client feedback'),icon:'chat'});
-      if(cap.can('approvals.manage'))tabs.unshift({id:'approval',label:t('ממתינים לאישור הפניה','Pending submission approvals'),icon:'mine'});
+      tabs.unshift({id:'client_feedback',label:t('משוב מלקוחות','Client feedback'),icon:'chat',count:queueError?null:feedback.length});
+      if(cap.can('approvals.manage'))tabs.unshift({id:'approval',label:t('הפניות לאישור','Referrals to approve'),icon:'mine',count:queueError?null:approvals.length});
     }
   }
   if(!interviewsOnly)tabs.unshift({id:'attention',label:t('דורש טיפול','Needs attention'),icon:'tasks'});
@@ -134,8 +138,17 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       <label>{t('מועד','Due date')}<input name="due" type="date"/></label>
       <button disabled={busy}>{t('שמירה','Save')}</button><button type="button" onClick={()=>setShow(false)}>{t('ביטול','Cancel')}</button>
     </form>}
-    <section className="orgTablePanel recruitmentQueue" aria-busy={loading}>
-      <div className="orgViewTabs">{tabs.map(item=><button key={item.id} aria-pressed={activeTab===item.id} onClick={()=>setTab(item.id)}>
+    {!interviewsOnly&&<div className="recruitmentQueueCards" aria-label={t('תורי עבודה','Work queues')}>
+      {tabs.filter(item=>item.id!=='attention'&&item.id!=='interviews').map(item=><button type="button" key={item.id}
+        aria-pressed={activeTab===item.id} aria-controls="recruitment-work-items" onClick={()=>setTab(item.id)}>
+        <UiIcon name={item.icon} size={19}/>
+        <strong>{loading?'…':item.count??'—'}</strong>
+        <span>{item.label}</span>
+      </button>)}
+    </div>}
+    <section className="orgTablePanel recruitmentQueue" id="recruitment-work-items" aria-busy={loading}>
+      {(!interviewsOnly&&activeTab!=='attention'&&activeTab!=='interviews')&&<h2 className="recruitmentQueueTitle">{tabs.find(item=>item.id===activeTab)?.label}</h2>}
+      <div className="orgViewTabs">{tabs.filter(item=>interviewsOnly||item.id==='attention'||item.id==='interviews').map(item=><button key={item.id} aria-pressed={activeTab===item.id} onClick={()=>setTab(item.id)}>
         <UiIcon name={item.icon} size={17}/> {item.label} {item.count!=null&&<span className="badge">{item.count}</span>}
       </button>)}</div>
       {loading&&<p className="queueEmpty" role="status">{t('טוען את העבודה שלך…','Loading your work…')}</p>}
@@ -148,7 +161,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
         </article>)}
         {queueError&&<p className="queueEmpty" role="status">{t('חלק מהתור לא זמין כרגע.','Part of the queue is currently unavailable.')} <button onClick={()=>setReload(value=>value+1)}>{t('ניסיון נוסף','Retry')}</button></p>}
         {!attention.length&&!queueError&&<p className="queueEmpty">{t('אין כרגע פריטים שדורשים טיפול.','Nothing needs your attention right now.')}</p>}
-        {attention.length>12&&<p className="queueEmpty">{t('פריטים נוספים מופיעים לפי סוג בלשוניות למעלה.','More items are available in the tabs above.')}</p>}
+        {attention.length>12&&<p className="queueEmpty">{t('פריטים נוספים מופיעים בתורים לפי סוג.','More items are available in the individual queues.')}</p>}
       </>}
       {!loading&&activeTab==='tasks'&&<>{tasks.map(task=><article className="orgWorkRow" key={task.id}>
         <input type="checkbox" aria-label={t('השלמת משימה','Complete task')} disabled={busy||!cap.can('tasks.manage')}
@@ -160,11 +173,15 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
         <UiIcon name="interviews"/><b>{dateTime(item.starts_at)}</b><span dir="auto">{item.notes||t('ראיון מתוכנן','Scheduled interview')}</span>
         <button onClick={()=>open(item.target)}>{openLabel}</button>
       </article>)}{!interviews.length&&<p className="queueEmpty">{t('אין ראיונות קרובים.','No upcoming interviews.')}</p>}</>}
-      {!loading&&activeTab==='applications'&&<>{newApplications.slice(0,20).map(item=><article className="orgWorkRow" key={item.id}>
+      {!loading&&activeTab==='applications'&&<>{pageApplications.map(item=><article className="orgWorkRow" key={item.id}>
         <UiIcon name="jobs"/><div><b dir="auto">{item.guest_email||applicantNames[item.candidate_id??'']||t('מועמדות חדשה','New application')}</b><small dir="auto">{item.job?.title}</small></div><small>{dateTime(item.created_at)}</small>
         <button onClick={()=>open({jobId:item.job!.id,recordId:item.id})}>{t('פתיחת מועמדות','Open application')}</button>
       </article>)}{!newApplications.length&&<p className="queueEmpty">{t('אין מועמדויות חדשות.','No new applications.')}</p>}
-      {newApplications.length>20&&<button className="queueMore" onClick={()=>onNavigate('org-jobs')}>{t('לכל המועמדויות','All applications')}</button>}</>}
+      {pageCount>1&&<div className="orgPagination">
+        <button disabled={visiblePage===0} onClick={()=>setApplicationPage(visiblePage-1)}>{t('הקודם','Previous')}</button>
+        <span aria-live="polite">{visiblePage+1} / {pageCount}</span>
+        <button disabled={visiblePage+1===pageCount} onClick={()=>setApplicationPage(visiblePage+1)}>{t('הבא','Next')}</button>
+      </div>}</>}
       {!loading&&(activeTab==='approval'||activeTab==='client_feedback')&&<>
         {(activeTab==='approval'?approvals:feedback).map(item=><article className="orgWorkRow" key={item.event_id}>
           <UiIcon name={item.kind==='approval'?'mine':'chat'}/><div><b dir="auto">{item.candidate_name}</b><small dir="auto">{item.job_title}</small></div><small>{dateTime(item.occurred_at)}</small>

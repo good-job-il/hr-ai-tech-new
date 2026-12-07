@@ -11,6 +11,34 @@
 .candidateJobAssignment form {margin-top:12px;max-width:620px;}
 .candidateJobAssignment select {width:100%;}
 .candidateJobAssignment .taskRow {display:flex;align-items:center;}
+.recruitmentQueueCards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:10px;margin-block:0 14px;}
+.recruitmentQueueCards > button {display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;text-align:start;padding:13px 15px;min-width:0;min-height:78px;border:1px solid #e2dcf4;border-radius:12px;background:#fff;color:#181b36;}
+.recruitmentQueueCards > button[aria-pressed="true"] {background:#f3eeff;border-color:#9568ec;}
+.recruitmentQueueCards > button > svg {grid-column:2;grid-row:1;color:#683bd0;}
+.recruitmentQueueCards > button > strong {grid-column:1;grid-row:1;font-size:22px;line-height:1.1;}
+.recruitmentQueueCards > button > span {grid-column:1 / -1;}
+.recruitmentQueueTitle {margin:12px 16px 4px;font-size:1rem;}
+.recruitmentApplicantTable select {width:100%;min-width:0;min-height:40px;}
+.orgTablePanel .recruitmentApplicantTable {min-width:0;table-layout:fixed;}
+.recruitmentApplicantTable bdi {overflow-wrap:anywhere;}
+.recruitmentApplicantTable small {display:block;}
+.recruitmentApplicantTable .recruitmentApplicantName {text-align:start;white-space:normal;line-height:1.4;font-weight:700;}
+.recruitmentApplicantTable .recruitmentEditFollowup {margin-block-start:5px;display:block;}
+.recruitmentApplicantDetails > td {background:#f7f4ff;}
+.recruitmentApplicantDetails p {margin-block:0 8px;}
+.recruitmentSettingsGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-block:10px 14px;}
+.recruitmentSettingsGrid label {display:grid;gap:4px;min-width:0;align-content:start;}
+.recruitmentSettingsGrid input,.recruitmentSettingsGrid select {width:100%;min-width:0;box-sizing:border-box;}
+.recruitmentSettingsActions {display:flex;flex-wrap:wrap;gap:8px;}
+.recruitmentWorkflowSettings fieldset {border:1px solid #e2dcf4;border-radius:10px;min-width:0;margin-block:12px;padding:10px;}
 @media(max-width:760px){
   .recruitmentQueue .orgViewTabs button {padding-inline:9px;}
+  .recruitmentApplicantTable,.recruitmentApplicantTable tbody {display:block;width:100%;}
+  .recruitmentApplicantTable thead {clip-path:inset(50%);position:absolute;width:1px;height:1px;overflow:hidden;}
+  .recruitmentApplicantTable .recruitmentApplicant {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;border-block-end:1px solid #e2dcf4;}
+  .recruitmentApplicantTable .recruitmentApplicant td {display:block;min-width:0;border:0;white-space:normal;}
+  .recruitmentApplicant td::before {content:attr(data-label);display:block;color:#555e76;font-size:.78rem;margin-block-end:3px;}
+  .recruitmentApplicantTable .recruitmentApplicantDetails,.recruitmentApplicantTable .recruitmentApplicantDetails td {display:block;width:100%;white-space:normal;}
+  .recruitmentApplicantTable button,.recruitmentApplicantTable select {min-height:44px;}
+  .recruitmentSettingsGrid input,.recruitmentSettingsGrid select,.recruitmentApplicantTable select {font-size:16px;}
 }
