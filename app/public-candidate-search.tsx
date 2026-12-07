@@ -163,7 +163,7 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
         <div className="publicCandidateSearchRow">
           <label className="publicCandidateField">
             {he ? 'תפקיד או מילות מפתח' : 'Role or keywords'}
-            <input type="search" dir="auto" maxLength={120}
+            <input type="search" dir={he ? 'rtl' : 'ltr'} maxLength={120}
               placeholder={he ? 'למשל, ניתוח נתונים, Excel' : 'e.g. Data analysis, Excel'}
               value={query} onChange={event => { setQuery(event.target.value); clearResults(); }}/>
           </label>
