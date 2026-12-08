@@ -2,7 +2,7 @@
 
 import {type FormEvent, useEffect, useId, useRef, useState} from 'react';
 import {fields, roles} from '../lib/career-taxonomy.mjs';
-import {catalog, cvSummarySuggestions, publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
+import {catalog, cvSummarySuggestions, publicCvEmployerCode, publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
 import {anonymousResumeConsent, emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocument} from '../lib/anonymous-resume';
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
@@ -134,32 +134,40 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
   const [educationCode, setEducationCode] = useState('');
   const [matchMode, setMatchMode] = useState<'all' | 'any'>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [rows, setRows] = useState<PublicResult[] | null>(null);
+  const [results, setResults] = useState<{
+    rows: PublicResult[]; hasMore: boolean; page: number; grouped: boolean;
+  } | null>(null);
+  const rows = results?.rows ?? null;
+  const pageHeading = useRef<HTMLParagraphElement>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing'>('idle');
   const filterCount = [region, experience, skill, employer, educationCode].filter(Boolean).length + Number(matchMode !== 'all');
 
   function clearResults() {
-    setRows(null);
+    setResults(null);
     setStatus('idle');
   }
 
-  async function search(value: string) {
-    setRows(null);
-    const groups = publicResumeKeywordGroups(value);
-    if (!groups.length && !region && !experience && !skill && !employer && !educationCode) {
+  async function search(value: string, page = 1, fromPagination = false) {
+    const typedEmployer = employer ? '' : publicCvEmployerCode(value);
+    const employerCode = employer || typedEmployer;
+    const groups = typedEmployer ? [] : publicResumeKeywordGroups(value);
+    if (!fromPagination) setResults(null);
+    if (!groups.length && !region && !experience && !skill && !employerCode && !educationCode) {
       setStatus('missing');
       return;
     }
     setStatus('loading');
     try {
-      const {data, error} = await db!.rpc('find_public_anonymous_resumes', {
+      const {data, error} = await db!.rpc('find_public_anonymous_resume_page', {
         keyword_groups: groups, match_mode: matchMode,
         region_code: region || null, experience_band: experience || null,
-        skill_code: skill || null, employer_code: employer || null, education_code: educationCode || null,
+        skill_code: skill || null, employer_code: employerCode || null, education_code: educationCode || null,
+        page_number: page,
       });
-      if (error || !Array.isArray(data)) throw new Error('Search failed');
-      setRows(data);
+      if (error || !Array.isArray(data?.rows) || typeof data.has_more !== 'boolean') throw new Error('Search failed');
+      setResults({rows:data.rows, hasMore:data.has_more, page, grouped:!!employerCode});
       setStatus('idle');
+      if (fromPagination) requestAnimationFrame(() => pageHeading.current?.focus());
     } catch {
       setStatus('error');
     }
@@ -250,6 +258,11 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
       {status === 'loading' && <p>{he ? 'מחפשים קורות חיים…' : 'Finding resumes…'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {status === 'missing' && <p role="status">{he ? 'הקלידו מילות חיפוש או בחרו מסנן.' : 'Enter a keyword or choose a filter.'}</p>}
+      {results?.grouped && !employer && <p className="publicCandidateFeedback">{he ?
+        'חיפוש לפי חברה קודמת מציג קבוצות של שלושה מועמדים תואמים לפחות.' :
+        'Previous employer search shows groups of at least three matching candidates.'}</p>}
+      {results && (results.page > 1 || results.hasMore) &&
+        <p className="publicCandidateFeedback" tabIndex={-1} ref={pageHeading}>{he ? 'עמוד' : 'Page'} {results.page}</p>}
       {rows && (rows.length ? <ul className="publicCandidateResults">
         {rows.map((row, index) => {
           const title = roles.find(role => role.id === row.role_code);
@@ -267,6 +280,12 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
           </li>;
         })}
       </ul> : <p className="publicCandidateFeedback">{he ? 'לא נמצאו קורות חיים שפורסמו לחיפוש הזה. נסו מילות חיפוש אחרות או הרחיבו את המסננים.' : 'No published resumes match. Try different keywords or broaden your filters.'}</p>)}
+      {results && (results.page > 1 || results.hasMore) && <nav className="publicCandidatePagination" aria-label={he ? 'עמודי תוצאות' : 'Search result pages'}>
+        <button type="button" className="outlineButton" disabled={status === 'loading' || results.page === 1}
+          onClick={() => void search(query, results.page - 1, true)}>{he ? 'לעמוד הקודם' : 'Previous page'}</button>
+        <button type="button" className="outlineButton" disabled={status === 'loading' || !results.hasMore}
+          onClick={() => void search(query, results.page + 1, true)}>{he ? 'לעמוד הבא' : 'Next page'}</button>
+      </nav>}
     </div>
   </section>;
 }

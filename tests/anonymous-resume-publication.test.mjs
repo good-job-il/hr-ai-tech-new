@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {actAs,testDatabase} from './support/database.mjs';
-import {publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
+import {publicCvEmployerCode,publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
 
 test('anonymous resumes require candidate consent and review of the exact revision', async () => {
   const pg=await testDatabase();
@@ -109,6 +109,51 @@ test('anonymous resumes require candidate consent and review of the exact revisi
     for (const {revision} of await queue()) await review(revision);
     await guest();
     assert.deepEqual((await search('נהגים')).map(row => row.role_code),['driver','truck-driver']);
+  } finally {
+    await pg.close();
+  }
+});
+
+test('public resume pages cover all eligible rows and keep company results grouped', async () => {
+  const pg = await testDatabase();
+  const recruiterQuery = [JSON.stringify(publicResumeKeywordGroups('נהגים'))];
+  const page = async (number, employer = null, query = recruiterQuery[0]) =>
+    (await pg.query("select public.find_public_anonymous_resume_page($1::jsonb,'all',null,null,null,$2,null,$3) as result",
+      [query,employer,number])).rows[0].result;
+  try {
+    assert.equal(publicCvEmployerCode('גוגל'),'google');
+    assert.equal(publicCvEmployerCode(' Google '),'google');
+    assert.equal(publicCvEmployerCode('senior developer at Google'),'');
+    for (let index = 0; index < 42; index++) {
+      const id = randomUUID();
+      await pg.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+        values($1,$2,$3,'{"account_type":"candidate"}')`,[id,'pages-'+index+'@fixture.local',index === 41 ? null : new Date()]);
+      await pg.query(`insert into public.anonymous_resume_publications(user_id,status,metadata,document,consent_version)
+        values($1,$2,$3,$4,'2026-12-full-anonymous-v1')`,[
+        id,index === 40 ? 'pending' : 'published',
+        JSON.stringify({role_code:index % 2 ? 'driver' : 'truck-driver',region_code:'center',experience_band:'one-to-three',
+          previous_role_codes:[],skill_codes:['excel'],employer_codes:['google'],education_code:'bachelor'}),
+        JSON.stringify({profile:'Logistics and route planning',experience:'מקצועות ההפצה והלוגיסטיקה'}),
+      ]);
+    }
+    await pg.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon");
+    const first=await page(1), second=await page(2);
+    assert.equal(first.rows.length,20);
+    assert.equal(first.has_more,true);
+    assert.equal(second.rows.length,20);
+    assert.equal(second.has_more,false);
+    assert.deepEqual(await page(3),{rows:[],has_more:false});
+    assert.deepEqual(await page(0),{rows:[],has_more:false});
+    assert.equal(new Set([...first.rows,...second.rows].map(row=>row.document_key)).size,40);
+    assert.deepEqual(await page(1),first);
+    assert.equal((await page(1,null,JSON.stringify(publicResumeKeywordGroups('route')))).rows.length,20);
+    const company = await page(1,'google','[]');
+    assert.equal(company.rows.length,2);
+    assert(company.rows.every(row=>row.document_key===null && row.skill_codes.length===0));
+    assert.equal(company.has_more,false);
+    const legacy = (await pg.query("select public.find_public_anonymous_resumes($1::jsonb,'all') as result",recruiterQuery)).rows[0].result;
+    assert.deepEqual(legacy,first.rows.slice(0,12));
+    await assert.rejects(pg.query('select * from public.anonymous_resume_publications'),/permission denied/);
   } finally {
     await pg.close();
   }
