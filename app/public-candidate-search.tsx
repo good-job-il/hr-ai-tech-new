@@ -13,7 +13,9 @@ import './public-candidate-search.css';
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
-type RolePage = {rows: {role_code:string; experience_band: keyof typeof bands | null}[]; total:number};
+type AnonymousProfile = {role_code:string; experience_band:keyof typeof bands | null;
+  experience_codes:string[]; previous_role_codes:string[]; workplace_codes:string[]};
+type RolePage = {rows:AnonymousProfile[]; total:number};
 type PublicResult = Summary & {skill_codes: string[]; education_code: string | null; document_key: string | null};
 type CandidateSummary = Summary & {
   previous_role_codes: string[]; skill_codes: string[]; employer_codes: string[]; education_code: string;
@@ -36,6 +38,49 @@ const bands = {
   'four-to-six': {he: '4–6 שנות ניסיון', en: '4–6 years of experience'},
   'seven-plus': {he: '7 שנות ניסיון ומעלה', en: '7+ years of experience'},
 } as const;
+
+
+const experienceTypes: Record<string,Record<Language,string>> = {
+  delivery:{he:'חלוקה והפצה',en:'Delivery and distribution'},
+  truck:{he:'נהיגה ברכב כבד',en:'Heavy vehicle driving'},
+  warehouse:{he:'עבודה במחסן וניהול מלאי',en:'Warehouse and inventory'},
+  service:{he:'שירות לקוחות',en:'Customer service'},
+  accounts:{he:'הנהלת חשבונות',en:'Bookkeeping'},
+};
+
+const workplaceTypes: Record<string,Record<Language,string>> = {
+  transport:{he:'חברת תחבורה או הסעות',en:'Transport or shuttle company'},
+  logistics:{he:'חברת הפצה או מרכז לוגיסטי',en:'Distribution company or logistics center'},
+  retail:{he:'רשת קמעונאית',en:'Retail chain'},
+  manufacturing:{he:'מפעל תעשייתי',en:'Manufacturing plant'},
+  healthcare:{he:'מוסד רפואי',en:'Healthcare facility'},
+};
+
+function ProfileDetailSection({title,values,empty}:{title:string;values:string[];empty:string}){
+  return <section>
+    <h4>{title}</h4>
+    {values.length ? <ul>{values.map(value=><li key={value}>{value}</li>)}</ul> : <p>{empty}</p>}
+  </section>;
+}
+
+function AnonymousProfileDetails({row,title,field,lang}:{row:AnonymousProfile;title:string;field?:string;lang:Language}){
+  const he=lang==='he';
+  const experienceBand=row.experience_band && bands[row.experience_band]?.[lang];
+  const experience=(row.experience_codes??[]).flatMap(code=>experienceTypes[code]?.[lang]??[]);
+  const previous=(row.previous_role_codes??[]).flatMap(code=>{
+    const name=roles.find(role=>role.id===code)?.[lang];
+    return name ? [withoutNiqqud(name)] : [];
+  });
+  const workplaces=(row.workplace_codes??[]).flatMap(code=>workplaceTypes[code]?.[lang]??[]);
+  const empty=he?'אין מידע זמין להצגה':'No information available to display';
+  return <div className="anonymousResumeContents">
+    <h3>{title}</h3>
+    {field&&<p>{field}</p>}
+    <ProfileDetailSection title={he?'ניסיון תעסוקתי':'Work experience'} values={experienceBand?[experienceBand,...experience]:experience} empty={empty}/>
+    <ProfileDetailSection title={he?'תפקידים קודמים':'Previous roles'} values={previous} empty={empty}/>
+    <ProfileDetailSection title={he?'סוגי מקומות עבודה':'Types of workplaces'} values={workplaces} empty={empty}/>
+  </div>;
+}
 
 function CatalogSelect({label, empty, options, value, onChange, lang}: {
   label: string; empty: string; options: Record<string, CatalogEntry>; value: string;
@@ -301,15 +346,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
                   {experienceLabel && <p>{experienceLabel}</p>}
                 </div>
                 <AnonymousResumeDialog lang={lang} label={he ? 'צפייה בפרופיל אנונימי' : 'View anonymous profile'}>
-                  <div className="anonymousResumeContents">
-                    <h3>{title}</h3>
-                    {field && <p>{withoutNiqqud(field[lang])}</p>}
-                    {experienceLabel && <section>
-                      <h4>{he ? 'ניסיון תעסוקתי' : 'Work experience'}</h4>
-                      <p>{experienceLabel}</p>
-                    </section>}
-                    <p>{he ? 'פרופיל מקצועי משדות המאגר. קובץ המקור אינו מוצג.' : 'Professional profile from structured fields. The original resume is private.'}</p>
-                  </div>
+                  <AnonymousProfileDetails row={row} title={title} field={field&&withoutNiqqud(field[lang])} lang={lang}/>
                 </AnonymousResumeDialog>
               </li>;
             })}</ul>

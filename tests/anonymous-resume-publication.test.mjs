@@ -220,9 +220,28 @@ test('registered employers see only broad role totals across organizations', asy
     assert.equal(second.rows.length,5);
     assert.deepEqual(await page(['driver','truck-driver'],3),{total:25,rows:[]});
     const all=[...first.rows,...second.rows];
-    assert(all.every(row=>Object.keys(row).sort().join(',')==='experience_band,role_code'));
+    assert(all.every(row=>Object.keys(row).sort().join(',')==='experience_band,experience_codes,previous_role_codes,role_code,workplace_codes'));
     assert.equal(all.filter(row=>row.role_code==='truck-driver').length,15);
     assert(all.every(row=>row.experience_band===null));
+    assert(all.every(row=>row.previous_role_codes.length===0 && row.workplace_codes.length===0 && row.experience_codes.length===0));
+    await pg.exec('reset role');
+    await pg.query(`update public.candidates set experience='חלוקת סחורה ונהיגה במשאית | Jane Example 050-111-2222',
+      current_company='Private Example חברת הפצה',previous_roles='נהג אוטובוס;מחסנאי'
+      where organization_id=$1 and email in (select 'page-'||i||'@fixture.local' from generate_series(1,10) i)`,[other]);
+    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility,headline,experience)
+      select $1,$2,$2,'Private rare fixture '||i,'extra-'||i||'@fixture.local','personal','נהג משאית',
+      case when i=1 then 'ניהול מלאי' else '' end from generate_series(1,5) i`,[other,agencyMember]);
+    await actAs(pg,employer);
+    const details1=await page(['driver','truck-driver'],1),details2=await page(['driver','truck-driver'],2);
+    assert.equal(details1.total,30);
+    const details=[...details1.rows,...details2.rows];
+    const enriched=details.filter(row=>row.experience_codes.length);
+    assert.equal(enriched.length,10);
+    assert(enriched.every(row=>row.role_code==='truck-driver' && row.experience_codes.includes('delivery')
+      && row.workplace_codes.includes('logistics') && row.previous_role_codes.includes('warehouse')));
+    assert(details.every(row=>!row.experience_codes.includes('warehouse')));
+    assert(!/Jane Example|Private Example|050-111-2222/.test(JSON.stringify(details)));
+
     await actAs(pg,candidate);
     await assert.rejects(page(['driver'],1),/EMPLOYER_ACCOUNT_REQUIRED/);
 
