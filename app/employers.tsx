@@ -14,8 +14,8 @@ const services = [
     en:['Manage hiring as a team','Assign tasks, schedule interviews and keep feedback and decisions on each candidate’s record.']},
 ];
 
-export default function Employers({lang, onStart, onPost = onStart}: {
-  lang: 'he' | 'en'; jobs: Job[]; onStart: () => void; onPost?: () => void;
+export default function Employers({lang, onStart, onPost = onStart, organizationSearch = false}: {
+  lang: 'he' | 'en'; jobs: Job[]; onStart: () => void; onPost?: () => void; organizationSearch?: boolean;
 }) {
   const he = lang === 'he';
   return <section className="employerLanding">
@@ -24,7 +24,7 @@ export default function Employers({lang, onStart, onPost = onStart}: {
         <h1>{he ? 'מגייסים אנשים טובים.' : 'Hire great people.'}<br/><em>{he ? 'מנהלים גיוס חכם.' : 'Run a smarter hiring process.'}</em></h1>
         <p>{he ? 'קראו קורות חיים אנונימיים מלאים, פרסמו משרה ונהלו הגשות וראיונות במקום אחד.' :
           'Read full anonymous resumes, post a job and manage applications and interviews in one place.'}</p>
-        <PublicCandidateSearch lang={lang}/>
+        <PublicCandidateSearch key={String(organizationSearch)} lang={lang} organizationSearch={organizationSearch}/>
         <div className="employerSearchLinks">
           <button type="button" className="outlineButton employerPostButton" onClick={onPost}>
             {he ? 'פרסום משרה' : 'Post a job'}<UiIcon name="arrow-forward" size={17}/>

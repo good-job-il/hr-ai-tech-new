@@ -162,3 +162,51 @@ test('public resume pages cover all eligible rows and keep company results group
     await pg.close();
   }
 });
+
+test('registered employers see only broad role totals across organizations', async () => {
+  const pg=await testDatabase();
+  const [org,other,employer,agencyMember,candidate,suspended,unverified]=Array.from({length:7},randomUUID);
+  const lookup=async codes=>(await pg.query('select public.organization_anonymous_role_matches($1::text[]) result',[codes])).rows[0].result;
+  try {
+    for (const [i,actor] of [employer,agencyMember,candidate,suspended,unverified].entries()) {
+      await pg.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+        values($1,$2,$3,'{"account_type":"candidate"}')`,[actor,'person-'+i+'@fixture.local',actor===unverified?null:new Date()]);
+    }
+    await pg.query("insert into public.organizations(id,name,kind) values($1,'Employer QA','employer'),($2,'Private source QA','agency')",[org,other]);
+    await pg.query(`insert into public.memberships(organization_id,user_id,role,status)
+      values($1,$3,'org_admin','active'),($2,$4,'org_admin','active'),
+        ($1,$5,'viewer','suspended'),($1,$6,'viewer','active')`,[org,other,employer,agencyMember,suspended,unverified]);
+    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility,headline)
+      select $1,$2,$2,'Private record '||i,'driver-'||i||'@fixture.local','personal','נהג'
+      from generate_series(1,8) i`,[other,agencyMember]);
+    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility,headline)
+      values($1,$2,$2,'Duplicate QA','driver-1@fixture.local','personal','Driver'),
+        ($1,$2,$2,'Rare QA','rare@fixture.local','personal','Waiter')`,[org,employer]);
+    await pg.query("insert into public.candidate_profiles(user_id,full_name,headline) values($1,'Private account','Driver')",[candidate]);
+    await actAs(pg,employer);
+    assert.deepEqual(await lookup(['driver']),[]);
+    await pg.exec('reset role');
+    await pg.query("insert into public.career_roles(organization_id,name,created_by) values($1,'נהג',$2)",[other,agencyMember]);
+    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility)
+      values($1,$2,$2,'Interest QA','interest@fixture.local','personal')`,[other,agencyMember]);
+    await pg.query(`insert into public.candidate_interests(candidate_id,role_id)
+      select c.id,r.id from public.candidates c join public.career_roles r on r.organization_id=c.organization_id
+      where c.email='interest@fixture.local'`);
+    for(const actor of [employer,agencyMember]){
+      await actAs(pg,actor);
+      assert.deepEqual(await lookup(['driver','waiter']),[{role_code:'driver',size_band:'10–19'}]);
+      assert.deepEqual(await lookup(['driver','%%%']),[]);
+    }
+    await actAs(pg,employer);
+    const raw=await pg.query('select id from public.candidates where organization_id=$1',[other]);
+    assert.deepEqual(raw.rows,[]);
+    for(const actor of [candidate,suspended,unverified]){
+      await actAs(pg,actor);
+      await assert.rejects(lookup(['driver']),/EMPLOYER_ACCOUNT_REQUIRED/);
+    }
+    await pg.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon");
+    await assert.rejects(lookup(['driver']),/permission denied/);
+  } finally {
+    await pg.close();
+  }
+});

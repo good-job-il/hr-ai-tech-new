@@ -13,6 +13,7 @@ import './public-candidate-search.css';
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
+type RoleMatches = {role_code: string; size_band: string};
 type PublicResult = Summary & {skill_codes: string[]; education_code: string | null; document_key: string | null};
 type CandidateSummary = Summary & {
   previous_role_codes: string[]; skill_codes: string[]; employer_codes: string[]; education_code: string;
@@ -123,7 +124,7 @@ function RoleAndRegion({lang, value, onChange}: {
   </>;
 }
 
-export function PublicCandidateSearch({lang}: {lang: Language}) {
+export function PublicCandidateSearch({lang, organizationSearch = false}: {lang: Language; organizationSearch?: boolean}) {
   const he = lang === 'he';
   const filtersId = useId();
   const [query, setQuery] = useState('');
@@ -136,18 +137,22 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [results, setResults] = useState<{
     rows: PublicResult[]; hasMore: boolean; page: number; grouped: boolean;
+    roleMatches: RoleMatches[] | null; roleSearchError: boolean;
   } | null>(null);
   const rows = results?.rows ?? null;
   const pageHeading = useRef<HTMLParagraphElement>(null);
+  const searchVersion = useRef(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing'>('idle');
   const filterCount = [region, experience, skill, employer, educationCode].filter(Boolean).length + Number(matchMode !== 'all');
 
   function clearResults() {
+    ++searchVersion.current;
     setResults(null);
     setStatus('idle');
   }
 
   async function search(value: string, page = 1, fromPagination = false) {
+    const version = ++searchVersion.current;
     const typedEmployer = employer ? '' : publicCvEmployerCode(value);
     const employerCode = employer || typedEmployer;
     const groups = typedEmployer ? [] : publicResumeKeywordGroups(value);
@@ -157,6 +162,13 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
       return;
     }
     setStatus('loading');
+    const roleCodes = organizationSearch && !region && !experience && !skill && !employerCode && !educationCode
+      ? [...new Set(groups.flatMap(group => group.codes).filter(code => code.startsWith('role:')))]
+          .filter(code => matchMode === 'any' || groups.every(group => group.codes.includes(code)))
+          .map(code => code.slice(5)).slice(0, 24)
+      : [];
+    const roleSearch = roleCodes.length ? db!.rpc('organization_anonymous_role_matches', {role_codes:roleCodes})
+      .then(result => ({rows:Array.isArray(result.data) ? result.data as RoleMatches[] : [], error:!!result.error}), () => ({rows:[],error:true})) : null;
     try {
       const {data, error} = await db!.rpc('find_public_anonymous_resume_page', {
         keyword_groups: groups, match_mode: matchMode,
@@ -164,12 +176,15 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
         skill_code: skill || null, employer_code: employerCode || null, education_code: educationCode || null,
         page_number: page,
       });
+      const roleResponse = await roleSearch;
+      if (version !== searchVersion.current) return;
       if (error || !Array.isArray(data?.rows) || typeof data.has_more !== 'boolean') throw new Error('Search failed');
-      setResults({rows:data.rows, hasMore:data.has_more, page, grouped:!!employerCode});
+      setResults({rows:data.rows, hasMore:data.has_more, page, grouped:!!employerCode,
+        roleMatches:roleResponse?.rows ?? null, roleSearchError:roleResponse?.error ?? false});
       setStatus('idle');
       if (fromPagination) requestAnimationFrame(() => pageHeading.current?.focus());
     } catch {
-      setStatus('error');
+      if (version === searchVersion.current) setStatus('error');
     }
   }
 
@@ -258,6 +273,22 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
       {status === 'loading' && <p>{he ? 'מחפשים קורות חיים…' : 'Finding resumes…'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {status === 'missing' && <p role="status">{he ? 'הקלידו מילות חיפוש או בחרו מסנן.' : 'Enter a keyword or choose a filter.'}</p>}
+      {results?.roleMatches && <section className="publicRoleMatches">
+        <h3>{he ? 'התאמות אנונימיות לפי תפקיד' : 'Anonymous matches by role'}</h3>
+        {results.roleSearchError ? <p role="status">{he ? 'לא ניתן לטעון את ההתאמות לפי תפקיד כרגע.' : 'Role matches are temporarily unavailable.'}</p> :
+          results.roleMatches.length ? <>
+            <p>{he ? 'טווחי כמות לפי תפקיד ממאגרי המערכת.' : 'Approximate candidate counts by role across the platform.'}</p>
+            <ul className="publicCandidateResults">{results.roleMatches.map(row => {
+              const role = roles.find(item => item.id === row.role_code);
+              const field = role && fields.find(item => item.id === role.field);
+              return role && <li key={role.id}>
+                <h3>{withoutNiqqud(role[lang])}</h3>
+                <p>{field && withoutNiqqud(field[lang])}</p>
+                <p><bdi>{row.size_band}</bdi> {he ? 'התאמות' : 'matches'}</p>
+              </li>;
+            })}</ul>
+          </> : <p>{he ? 'אין מספיק התאמות להצגת קבוצה בתפקיד הזה.' : 'There are too few matches to show a group for this role.'}</p>}
+      </section>}
       {results?.grouped && !employer && <p className="publicCandidateFeedback">{he ?
         'חיפוש לפי חברה קודמת מציג קבוצות של שלושה מועמדים תואמים לפחות.' :
         'Previous employer search shows groups of at least three matching candidates.'}</p>}
