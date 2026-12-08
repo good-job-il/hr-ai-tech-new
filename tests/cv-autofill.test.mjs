@@ -50,3 +50,9 @@ test('CV fill is atomic, repeatable, blank-only and isolated for candidates, emp
     await pg.exec('reset role;set role anon');await assert.rejects(pg.query('select fill_my_profile_from_cv($1)',[{full_name:'Anonymous'}]));
   }finally{await pg.close()}
 });
+
+test('CV employer extraction is restricted to the experience section and clear employment entries', async () => {
+  const {cvEmployerNames,parseCvText}=await import('../lib/cv-autofill.mjs');
+  const source=['פרטים אישיים','Company: Outside', 'ניסיון תעסוקתי','נהג – חברה פרטית2025-2026','Driver at North Logistics | 2021–2024','Employer: FieldWorks','Employer: fieldworks','• Worked with Other Co 2022-2024','השכלה','Company: University'].join('\n');
+  assert.deepEqual(cvEmployerNames(parseCvText(source).experience),['חברה פרטית','North Logistics','FieldWorks']);
+});

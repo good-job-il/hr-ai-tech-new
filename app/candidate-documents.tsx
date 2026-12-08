@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';const CvAutofill=dynamic(()=>import('./cv-autofill'),{ssr:false});import CvDocumentViewer from './cv-document-viewer';import {readCv} from '../lib/cv-client';import {db} from '../lib/supabase';import {cvFileDigest} from '../lib/cv-autofill.mjs';import {useCapabilities} from '../lib/workspace-permissions';
+import {useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';const CvAutofill=dynamic(()=>import('./cv-autofill'),{ssr:false});import CvDocumentViewer from './cv-document-viewer';import {readCv} from '../lib/cv-client';import {db} from '../lib/supabase';import {cvEmployerNames,cvFileDigest,parseCvText} from '../lib/cv-autofill.mjs';import {useCapabilities} from '../lib/workspace-permissions';
 import {organizationDocumentFormat} from '../lib/organization-document-formats.mjs';
 export type CandidateDocument={id:string;object_path:string;label:string;created_at:string};
 export function CandidateDocumentView({document,lang}:{document:CandidateDocument;lang:'he'|'en'}){const [open,O]=useState(false);return <div><button onClick={()=>O(!open)}>{open?(lang==='he'?'סגירת צפייה':'Close viewer'):(lang==='he'?'צפייה במסמך':'View document')} · {document.label}</button>{open&&<CvDocumentViewer source={{kind:'organization',document:document.id}} label={document.label} lang={lang}/>}</div>}
@@ -8,6 +8,27 @@ export default function CandidateDocuments({org,candidate,userId,lang,onFilled}:
  const [cvFile,CF]=useState<{file:File;context:string}|null>(null),[cvCurrent,CC]=useState<Record<string,unknown>>({}),[open,O]=useState(false),[files,F]=useState<CandidateDocument[]>([]),[busy,B]=useState(false),[message,M]=useState('');
  async function load(){const r=await db!.from('candidate_documents').select('id,object_path,label,created_at').eq('candidate_id',candidate).eq('organization_id',org).order('created_at',{ascending:false});if(active.current!==context)return;if(r.error)M(tr('טעינת המסמכים נכשלה','Unable to load documents'));else F(r.data??[])}
  useEffect(()=>{CF(null);CC({});F([]);M('');B(false);if(open)void load()},[context,open]);
+ async function saveEmployers(document:CandidateDocument){
+  if(busy)return;B(true);M(tr('קוראים את סעיף הניסיון…','Reading work experience…'));
+  try{
+   const blob=await readCv({kind:'organization',document:document.id});
+   if(active.current!==context)return;
+   const experience=blob.type==='application/pdf'
+    ? (await (await import('../lib/cv-pdf')).readCvFields(new File([blob],document.label,{type:blob.type}),new AbortController().signal,()=>{})).fields.experience
+    : parseCvText(await (await import('../lib/organization-document-preview')).organizationDocumentText(blob)).experience;
+   if(active.current!==context)return;
+   const names=cvEmployerNames(experience);
+   if(!names.length){M(tr('לא נמצאו בסעיף הניסיון שמות מעסיקים שאפשר לשמור בבטחה.','No employer names could be reliably extracted from the experience section.'));return}
+   const result=await db!.rpc('add_cv_employers',{document:document.id,names});
+   if(result.error)throw result.error;
+   if(active.current!==context)return;
+   M(result.data>0?tr(`נוספו ${result.data} מעסיקים לכרטיס.`,`Employers added to the profile: ${result.data}.`):tr('כל המעסיקים שזוהו כבר מופיעים בכרטיס.','All recognized employers are already on the profile.'));
+   window.dispatchEvent(new CustomEvent('hh-candidate-profile-updated',{detail:{id:candidate}}));
+   onFilled?.();
+  }catch{
+   if(active.current===context)M(tr('חילוץ המעסיקים לא הושלם.','Employer extraction could not be completed.'));
+  }finally{if(active.current===context)B(false)}
+ }
  async function upload(file:File){
   const format=organizationDocumentFormat(file.name);
   if(!format||!file.size||file.size>5242880){M(tr('נדרש PDF, DOCX או TXT עד 5MB','PDF, DOCX or TXT up to 5MB required'));return}
@@ -34,7 +55,8 @@ export default function CandidateDocuments({org,candidate,userId,lang,onFilled}:
  }
  return <div className="candidateDocuments"><button type="button" aria-expanded={open} onClick={()=>O(!open)}>{tr('קורות חיים ומסמכים','CV and documents')}</button>{open&&<>
   <p className="muted">{tr('המסמכים פרטיים לארגון ונגישים לפי הרשאות המועמד.','Documents are private to the organization and follow candidate access permissions.')}</p>
-  {files.map(f=><article key={f.id}><CandidateDocumentView document={f} lang={lang}/><small>{new Date(f.created_at).toLocaleDateString(lang)}</small>{cap.can('cv.download')&&<button type="button" disabled={busy} onClick={async()=>{B(true);try{const file=await readCv({kind:'organization',document:f.id});const objectUrl=URL.createObjectURL(file),link=document.createElement('a');link.href=objectUrl;link.download=f.label;link.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000)}catch{M(tr('אין הרשאת הורדה או שהפעולה נכשלה','Download denied or failed'))}finally{B(false)}}}>{tr('הורדה מורשית','Authorized download')}</button>}</article>)}
+  {files.map(f=><article key={f.id}><CandidateDocumentView document={f} lang={lang}/><small>{new Date(f.created_at).toLocaleDateString(lang)}</small>{cap.can('cv.download')&&<button type="button" disabled={busy} onClick={async()=>{B(true);try{const file=await readCv({kind:'organization',document:f.id});const objectUrl=URL.createObjectURL(file),link=document.createElement('a');link.href=objectUrl;link.download=f.label;link.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000)}catch{M(tr('אין הרשאת הורדה או שהפעולה נכשלה','Download denied or failed'))}finally{B(false)}}}>{tr('הורדה מורשית','Authorized download')}</button>}{cap.can('cv.download')&&cap.can('candidates.write')&&organizationDocumentFormat(f.object_path)&&
+   <button type="button" disabled={busy} onClick={()=>void saveEmployers(f)}>{tr('חילוץ מעסיקים','Extract employers')} · {f.label}</button>}</article>)}
   {!files.length&&<p>{tr('טרם נוספו מסמכים','No documents added yet')}</p>}
   {cap.can('candidates.write')&&<label>{tr('העלאת PDF, DOCX או TXT עד 5MB','Upload PDF, DOCX or TXT up to 5MB')}<input type="file" accept=".pdf,.docx,.txt" disabled={busy} onChange={e=>{const input=e.currentTarget,file=input.files?.[0];input.value='';if(file)void upload(file)}}/></label>}
   {cvFile?.context===context&&<CvAutofill key={context} file={cvFile.file} current={cvCurrent} scope="organization" lang={lang} onClose={()=>CF(null)} onApply={async details=>{

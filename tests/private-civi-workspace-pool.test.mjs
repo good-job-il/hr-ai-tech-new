@@ -79,6 +79,23 @@ test('only authorized origin-team members can discover the approved private impo
     await db.exec('reset role; set role anon');
     await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');
 
+    await db.exec('reset role');
+    await db.query("update public.memberships set role='org_admin' where organization_id=$1 and user_id=$2",[org,staff]);
+    const doc=randomUUID();
+    await db.query("insert into public.candidate_documents(id,organization_id,candidate_id,object_path,label,uploaded_by) values ($1,$2,$3,$4,'QA resume.txt',$5)",[doc,org,shared,org+'/'+shared+'/qa-employers.txt',staff]);
+    await db.query("update public.candidates set previous_companies='Existing Ltd' where id=$1",[shared]);
+    await actAs(db,staff);
+    const add=(values)=>db.query('select public.add_cv_employers($1,$2) as added',[doc,values]).then(({rows})=>rows[0].added);
+    assert.equal(await add(['Existing-Ltd','Employer QA','employer qa']),1);
+    assert.equal(await add(['Employer QA']),0);
+    assert.equal((await workspace(org,{company:'Employer QA',company_scope:'previous'})).count,1);
+    assert.equal((await workspace(org,{company:'Employer QA',company_scope:'current'})).count,0);
+    assert.equal((await workspace(org,{company:'Existing Ltd'})).count,1);
+    for(const user of [viewer,agencyUser,suspended]){
+      await actAs(db,user);
+      await assert.rejects(add(['External write']),/Not permitted|CV_EMPLOYER_ACCESS_REQUIRED/);
+    }
+
     await actAs(db, viewer);
     assert.equal((await workspace(org)).count, 0);
     await assert.rejects(db.query('select public.search_good_job_workspace_pool($1)', [org]), /Not permitted/);
