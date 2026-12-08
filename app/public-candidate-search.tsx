@@ -175,7 +175,6 @@ function RoleAndRegion({lang, value, onChange}: {
 export function PublicCandidateSearch({lang, organizationSearch = false, residenceSearch = false}: {lang: Language; organizationSearch?: boolean; residenceSearch?: boolean}) {
   const he = lang === 'he';
   const filtersId = useId();
-  const residenceFormId = useId();
   const [residenceCity, setResidenceCity] = useState('');
   const [residencePage, setResidencePage] = useState<ResidencePage | null>(null);
   const [residenceStatus, setResidenceStatus] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -293,15 +292,12 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
         <p>{he ? 'קורות חיים אנונימיים מלאים שעברו בדיקה לפני הפרסום.' :
           'Full anonymous resumes reviewed before publication.'}</p></div>
     </div>
-    {residenceSearch && <form id={residenceFormId} role="search"
-      aria-label={he ? 'חיפוש בעיר מגורים במאגר הארגון' : 'Search the organization pool by city'}
-      onSubmit={event => {event.preventDefault(); void searchResidence();}}/>}
     <form role="search" aria-label={he ? 'חיפוש קורות חיים אנונימיים' : 'Search anonymous resumes'} onSubmit={event => {
       event.preventDefault();
       if (residenceSearch && residenceCity.trim().length >= 2) void searchResidence();
       else void search(query);
     }}>
-      <fieldset disabled={status === 'loading'}>
+      <fieldset disabled={status === 'loading' || residenceStatus === 'loading'}>
         <div className="publicCandidateSearchRow">
           <label className="publicCandidateField">
             {he ? 'תפקיד או מילות מפתח' : 'Role or keywords'}
@@ -323,20 +319,14 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
               {regions.map(option => <option key={option.key} value={option.key}>{option[lang]}</option>)}
             </select>
           </label>
-          {residenceSearch && <div className="publicCandidateResidenceField">
-            <label className="publicCandidateField">
-              {he ? 'עיר מגורים' : 'City of residence'}
-              <input type="search" form={residenceFormId} minLength={2} maxLength={100}
-                value={residenceCity} onChange={event => {
-                  setResidenceCity(event.target.value);
-                  clearResidenceResults();
-                }}/>
-            </label>
-            <button type="submit" form={residenceFormId} className="outlineButton"
-              disabled={residenceCity.trim().length < 2 || residenceStatus === 'loading'}>
-              {he ? 'חיפוש במאגר הארגון' : 'Search organization pool'}
-            </button>
-          </div>}
+          {residenceSearch && <label className="publicCandidateField">
+            {he ? 'עיר מגורים' : 'City of residence'}
+            <input type="search" minLength={2} maxLength={100}
+              value={residenceCity} onChange={event => {
+                setResidenceCity(event.target.value);
+                clearResidenceResults();
+              }}/>
+          </label>}
           <CatalogSelect label={he ? 'כישור מקצועי' : 'Skill'} empty={he ? 'כל הכישורים' : 'Any skill'}
             options={skills} value={skill} onChange={value => {setSkill(value); clearResults();}} lang={lang}/>
           <CatalogSelect label={he ? 'מעסיק קודם' : 'Previous employer'} empty={he ? 'כל המעסיקים' : 'Any employer'}
