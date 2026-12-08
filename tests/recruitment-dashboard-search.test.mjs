@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import {jobCandidateFilters} from '../app/models.ts';
 import assert from 'node:assert/strict';
-import {candidateSearchList} from '../lib/recruitment-context.ts';
+import {candidateSearchFromJob,candidateSearchList} from '../lib/recruitment-context.ts';
 import {workspaceNavigationVisible} from '../lib/workspace-navigation.mjs';
 
 test('Dashboard search starts at page one and uses the selected filter in the current pool',()=>{
@@ -32,6 +32,15 @@ test('Starting a fresh search does not carry relevance sorting over without a jo
   const previous=candidateSearchList({term:'',scope:'query',openFilters:true});
   previous.sort={key:'relevance',direction:'desc'};
   assert.deepEqual(candidateSearchList({term:'SQL',scope:'skill',openFilters:true},previous).sort,{key:'name',direction:'asc'});
+});
+
+test('Switching jobs uses the new job filters and role sort from page one',()=>{
+  const previous={...candidateSearchList({term:'prior',scope:'company',openFilters:false}),page:4,pageSize:50};
+  const advanced=jobCandidateFilters({title:'Data Analyst',location:'Haifa',requirements:'SQL',experience_years:2});
+  assert.deepEqual(candidateSearchFromJob(advanced,previous),{
+    query:'',pool:'all',advanced:{job_title:'Data Analyst',city:'Haifa',skill:'SQL',experience_min:'2'},
+    page:0,sort:{key:'relevance',direction:'desc'},section:'pool',advancedOpen:true,pageSize:50,
+  });
 });
 
 test('Anonymous visitors and client representatives have no organization candidate route',()=>{
