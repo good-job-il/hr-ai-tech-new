@@ -35,8 +35,8 @@ export function candidateEvidence(candidate:PoolCandidate, filters:Record<string
   return null;
 }
 
-export function CandidatePoolToolbar({lang,total,page,size,display,sort,onSize,onDisplay,onSort,onDate}:{
-  lang:Lang;total:number|null;page:number;size:20|50;display:Display;sort:PoolSort;
+export function CandidatePoolToolbar({lang,total,page,size,display,sort,hasJobRole,onSize,onDisplay,onSort,onDate}:{
+  lang:Lang;total:number|null;page:number;size:20|50;display:Display;sort:PoolSort;hasJobRole:boolean;
   onSize:(size:20|50)=>void;onDisplay:(value:Display)=>void;onSort:(value:PoolSort)=>void;onDate:(days:0|7|30)=>void;
 }){
   const he=lang==='he',t=(a:string,b:string)=>he?a:b, fmt=new Intl.NumberFormat(he?'he-IL':'en-US');
@@ -56,7 +56,7 @@ export function CandidatePoolToolbar({lang,total,page,size,display,sort,onSize,o
       <label>{t('מיון','Sort')}<select value={sort.key} onChange={e=>{
         const key=e.target.value as CandidatePoolSort;
         onSort({key,direction:['source_updated_at','updated_at','created_at','relevance'].includes(key)?'desc':'asc'});
-      }}>{sorts.map(([key,a,b])=><option key={key} value={key}>{t(a,b)}</option>)}</select></label>
+      }}>{sorts.map(([key,a,b])=><option key={key} value={key} disabled={key==='relevance'&&!hasJobRole}>{key==='relevance'&&!hasJobRole?t('התאמה — נדרש תפקיד בחיפוש','Relevance — enter a job role'):t(a,b)}</option>)}</select></label>
       <button type="button" onClick={()=>onSort({...sort,direction:sort.direction==='asc'?'desc':'asc'})}>
         {sort.direction==='asc'?t('סדר עולה','Ascending'):t('סדר יורד','Descending')}
       </button>
@@ -91,14 +91,14 @@ export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes
   </div>;
 }
 
-export function CandidatePoolDetail({candidate,lang,filters,onOpen,children}:{
-  candidate:PoolCandidate;lang:Lang;filters:Record<string,string>;onOpen:()=>void;children:React.ReactNode;
+export function CandidatePoolDetail({candidate,lang,filters,compact,onOpen,children}:{
+  candidate:PoolCandidate;lang:Lang;filters:Record<string,string>;compact:boolean;onOpen:()=>void;children:React.ReactNode;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const date=(value:string)=>new Date(value.slice(0,10)+'T12:00:00Z').toLocaleDateString(lang==='he'?'he-IL':'en-GB',{timeZone:'Asia/Jerusalem'});
-  return <article className="detailPanel candidatePoolDetailedCard">
+  return <article className={compact?'candidatePoolCompactCard':'detailPanel candidatePoolDetailedCard'}>
     <button type="button" className="candidateNameButton" onClick={onOpen}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
-    {candidate.headline&&<p dir="auto">{candidate.headline}</p>}
+    {!compact&&<>{candidate.headline&&<p dir="auto">{candidate.headline}</p>}
     <div className="candidatePoolMetadata">
       {candidate.city&&<span dir="auto">{candidate.city}</span>}
       {candidate.experience_years!=null&&<span>{candidate.experience_years} {t('שנות ניסיון','years of experience')}</span>}
@@ -106,6 +106,7 @@ export function CandidatePoolDetail({candidate,lang,filters,onOpen,children}:{
       {candidate.created_at&&<span>{t('נוסף למאגר','Added to pool')} · {date(candidate.created_at)}</span>}
     </div>
     <CandidateMatch candidate={candidate} filters={filters}/>
+    </>}
     {children}
   </article>;
 }

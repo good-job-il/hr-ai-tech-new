@@ -12,6 +12,8 @@
 .candidatePoolQueue .dataRow,.candidateSavedSearches .dataRow{flex-wrap:wrap}
 .candidatePoolAction button,.candidatePoolRowActions button{min-block-size:38px}
 .candidatePoolSearchMobile{display:none}
+.candidatePoolCompactCard{display:grid;gap:.25rem;padding:.35rem .6rem;border:1px solid var(--brand-soft);border-radius:.55rem}
+.candidatePoolCompactCard .candidatePoolRowActions{gap:0 .4rem}
 @media(max-width:760px){
  .orgCandidates .candidatePoolSearchMobile{display:grid}
  .orgCandidates .candidatePoolSearchTable{display:none}

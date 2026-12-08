@@ -29,7 +29,7 @@ const Notifications=dynamic(()=>import('./notifications'));
 import {applicationReceipt,applicationRouteDescription,candidateApplicationStage} from '../lib/candidate-application-status.mjs';
 const ApplicationHistory=dynamic(()=>import('./application-history'));
 import type {Job,Application} from './models';
-import {jobKey} from './models';import {localizeJob} from '../lib/localized-job.mjs';const CompanyEditor=dynamic(()=>import('./company-profiles').then(m=>m.CompanyEditor));
+import {jobCandidateFilters,jobKey} from './models';import {localizeJob} from '../lib/localized-job.mjs';const CompanyEditor=dynamic(()=>import('./company-profiles').then(m=>m.CompanyEditor));
 const Interviews=dynamic(()=>import('./interviews'));
 const Recovery=dynamic(()=>import('./recovery'));import JobShareDialog from './job-share-dialog';const Support=dynamic(()=>import('./support'));const CommercialWorkspace=dynamic(()=>import('./commercial-workspace'));import HelpDrawer from './help-drawer';
 import {db} from '../lib/supabase';
@@ -199,7 +199,8 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  {tab==='org-candidates'&&<OrganizationCandidates key={org.id+":"+session.user.id} org={org} userId={session.user.id} lang={lang} jobs={teamJobs} memory={workMemory} onPipeline={target=>navigateHiring('org-jobs',target,true)}/>}
  {tab==='org-jobs'&&<OrganizationJobs key={org.id+':'+session.user.id} memory={workMemory} onCandidateSearch={job=>{
      const entry=candidateSearchList({term:'',scope:'query',openFilters:true},workMemory.candidates);
-     workMemory.candidates={...entry,advanced:{job_title:job.title.split(/\s+[|–—-]\s+/)[0].trim(),...(job.experience_years!=null?{experience_min:String(job.experience_years)}:{})},sort:{key:'relevance',direction:'desc'}};
+     const advanced=jobCandidateFilters(job);
+     workMemory.candidates={...entry,advanced,sort:advanced.job_title?{key:'relevance',direction:'desc'}:entry.sort};
      workMemory.candidateScroll={page:0,box:0};
      setTab('org-candidates');
    }} target={validHiringTarget?.target} onReturn={validHiringTarget?.fromCandidates?()=>navigateHiring('org-candidates'):undefined} initialJob={typeof window!=='undefined'?new URLSearchParams(window.location.search).get('job')??'':''} jobs={teamJobs} apps={orgApplications} orgId={org.id} orgKind={org.kind} userId={session.user.id} role={role} lang={lang} busy={busy} onRefresh={refreshHiringApplications} onAdd={orgCapabilities.can('jobs.manage')?()=>{setEditing(null);setModal('job')}:undefined} onSaveEdit={orgCapabilities.can('jobs.manage')?saveOrganizationJob:undefined}/>}

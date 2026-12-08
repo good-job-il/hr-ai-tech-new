@@ -15,7 +15,7 @@ export function candidateSearchList(entry:CandidateSearchEntry,previous?:Candida
     advanced:term&&entry.scope!=='query'?{[entry.scope]:term}:{},
     pool:'all',
     page:0,
-    sort:previous?.sort??{key:'name',direction:'asc'},
+    sort:previous?.sort.key==='relevance'?{key:'name',direction:'asc'}:previous?.sort??{key:'name',direction:'asc'},
     section:'pool',
     advancedOpen:entry.openFilters,
     ...(previous?.pageSize?{pageSize:previous.pageSize}:{}),...(previous?.display?{display:previous.display}:{}),

@@ -16,13 +16,15 @@ type Candidate=PoolCandidate;
 export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=[],memory}:{org:{id:string;kind:string};userId:string;lang:'he'|'en';onPipeline:(target?:HiringTarget)=>void;jobs?:OrganizationJob[];memory?:RecruitmentListMemory}){
  const stored=memory?.candidates;
  const localScroll=useRef({page:0,box:0});
- const he=lang==='he',t=(a:string,b:string)=>he?a:b,cap=useCapabilities(org.id);const [sort,SORT]=useState<PoolSort>(stored?.sort??{key:'name',direction:'asc'}),[columns,COLS]=useState<CandidateColumn[]>(defaultCandidateColumns),[rows,R]=useState<Candidate[]>([]),[count,C]=useState<number|null>(null),[query,Q]=useState(stored?.query??''),[search,S]=useState(stored?.query??''),[pool,P]=useState(stored?.pool??'all'),[advanced,ADV]=useState<Record<string,string>>(stored?.advanced??{}),[page,G]=useState(stored?.page??0),[selected,X]=useState<Candidate|null>(null),[panel,F]=useState(''),[tab,T]=useState('details'),[section,V]=useState(stored?.section??'pool'),[advancedOpen,setAdvancedOpen]=useState(stored?.advancedOpen??false),[error,E]=useState(''),[busy,B]=useState(false),[loading,L]=useState(false),[members,M]=useState<{user_id:string;display_name:string;role:string;status:string}[]>([]),[pair,PAIR]=useState<{source:string;target:string}>(),[mergeRows,MR]=useState<Candidate[]>([]);const sequence=useRef(0),activeRequest=useRef<AbortController|null>(null);const [requestInfo,RI]=useState<{ms:number;status:number;code?:string}>({ms:0,status:0});
+ const he=lang==='he',t=(a:string,b:string)=>he?a:b,cap=useCapabilities(org.id);const [requestedSort,SORT]=useState<PoolSort>(stored?.sort??{key:'name',direction:'asc'}),[columns,COLS]=useState<CandidateColumn[]>(defaultCandidateColumns),[rows,R]=useState<Candidate[]>([]),[count,C]=useState<number|null>(null),[query,Q]=useState(stored?.query??''),[search,S]=useState(stored?.query??''),[pool,P]=useState(stored?.pool??'all'),[advanced,ADV]=useState<Record<string,string>>(stored?.advanced??{}),[page,G]=useState(stored?.page??0),[selected,X]=useState<Candidate|null>(null),[panel,F]=useState(''),[tab,T]=useState('details'),[section,V]=useState(stored?.section??'pool'),[advancedOpen,setAdvancedOpen]=useState(stored?.advancedOpen??false),[error,E]=useState(''),[busy,B]=useState(false),[loading,L]=useState(false),[members,M]=useState<{user_id:string;display_name:string;role:string;status:string}[]>([]),[pair,PAIR]=useState<{source:string;target:string}>(),[mergeRows,MR]=useState<Candidate[]>([]);const sequence=useRef(0),activeRequest=useRef<AbortController|null>(null);const [requestInfo,RI]=useState<{ms:number;status:number;code?:string}>({ms:0,status:0});
  const [pageSize,setPageSize]=useState<20|50>(stored?.pageSize??20);
  const [display,setDisplay]=useState<'compact'|'detailed'>(stored?.display??'compact');
  const [poolAction,setPoolAction]=useState<{type:PoolAction;candidate:Candidate}|null>(null);
  const [actionMessage,setActionMessage]=useState('');
  const [noteCounts,setNoteCounts]=useState<Record<string,number>>({});
  const nextPage=useRef<number|null>(null);
+ const hasJobRole=Boolean(advanced.job_title?.trim());
+ const sort=hasJobRole||requestedSort.key!=='relevance'?requestedSort:{key:'name',direction:'asc'} as const;
  const requestKey=JSON.stringify([org.id,userId,page,pool,search,advanced,sort.key,sort.direction,lang,pageSize]);
  const [loadedKey,setLoadedKey]=useState('');
  const rowsAreCurrent=loadedKey===requestKey&&query===search;
@@ -107,7 +109,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    filters={Object.fromEntries(Object.entries({...advanced,query:search,pool}).filter(([key])=>key!=='created_after'))}
    onApply={f=>{const {query:term='',pool:scope='all',...rest}=f;Q(term);S(term);P(scope);ADV(rest);G(0)}}/>}
  <div className={'orgPoolLayout '+(cardOpen?'historyMode':panel==='import'?'importMode':panel?'withInspector':'')}><div className="orgTablePanel" hidden={cardOpen}>
-   <CandidatePoolToolbar lang={lang} total={rowsAreCurrent?count:null} page={page} size={pageSize} display={display} sort={sort}
+   <CandidatePoolToolbar lang={lang} total={rowsAreCurrent?count:null} page={page} size={pageSize} display={display} sort={sort} hasJobRole={hasJobRole}
      onSize={size=>{setPageSize(size);G(0)}} onDisplay={setDisplay}
      onSort={value=>{SORT(value);G(0)}} onDate={applyDate}/>
    {actionMessage&&<p role="status">{actionMessage}</p>}
@@ -115,7 +117,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      candidate={poolAction.candidate} org={org.id} user={userId} lang={lang} jobs={jobs} people={members}
      onCancel={()=>setPoolAction(null)} onDone={label=>{setActionMessage(label);setPoolAction(null)}}/>}
    <div className={display==='detailed'?'candidatePoolDetailed':'candidatePoolDetailed candidatePoolSearchMobile'}>
-     {rowsAreCurrent&&rows.map(candidate=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} onOpen={()=>openCard(candidate)}>
+     {rowsAreCurrent&&rows.map(candidate=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} compact={display==='compact'} onOpen={()=>openCard(candidate)}>
        {rowActions(candidate)}
      </CandidatePoolDetail>)}
    </div>
