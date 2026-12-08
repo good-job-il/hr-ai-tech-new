@@ -2,16 +2,18 @@
 
 import {type FormEvent, useEffect, useId, useRef, useState} from 'react';
 import {fields, roles} from '../lib/career-taxonomy.mjs';
-import {catalog, cvSummarySuggestions, publicCvKeywordGroups} from '../lib/public-cv-search.mjs';
+import {catalog, cvSummarySuggestions, publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
+import {anonymousResumeConsent, emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocument} from '../lib/anonymous-resume';
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
 import UiIcon from './ui-icon';
+import {AnonymousResumeDialog, ResumeContents, sectionLabels} from './anonymous-resume';
 import './public-candidate-search.css';
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
-type PublicResult = Summary & {skill_codes: string[]; education_code: string | null};
+type PublicResult = Summary & {skill_codes: string[]; education_code: string | null; document_key: string | null};
 type CandidateSummary = Summary & {
   previous_role_codes: string[]; skill_codes: string[]; employer_codes: string[]; education_code: string;
 };
@@ -53,7 +55,7 @@ function PublishedOptions({label, options, values, limit, onChange, lang}: {
   onChange: (values: string[]) => void; lang: Language;
 }) {
   return <div className="publicCvChoice">
-    {values.length < limit && <CatalogSelect label={label} empty={lang === 'he' ? 'הוספה לתקציר' : 'Add to summary'}
+    {values.length < limit && <CatalogSelect label={label} empty={lang === 'he' ? 'הוספה' : 'Add'}
       options={Object.fromEntries(Object.entries(options).filter(([code]) => !values.includes(code)))}
       value="" onChange={code => { if (code) onChange([...values, code]); }} lang={lang}/>}
     {values.length === limit && <strong>{label}</strong>}
@@ -67,6 +69,31 @@ function PublishedOptions({label, options, values, limit, onChange, lang}: {
 }
 
 const previousRoles = Object.fromEntries(roles.map(role => [role.id, role]));
+
+function PublicResumeButton({lang, documentKey}: {lang: Language; documentKey: string}) {
+  const [result, setResult] = useState<AnonymousResume | null>(null);
+  const [loading, setLoading] = useState(false);
+  const readSequence = useRef(0);
+  const he = lang === 'he';
+  async function open() {
+    const sequence = ++readSequence.current;
+    setResult(null);
+    setLoading(true);
+    try {
+      const {data,error} = await db!.rpc('read_public_anonymous_resume',{public_key:documentKey});
+      if (sequence === readSequence.current && !error) setResult(data);
+    } catch {
+      // Leave the dialog on its unavailable state when the request fails.
+    } finally {
+      if (sequence === readSequence.current) setLoading(false);
+    }
+  }
+  return <AnonymousResumeDialog lang={lang} label={he ? 'לקורות החיים המלאים' : 'View full resume'} onOpen={() => void open()}>
+    {result ? <ResumeContents value={result} lang={lang}/> : <p role="status">{loading
+      ? (he ? 'טוענים קורות חיים…' : 'Loading resume…')
+      : (he ? 'קורות החיים אינם זמינים כרגע.' : 'This resume is currently unavailable.')}</p>}
+  </AnonymousResumeDialog>;
+}
 
 function RoleAndRegion({lang, value, onChange}: {
   lang: Language; value: Summary; onChange: (summary: Summary) => void;
@@ -118,14 +145,14 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
 
   async function search(value: string) {
     setRows(null);
-    const groups = publicCvKeywordGroups(value);
+    const groups = publicResumeKeywordGroups(value);
     if (!groups.length && !region && !experience && !skill && !employer && !educationCode) {
       setStatus('missing');
       return;
     }
     setStatus('loading');
     try {
-      const {data, error} = await db!.rpc('search_anonymous_candidate_cvs', {
+      const {data, error} = await db!.rpc('find_public_anonymous_resumes', {
         keyword_groups: groups, match_mode: matchMode,
         region_code: region || null, experience_band: experience || null,
         skill_code: skill || null, employer_code: employer || null, education_code: educationCode || null,
@@ -152,10 +179,10 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
     <div className="publicCandidateSearchHeading">
       <span aria-hidden="true"><UiIcon name="search" size={22}/></span>
       <div><h2>{he ? 'חיפוש בקורות חיים' : 'Search candidate resumes'}</h2>
-        <p>{he ? 'אפשר לחפש בפרטים מקצועיים שמועמדים בחרו לפרסם באופן אנונימי.' :
-          'Search professional details that candidates have chosen to publish anonymously.'}</p></div>
+        <p>{he ? 'קורות חיים מלאים שמועמדים אישרו לפרסם באופן אנונימי.' :
+          'Full resumes that candidates approved for anonymous publication.'}</p></div>
     </div>
-    <form role="search" aria-label={he ? 'חיפוש תקצירי מועמדים' : 'Search candidate summaries'} onSubmit={event => {
+    <form role="search" aria-label={he ? 'חיפוש קורות חיים אנונימיים' : 'Search anonymous resumes'} onSubmit={event => {
       event.preventDefault();
       void search(query);
     }}>
@@ -188,8 +215,8 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
           <CatalogSelect label={he ? 'השכלה' : 'Education'} empty={he ? 'כל רמות ההשכלה' : 'Any education level'}
             options={education} value={educationCode} onChange={value => {setEducationCode(value); clearResults();}} lang={lang}/>
           {employer && <p className="publicCandidateFilterNote">{he ?
-            'לשמירה על פרטיות, סינון לפי מעסיק מציג רק קבוצות של שלושה תקצירים תואמים לפחות.' :
-            'To protect privacy, employer filters show only groups of at least three matching summaries.'}</p>}
+            'סינון לפי מעסיק קודם מציג קבוצות של שלושה מועמדים תואמים לפחות. כדי לפתוח קורות חיים, חפשו בלי מסנן המעסיק.' :
+            'Previous employer filtering shows groups of at least three matching candidates. Search without this filter to open a resume.'}</p>}
           <label className="publicCandidateField">
             {he ? 'טווח ניסיון' : 'Experience range'}
             <select value={experience} onChange={event => { setExperience(event.target.value); clearResults(); }}>
@@ -220,7 +247,7 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
     <div aria-live="polite" aria-busy={status === 'loading'}>
-      {status === 'loading' && <p>{he ? 'מחפשים תקצירים…' : 'Finding summaries…'}</p>}
+      {status === 'loading' && <p>{he ? 'מחפשים קורות חיים…' : 'Finding resumes…'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {status === 'missing' && <p role="status">{he ? 'הקלידו מילות חיפוש או בחרו מסנן.' : 'Enter a keyword or choose a filter.'}</p>}
       {rows && (rows.length ? <ul className="publicCandidateResults">
@@ -229,16 +256,17 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
           const region = regions.find(region => region.key === row.region_code);
           const band = bands[row.experience_band as keyof typeof bands];
           if (!title || !region) return null;
-          return <li key={index}>
+          return <li key={row.document_key ?? index}>
             <h3>{withoutNiqqud(title[lang])}</h3>
             <p>{[region[lang], row.experience_band !== 'undisclosed' ? band?.[lang] : null].filter(Boolean).join(' · ')}</p>
             {row.education_code && education[row.education_code] && <p>{education[row.education_code][lang]}</p>}
             <div className="publicCvChips">{row.skill_codes.filter(code => skills[code]).map(code =>
               <span key={code}>{skills[code][lang]}</span>
             )}</div>
+            {row.document_key && <PublicResumeButton lang={lang} documentKey={row.document_key}/>}
           </li>;
         })}
-      </ul> : <p className="publicCandidateFeedback">{he ? 'לא נמצאו תקצירים שפורסמו לחיפוש הזה. נסו מילות חיפוש אחרות או הרחיבו את המסננים.' : 'No published summaries match. Try different keywords or broaden your filters.'}</p>)}
+      </ul> : <p className="publicCandidateFeedback">{he ? 'לא נמצאו קורות חיים שפורסמו לחיפוש הזה. נסו מילות חיפוש אחרות או הרחיבו את המסננים.' : 'No published resumes match. Try different keywords or broaden your filters.'}</p>)}
     </div>
   </section>;
 }
@@ -246,10 +274,12 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
 export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
   const he = lang === 'he';
   const [summary, setSummary] = useState(emptySummary);
-  const [published, setPublished] = useState(false);
+  const [document, setDocument] = useState<ResumeDocument>(emptyResume);
+  const [publication, setPublication] = useState<'pending'|'published'|'changes_requested'|'withdrawn'|null>(null);
   const [agreed, setAgreed] = useState(false);
   const [status, setStatus] = useState<'loading' | 'unavailable' | 'ready' | 'saving' | 'saved' | 'error'>('loading');
   const [fileStatus, setFileStatus] = useState<'idle' | 'reading' | 'review' | 'empty' | 'error'>('idle');
+  const [message, setMessage] = useState<'identifiers'|'missing'|'removed'|null>(null);
   const parseRequest = useRef<AbortController | null>(null);
 
   useEffect(() => () => parseRequest.current?.abort(), []);
@@ -258,12 +288,17 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
     let active = true;
     async function read() {
       try {
-        const {data, error} = await db!.rpc('my_candidate_public_cv_summary');
+        const {data, error} = await db!.rpc('my_anonymous_resume');
         if (!active) return;
         if (error) throw error;
         if (data) {
-          setSummary(data);
-          setPublished(true);
+          setSummary({...emptySummary, ...data.metadata});
+          setDocument({...emptyResume, ...data.document});
+          setPublication(data.status);
+        } else {
+          const previous = await db!.rpc('my_candidate_public_cv_summary');
+          if (!active) return;
+          if (!previous.error && previous.data) setSummary({...emptySummary, ...previous.data});
         }
         setStatus('ready');
       } catch {
@@ -284,7 +319,11 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
       const {fields} = await readCvFields(file, request.signal, () => {});
       if (request.signal.aborted) return;
       const suggested = cvSummarySuggestions(fields);
-      const found = Object.values(suggested).some(value => value.length);
+      const documentSuggestions = {...emptyResume,
+        experience: fields.experience ?? '', education: fields.education ?? '',
+        skills: fields.skills ?? '', languages: fields.languages ?? '',
+      };
+      const found = [...Object.values(suggested), ...Object.values(documentSuggestions)].some(value => value.length);
       const merge = (saved: string[], proposed: string[], limit: number) =>
         [...new Set([...saved, ...proposed])].slice(0, limit);
       if (found) {
@@ -296,6 +335,13 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
           employer_codes: merge(current.employer_codes, suggested.employer_codes, 3),
           education_code: current.education_code || suggested.education_code,
         }));
+        setDocument(current => {
+          const merged = {...current};
+          for (const section of Object.keys(resumeSectionLimits) as (keyof ResumeDocument)[]) {
+            merged[section] ||= withoutNiqqud(documentSuggestions[section]).slice(0,resumeSectionLimits[section]);
+          }
+          return merged;
+        });
       }
       setFileStatus(found ? 'review' : 'empty');
     } catch {
@@ -306,11 +352,21 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!agreed || fileStatus === 'reading') return;
+    setMessage(null);
+    if (!document.experience.trim() && !document.education.trim()) {
+      setMessage('missing');
+      setStatus('error');
+      return;
+    }
     setStatus('saving');
     try {
-      const {error} = await db!.rpc('publish_my_candidate_cv_summary', {...summary, consent_version: '2026-12-08-public-cv-v1'});
-      if (error) throw error;
-      setPublished(true);
+      const body = Object.fromEntries(Object.entries(document).map(([key,value]) => [key,withoutNiqqud(value).trim()]));
+      const {error} = await db!.rpc('submit_anonymous_resume', {metadata: summary, document: body, consent_version: anonymousResumeConsent});
+      if (error) {
+        if (error.message === 'ANONYMOUS_RESUME_IDENTIFIERS') setMessage('identifiers');
+        throw error;
+      }
+      setPublication('pending');
       setAgreed(false);
       setStatus('saved');
     } catch {
@@ -318,14 +374,35 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
     }
   }
 
+  async function withdraw() {
+    setStatus('saving');
+    setMessage(null);
+    try {
+      const {error} = await db!.rpc('withdraw_anonymous_resume');
+      if (error) throw error;
+      setPublication('withdrawn');
+      setAgreed(false);
+      setMessage('removed');
+      setStatus('ready');
+    } catch {
+      setStatus('error');
+    }
+  }
+
   return <section className="accountPreference candidatePublicPreference" aria-labelledby="candidate-public-preference">
     <div>
-      <h2 id="candidate-public-preference">{he ? 'תקציר מקצועי אנונימי' : 'Anonymous career summary'}</h2>
-      <p>{he ? 'התקציר יהיה זמין לחיפוש גם בלי התחברות. הקובץ המקורי, שמך ופרטי הקשר שלך נשארים פרטיים. מעסיקים קודמים משמשים לסינון בלבד.' :
-        'Visitors can search your summary without signing in. Your original file, name and contact details stay private. Previous employers are used only as a filter.'}</p>
-      {status === 'loading' && <p role="status">{he ? 'טוענים את התקציר…' : 'Loading your summary…'}</p>}
-      {status === 'unavailable' && <p role="status">{he ? 'פרסום תקציר אינו זמין כרגע.' : 'Publishing a summary is currently unavailable.'}</p>}
-      {status !== 'loading' && status !== 'unavailable' && <form onSubmit={publish}>
+      <h2 id="candidate-public-preference">{he ? 'קורות חיים אנונימיים לפרסום' : 'Publish an anonymous resume'}</h2>
+      <p>{he ? 'לאחר בדיקה, מעסיקים יוכלו לקרוא את הגרסה שאישרתם גם בלי להתחבר. הקובץ המקורי נשאר פרטי. השמיטו שמות, פרטי קשר, מוסדות, תאריכים מדויקים ופרויקטים ייחודיים.' :
+        'After review, employers can read the version you approve without signing in. Your original file stays private. Omit names, contact details, institutions, exact dates and distinctive projects.'}</p>
+      {status === 'loading' && <p role="status">{he ? 'טוענים את הפרטים…' : 'Loading your details…'}</p>}
+      {status === 'unavailable' && <p role="status">{he ? 'פרסום קורות חיים אינו זמין כרגע.' : 'Resume publishing is currently unavailable.'}</p>}
+      {publication === 'published' && <p role="status">{he ? 'קורות החיים האנונימיים מופיעים באתר.' : 'Your anonymous resume is published.'}</p>}
+      {publication === 'pending' && <p role="status">{he ? 'הגרסה שאישרתם ממתינה לבדיקת אנונימיות.' : 'Your approved version is awaiting an anonymity review.'}</p>}
+      {publication === 'changes_requested' && <p role="status">{he ? 'נדרש תיקון לפני הפרסום. בדקו אם נותרו פרטים שמאפשרים לזהות אתכם ושלחו גרסה מעודכנת.' :
+        'Changes are needed before publication. Check for identifying details and submit a revised version.'}</p>}
+      {status !== 'loading' && status !== 'unavailable' && <form onSubmit={publish} onChange={event => {
+        if (!(event.target instanceof HTMLInputElement && event.target.name === 'anonymous-consent')) setAgreed(false);
+      }}>
         <fieldset disabled={status === 'saving'}>
           <RoleAndRegion lang={lang} value={summary} onChange={value => setSummary(current => ({...current, ...value}))}/>
           <label>
@@ -345,7 +422,7 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
             <p role="status">{({
               idle: he ? 'קריאת הקובץ מתבצעת במכשיר. אפשר גם לבחור את הפרטים ידנית.' : 'The file is read on your device. You can also select details manually.',
               reading: he ? 'קוראים את הקובץ…' : 'Reading the file…',
-              review: he ? 'בדקו את ההצעות לפני הפרסום. אפשר להסיר או להוסיף פרטים.' : 'Review the suggestions before publishing. You can remove or add details.',
+              review: he ? 'מילאנו פרטים בטיוטה. ערכו את הטקסט והשמיטו פרטים שיכולים לזהות אתכם לפני השליחה.' : 'We added details to the draft. Edit the text and remove identifying details before submitting.',
               empty: he ? 'לא זוהו פרטים שניתן להציע. אפשר לבחור אותם ידנית.' : 'No supported details were found. You can select them manually.',
               error: he ? 'לא הצלחנו לקרוא את הקובץ. נסו PDF אחר או בחרו פרטים ידנית.' : 'We could not read the file. Try another PDF or select details manually.',
             })[fileStatus]}</p>
@@ -359,15 +436,36 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
           <CatalogSelect label={he ? 'השכלה' : 'Education'} empty={he ? 'ללא ציון השכלה' : 'Do not show education'}
             options={education} value={summary.education_code}
             onChange={education_code => setSummary({...summary, education_code})} lang={lang}/>
+          <div className="anonymousResumeBuilder">
+            <h3>{he ? 'תוכן המסמך הציבורי' : 'Public resume contents'}</h3>
+            {(Object.keys(resumeSectionLimits) as (keyof ResumeDocument)[]).map(section => <label key={section}>
+              {sectionLabels[section][lang]}
+              <textarea name={section} dir="auto" maxLength={resumeSectionLimits[section]} value={document[section]}
+                onChange={event => setDocument({...document,[section]:event.target.value})}/>
+            </label>)}
+            <div className="anonymousResumeControls">
+              <AnonymousResumeDialog lang={lang} label={he ? 'תצוגה לפני פרסום' : 'Preview before publishing'} showIcon={false}>
+                <ResumeContents value={{metadata:summary,document}} lang={lang}/>
+              </AnonymousResumeDialog>
+              {(publication === 'published' || publication === 'pending') && <button type="button" className="outlineButton" onClick={() => void withdraw()}>
+                {he ? 'ביטול הפרסום' : 'Withdraw from publication'}
+              </button>}
+            </div>
+          </div>
           <label className="publicSummaryConsent">
-            <input type="checkbox" required checked={agreed} onChange={event => setAgreed(event.target.checked)}/>
-            <span>{he ? 'אני מסכים לפרסם את התקציר האנונימי בעמוד הציבורי.' : 'I agree to publish this anonymous summary on the public page.'}</span>
+            <input name="anonymous-consent" type="checkbox" required checked={agreed} onChange={event => setAgreed(event.target.checked)}/>
+            <span>{he ? 'עיינתי בגרסה הזאת ואני מאשר לפרסם אותה בעמוד הציבורי לאחר בדיקת האנונימיות.' :
+              'I reviewed this version and approve publication on the public page after the anonymity review.'}</span>
           </label>
-          <div><button className="gradientButton" disabled={!agreed || fileStatus === 'reading'}>{published ? (he ? 'עדכון התקציר' : 'Update summary') : (he ? 'פרסום התקציר' : 'Publish summary')}</button></div>
+          <div><button className="gradientButton" disabled={!agreed || fileStatus === 'reading'}>{he ? 'אישור ושליחה לבדיקה' : 'Approve and submit for review'}</button></div>
         </fieldset>
       </form>}
-      {status === 'saved' && <p role="status">{he ? 'התקציר פורסם.' : 'Your summary was published.'}</p>}
-      {status === 'error' && <p role="alert">{he ? 'הפרסום לא הצליח. יש לוודא שכתובת המייל מאומתת ולנסות שוב.' : 'Publishing failed. Verify your email and try again.'}</p>}
+      {message === 'removed' && <p role="status">{he ? 'קורות החיים הוסרו מהעמוד הציבורי.' : 'Your resume was removed from the public page.'}</p>}
+      {status === 'error' && <p role="alert">{message === 'identifiers'
+        ? (he ? 'זוהו קישורים, פרטי קשר או מספרים מזהים. השמיטו אותם ונסו שוב.' : 'Links, contact details or identifying numbers were detected. Remove them and try again.')
+        : message === 'missing'
+          ? (he ? 'הוסיפו ניסיון תעסוקתי או השכלה לפני השליחה.' : 'Add work experience or education before submitting.')
+          : (he ? 'הפעולה לא הושלמה. ודאו שכתובת המייל מאומתת ונסו שוב.' : 'The action did not complete. Verify your email and try again.')}</p>}
     </div>
   </section>;
 }

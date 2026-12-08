@@ -1,0 +1,104 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {actAs,testDatabase} from './support/database.mjs';
+import {publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
+
+test('anonymous resumes require candidate consent and review of the exact revision', async () => {
+  const pg=await testDatabase();
+  const [author,admin,outsider,unverified,second,third]=Array.from({length:6},randomUUID);
+  const metadata={role_code:'operations-manager',region_code:'center',experience_band:'seven-plus',
+    previous_role_codes:['warehouse-manager'],skill_codes:['excel'],employer_codes:['google'],education_code:'bachelor'};
+  const document={profile:'ניהול תפעול ולוגיסטיקה',experience:'ניהול תפעול במשך 4 שנים\nInventory planning and route optimization',education:'תואר ראשון',skills:'Excel',languages:'English'};
+  const get=async (sql,args)=> (await pg.query(sql,args)).rows[0].result;
+  const guest=()=>pg.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon");
+  const search=(text,employer=null,mode='all')=>get('select public.find_public_anonymous_resumes($1::jsonb,$2,null,null,null,$3,null) result',
+    [JSON.stringify(publicResumeKeywordGroups(text)),mode,employer]);
+  const doc=key=>get('select public.read_public_anonymous_resume($1) result',[key]);
+  const submit=(body=document, consent='2026-12-full-anonymous-v1', meta=metadata)=>pg.query(
+    'select public.submit_anonymous_resume($1,$2,$3)',[JSON.stringify(meta),JSON.stringify(body),consent]);
+  const mine=()=>get('select public.my_anonymous_resume() result');
+  const queue=()=>get('select public.anonymous_resume_review_queue() result');
+  const review=(revision,approve=true)=>pg.query('select public.review_anonymous_resume($1,$2)',[revision,approve]);
+  try {
+    for(const [i,id] of [author,admin,outsider,unverified,second,third].entries()){
+      await pg.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+      values($1,$2,$3,'{"account_type":"candidate","full_name":"Private Person","contact_phone":"+12025550101"}')`,
+      [id,'hr97-'+i+'@fixture.local',i===3?null:new Date()]);
+    }
+    await pg.query('insert into public.platform_admins(user_id) values($1)',[admin]);
+    await guest();
+    await assert.rejects(submit(),/permission denied/);
+    await assert.rejects(mine(),/permission denied/);
+    await assert.rejects(pg.query('select * from public.anonymous_resume_publications'),/permission denied/);
+    await actAs(pg,unverified);
+    await assert.rejects(submit(),/VERIFIED_CANDIDATE_REQUIRED/);
+    await actAs(pg,author);
+    await assert.rejects(submit(document,'2026-12-08-public-cv-v1'),/CONSENT_REQUIRED/);
+    for (const bad of ['test@example.com','https://fixture.local/cv','050-111-2222','LinkedIn','name\u200b surname','example.com']) {
+      await assert.rejects(submit({...document,experience:bad}),/IDENTIFIERS/);
+    }
+    await assert.rejects(submit({...document,file_path:'private.pdf'}),/INVALID_ANONYMOUS_RESUME/);
+    await assert.rejects(submit(document,undefined,{...metadata,private_link:'https://fixture.local'}),/INVALID_ANONYMOUS_RESUME/);
+    await assert.rejects(submit({...document,experience:{html:'hidden'}}),/INVALID_ANONYMOUS_RESUME/);
+    await assert.rejects(submit({profile:'intro'}),/NEEDS_CONTENT/);
+    await assert.rejects(submit(document,undefined,{...metadata,skill_codes:['a@fixture.local']}),/INVALID_ANONYMOUS_RESUME/);
+    await submit();
+    assert.equal((await mine()).status,'pending');
+    await actAs(pg,outsider);
+    assert.equal(await mine(),null);
+    await assert.rejects(queue(),/Not permitted/);
+    await assert.rejects(review(randomUUID()),/Not permitted/);
+    await guest();
+    assert.deepEqual(await search('Excel'),[]);
+    await actAs(pg,admin);
+    const [first]=await queue();
+    assert.equal(first.document.experience,document.experience);
+    assert(!('employer_codes' in first.metadata) && !('user_id' in first));
+    await guest();
+    assert.equal(await doc(first.revision),null);
+    await actAs(pg,author);
+    await submit({...document,experience:document.experience+'\nתכנון הפצה'});
+    await actAs(pg,admin);
+    await assert.rejects(review(first.revision),/REVIEW_CHANGED/);
+    const [replacement]=await queue();
+    await review(replacement.revision,false);
+    await actAs(pg,author);
+    assert.equal((await mine()).status,'changes_requested');
+    await submit();
+    await actAs(pg,admin);
+    const [approved]=await queue();
+    await review(approved.revision);
+    await guest();
+    const [row]=await search('אקסל route');
+    assert.equal(row.document_key,approved.revision);
+    assert.deepEqual(Object.keys(row).sort(),['document_key','education_code','experience_band','region_code','role_code','skill_codes']);
+    assert.deepEqual(await search('אקסל unknownword'),[]);
+    assert.equal((await search('Excel unknownword',null,'any')).length,1);
+    assert.equal((await doc(row.document_key)).document.experience,document.experience);
+    const serialized=JSON.stringify(await doc(row.document_key));
+    for (const privateValue of [author,'fixture.local','google','Private Person','12025550101']) assert(!serialized.includes(privateValue));
+    assert.deepEqual(await search('Excel','google'),[]);
+    for(const actor of [second,third]){
+      await actAs(pg,actor);
+      await submit();
+      await actAs(pg,admin);
+      await review((await queue())[0].revision);
+    }
+    await guest();
+    let grouped=await search('Excel','google');
+    assert.equal(grouped.length,1);
+    assert.equal(grouped[0].document_key,null);
+    assert.deepEqual(grouped[0].skill_codes,[]);
+    assert.equal(grouped[0].education_code,null);
+    await actAs(pg,author);
+    await pg.query('select public.withdraw_anonymous_resume()');
+    await guest();
+    assert.equal(await doc(row.document_key),null);
+    assert.equal((await search('Excel')).length,2);
+    grouped=await search('Excel','google');
+    assert.deepEqual(grouped,[]);
+  } finally {
+    await pg.close();
+  }
+});
