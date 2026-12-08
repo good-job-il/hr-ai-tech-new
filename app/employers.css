@@ -2,46 +2,36 @@
 
 .employerHero.employerSearchHero {
   min-height: auto;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
-  gap: clamp(18px, 4vw, 54px);
+  grid-template-columns: minmax(0, 1fr);
   border-radius: 24px 24px 0 0;
   padding: clamp(23px, 5vw, 62px) clamp(15px, 4.5vw, 54px);
-  background: radial-gradient(ellipse at 20% 28%, #412b83 0%, transparent 60%), linear-gradient(128deg, #181334, #23184e 72%, #19142d);
-  color: #faf7ff;
+  background: linear-gradient(#171d4640, #171d4640), var(--brand-gradient);
+  color: #fff;
 }
-.employerSearchHero:dir(ltr) {
-  background: radial-gradient(ellipse at 80% 28%, #412b83 0%, transparent 60%), linear-gradient(232deg, #181334, #23184e 72%, #19142d);
+.employerSearchHero .employerSearchIntro {
+  min-width: 0;
+  inline-size: min(100%, 920px);
+  justify-self: center;
 }
-.employerSearchHero .employerSearchIntro { min-width: 0; }
 .employerSearchHero .employerSearchIntro > h1 {
   margin: 0;
   font-size: clamp(33px, 4.2vw, 60px);
   line-height: 1.08;
   text-wrap: balance;
-  color: #faf7ff;
+  color: #fff;
 }
-.employerSearchHero .employerSearchIntro > h1 em { color: #cfc0ff; background: none; -webkit-text-fill-color: currentColor; }
-.employerSearchHero .employerSearchIntro > p { color: #e2d9f9; line-height: 1.65; max-width: 46ch; margin-block: 13px 0; }
+.employerSearchHero .employerSearchIntro > h1 em { color: #f2ebff; background: none; -webkit-text-fill-color: currentColor; }
+.employerSearchHero .employerSearchIntro > p { color: #fff; line-height: 1.65; max-width: 46ch; margin-block: 13px 0; }
 .employerSearchHero .publicCandidateSearch { color: #221a46; }
 .employerSearchHero .publicCandidateSearch h3 { color: #221a46; }
 .employerSearchHero .publicCandidateSearch p { color: #4e4565; }
 .employerSearchHero .publicCandidateSearchRow .outlineButton { color: #5233a8; }
 .publicCandidateResults .outlineButton { display: inline-flex; align-items: center; gap: 7px; margin-block-start: 8px; }
 .employerSearchLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.employerSearchLinks .employerPostButton { display: inline-flex; align-items: center; gap: 8px; color: white; background: #ffffff15; border-color: #cfc0ff66; }
-.employerSearchLinks .employerPlansLink { color: #eadfff; font-weight: 650; }
+.employerSearchLinks .employerPostButton { display: inline-flex; align-items: center; gap: 8px; color: white; background: #ffffff15; border-color: #ffffffa6; }
+.employerSearchLinks .employerPlansLink { color: #fff; font-weight: 650; }
 .employerSearchLinks :is(button, a) { min-block-size: 44px; }
 .employerSearchLinks a { display: inline-flex; align-items: center; }
-.employerResumeExample { align-self: center; min-width: 0; color: #221a46; }
-.employerExampleCaption { display: flex; justify-content: space-between; gap: 8px; color: #e0d3ff; font-size: .79rem; margin-block-end: 8px; }
-.employerResumeCard { background: #fff; border-radius: 17px; border: 1px solid #e0d7f1; box-shadow: 0 12px 24px #120d2b6b; padding: clamp(12px, 2.5vw, 24px); display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 10px; align-items: center; }
-.employerResumeCard h2 { font-size: clamp(17px, 2vw, 23px); margin: 0; line-height: 1.25; }
-.employerResumeCard small { color: #5735ae; }
-.employerResumeCard > :is(p, .employerResumeRecent, .publicCvChips, .employerOpenSample) { grid-column: 1 / -1; }
-.employerSearchHero .employerResumeCard > p { color: #544970; font-size: .84rem; margin: 0; }
-.employerResumeIcon { display: grid; place-items: center; background: #eee9ff; color: #6531be; border-radius: 10px; inline-size: 42px; block-size: 42px; }
-.employerResumeRecent { display: grid; gap: 3px; border-block-start: 1px solid #e2d9f1; padding-block-start: 8px; }
-.employerResumeCard .employerOpenSample { display: flex; justify-content: space-between; align-items: center; gap: 7px; min-height: 44px; }
 .employerServices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 1px solid #e5dff1; background: #fff; padding: 24px clamp(12px, 4vw, 39px); }
 .employerServices section { padding: 0 14px; }
 .employerServices section + section { border-inline-start: 1px solid #e5dff1; }
@@ -50,10 +40,6 @@
 .employerServices p, .employerTrial p { color: #55506b; font-size: .89rem; line-height: 1.5; margin: 0; }
 .employerTrial { padding: 18px clamp(14px, 4.5vw, 47px); background: #f3effb; border: 1px solid #e5dff1; border-top: 0; border-radius: 0 0 18px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .employerTrial > div { flex: 1 1 240px; }
-@media (max-width: 850px) {
-  .employerHero.employerSearchHero { grid-template-columns: minmax(0,1fr); }
-  .employerResumeExample { max-width: 520px; }
-}
 @media (max-width: 550px) {
   .employerServices { grid-template-columns: minmax(0,1fr); padding: 8px 14px; }
   .employerServices section { padding: 10px 0; }
