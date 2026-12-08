@@ -8,6 +8,7 @@ test('only authorized origin-team members can discover the approved private impo
   const org = '9ebb58cd-1ebb-41bd-9b6f-07883551cac9';
   const batch = '6b1139e8-7c12-48df-8001-6fa5a844f44a';
   const [staff, viewer, suspended, agency, employer, agencyUser, employerUser, shared, personal, outsideBatch, foreign] = Array.from({ length: 11 }, randomUUID);
+  const anonymousResidence = (city, page = 1) => db.query('select public.search_good_job_anonymous_residence($1,$2) as result', [city,page]).then(({rows}) => rows[0].result);
   const workspace = (tenant, filter = {}) => db.query('select public.search_workspace_candidate_pool($1,$2) as result', [tenant, filter]).then(({rows})=>rows[0].result);
   try {
     await db.query(`insert into auth.users(id,email) select id,id::text||'@example.invalid' from unnest($1::uuid[]) id`, [[staff, viewer, suspended, agencyUser, employerUser]]);
@@ -49,6 +50,24 @@ test('only authorized origin-team members can discover the approved private impo
     assert.deepEqual((await workspace(org)).rows.map(row=>row.id).sort(), [shared, personal, outsideBatch].sort());
     assert.equal((await db.query('select public.search_candidate_pool($1)->>\'count\' as count', [org])).rows[0].count, '0');
     assert.deepEqual((await db.query('select id from public.candidates')).rows, []);
+
+    await db.exec('reset role');
+    await db.query("update public.candidates set city='טמרה',phone=case when id=$2 then '0500000000' else phone end,experience_years=5 where id=any($1::uuid[])",[[shared,personal,outsideBatch,foreign],shared]);
+    await db.query("with extra as (insert into public.candidates(organization_id,owner_id,full_name,email,city,visibility,experience_years) select $1,$2,'Synthetic '||n,'city-test-'||n||'@example.invalid','טמרה','shared',5 from generate_series(1,64) n returning id) insert into public.candidate_source_links select $1,'civi',id::text,id from extra",[org,staff]);
+    await actAs(db, staff);
+    const expectedCity = await workspace(org,{city:'טמרה',pool:'all',sort_by:'created_at',page_size:'20'});
+    assert.equal(expectedCity.count,67);
+    for (const [page,size] of [[1,20],[2,20],[3,20],[4,7]]) {
+      assert.deepEqual(await anonymousResidence(' טמרה ',page),{total:67,rows:Array(size).fill({experience_band:'four-to-six'})});
+    }
+    assert.deepEqual(await anonymousResidence('חיפה'),{total:0,rows:[]});
+    await assert.rejects(anonymousResidence('טמ%'),error=>error.code==='22023');
+    for (const unauthorized of [viewer,suspended,agencyUser,employerUser]) {
+      await actAs(db, unauthorized);
+      await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');
+    }
+    await db.exec('reset role; set role anon');
+    await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');
 
     await actAs(db, viewer);
     assert.equal((await workspace(org)).count, 0);
