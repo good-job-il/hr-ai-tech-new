@@ -1,0 +1,19 @@
+.candidatePoolToolbar{display:grid;gap:.65rem;margin:1rem 0}
+.candidatePoolToolbar>p{font-weight:700;margin:0}
+.candidatePoolToolbar .orgToolbar{justify-content:flex-start;align-items:end}
+.candidatePoolToolbar label{display:grid;gap:.25rem}
+.candidatePoolDetailed{display:grid;gap:.6rem}
+.candidatePoolDetailedCard{display:grid;gap:.5rem}
+.candidatePoolDetailedCard p,.candidatePoolEvidence{margin:0}
+.candidatePoolMetadata,.candidatePoolRowActions{display:flex;flex-wrap:wrap;gap:.4rem .75rem}
+.candidatePoolEvidence mark{background:var(--brand-soft);color:var(--brand-ink);font-weight:700}
+.candidatePoolAction,.candidatePoolQueue,.candidateSavedSearches{margin-block:.75rem}
+.candidatePoolAction label,.candidatePoolQueue label,.candidateSavedSearches form label{display:grid;gap:.3rem;margin-block:.5rem}
+.candidatePoolQueue .dataRow,.candidateSavedSearches .dataRow{flex-wrap:wrap}
+.candidatePoolAction button,.candidatePoolRowActions button{min-block-size:38px}
+.candidatePoolSearchMobile{display:none}
+@media(max-width:760px){
+ .orgCandidates .candidatePoolSearchMobile{display:grid}
+ .orgCandidates .candidatePoolSearchTable{display:none}
+ .candidatePoolAction button,.candidatePoolRowActions button{min-block-size:44px}
+}

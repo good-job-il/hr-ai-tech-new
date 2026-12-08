@@ -13,10 +13,10 @@ import UiIcon from './ui-icon';
 import {organizationJobField,structureOrganizationJob} from '../lib/organization-job-content.mjs';
 import './organization-workspace-design.css';
 
-export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,lang,busy,onRefresh,onAdd,onSaveEdit,initialJob='',target,memory,onReturn}:{
+export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,lang,busy,onRefresh,onAdd,onSaveEdit,initialJob='',target,memory,onReturn,onCandidateSearch}:{
   jobs:OrganizationJob[];apps:Application[];orgId:string;orgKind:string;userId:string;role:string;lang:'he'|'en';busy:boolean;
   onRefresh:()=>Promise<void>;onAdd?:()=>void;onSaveEdit?:(id:string,values:JobEditorValues)=>Promise<boolean>;initialJob?:string;
-  target?:HiringTarget;memory:RecruitmentListMemory;onReturn?:()=>void;
+  target?:HiringTarget;memory:RecruitmentListMemory;onReturn?:()=>void;onCandidateSearch?:(job:OrganizationJob)=>void;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [selected,setSelected]=useState(target?.jobId||(memory.jobs?memory.jobs.selected:initialJob));
@@ -126,6 +126,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
           <div><h1 ref={heading} tabIndex={-1} dir="auto">{job.title}</h1><div className="organizationJobHeaderMeta">
             {job.location&&<span dir="auto">{job.location}</span>}<span className="badge" data-job-status={job.status==='closed'?'closed':'open'}>{statusLabel(job)}</span>          </div></div>
           <div className="organizationJobActions">
+            {!editing&&onCandidateSearch&&<button type="button" onClick={()=>onCandidateSearch(job)}>{t('חיפוש מועמדים למשרה','Find candidates for this job')}</button>}
             {onSaveEdit&&!editing&&<button type="button" onClick={()=>{setTab('details');setEditingId(job.id)}}>{t('עריכת משרה','Edit job')}</button>}
             {!editing&&job.is_public===true&&job.status==='open'&&<OrganizationJobSharing key={job.id} job={job} lang={lang}/>}
             {!editing&&job.is_public===false&&<TestApplicationDelete
