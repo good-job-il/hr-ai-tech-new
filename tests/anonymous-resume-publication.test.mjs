@@ -98,6 +98,17 @@ test('anonymous resumes require candidate consent and review of the exact revisi
     assert.equal((await search('Excel')).length,2);
     grouped=await search('Excel','google');
     assert.deepEqual(grouped,[]);
+
+    for (const [id, role_code] of [[second, 'driver'], [third, 'truck-driver']]) {
+      await actAs(pg,id);
+      await submit({...document,experience:'Planning delivery routes'},undefined,{...metadata,role_code});
+    }
+    await guest();
+    assert.deepEqual(await search('נהגים'),[]);
+    await actAs(pg,admin);
+    for (const {revision} of await queue()) await review(revision);
+    await guest();
+    assert.deepEqual((await search('נהגים')).map(row => row.role_code),['driver','truck-driver']);
   } finally {
     await pg.close();
   }
