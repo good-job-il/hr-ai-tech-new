@@ -187,11 +187,11 @@ test('registered employers see only broad role totals across organizations', asy
     assert.deepEqual(await lookup(['driver']),[]);
     await pg.exec('reset role');
     await pg.query("insert into public.career_roles(organization_id,name,created_by) values($1,'נהג',$2)",[other,agencyMember]);
-    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility)
-      values($1,$2,$2,'Interest QA','interest@fixture.local','personal')`,[other,agencyMember]);
+    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,phone,visibility)
+      values($1,$2,$2,'Interest QA','','+12025550133','personal')`,[other,agencyMember]);
     await pg.query(`insert into public.candidate_interests(candidate_id,role_id)
       select c.id,r.id from public.candidates c join public.career_roles r on r.organization_id=c.organization_id
-      where c.email='interest@fixture.local'`);
+      where c.full_name='Interest QA'`);
     for(const actor of [employer,agencyMember]){
       await actAs(pg,actor);
       assert.deepEqual(await lookup(['driver','waiter']),[{role_code:'driver',size_band:'10–19'}]);
