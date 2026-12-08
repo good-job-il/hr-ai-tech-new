@@ -33,16 +33,8 @@
 .employerSearchLinks :is(button, a) { min-block-size: 44px; }
 .employerSearchLinks a { display: inline-flex; align-items: center; }
 .employerServices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 1px solid #e5dff1; background: #fff; padding: 24px clamp(12px, 4vw, 39px); }
-.employerServices { gap: 24px; }
 .employerServices section { padding: 0 14px; }
-.employerSearchLinks { margin-block-start: 18px; }
-.employerSearchLinks button { display: inline-flex; align-items: center; gap: 8px; }
-.employerJobPicker { display: grid; gap: 6px; inline-size: min(100%, 640px); margin-block-start: 18px; font-weight: 650; color: #fff; }
-.employerJobPicker select { min-inline-size: 0; min-block-size: 46px; color: #201840; text-align: start; }
-.employerJobResults, .employerAnonymousSearch { background: #fff; border: 1px solid #e5dff1; padding: clamp(12px, 3vw, 28px); }
-.employerAnonymousSearch { border-radius: 0 0 18px 18px; }
-.employerAnonymousSearch summary { cursor: pointer; font-weight: 650; }
-.employerAnonymousSearch[open] summary { margin-block-end: 14px; }
+.employerServices section + section { border-inline-start: 1px solid #e5dff1; }
 .employerServices svg { color: #6336bf; }
 .employerServices h2, .employerTrial h2 { font-size: 1.08rem; margin: 4px 0; }
 .employerServices p, .employerTrial p { color: #55506b; font-size: .89rem; line-height: 1.5; margin: 0; }

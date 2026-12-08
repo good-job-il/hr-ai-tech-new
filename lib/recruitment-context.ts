@@ -21,11 +21,6 @@ export function candidateSearchList(entry:CandidateSearchEntry,previous?:Candida
     ...(previous?.pageSize?{pageSize:previous.pageSize}:{}),...(previous?.display?{display:previous.display}:{}),
   };
 }
-export function candidateSearchFromJob(advanced:Record<string,string>,previous?:CandidateListState):CandidateListState {
-  const entry=candidateSearchList({term:'',scope:'query',openFilters:true},previous);
-  return {...entry,advanced,sort:advanced.job_title?{key:'relevance',direction:'desc'}:entry.sort};
-}
-
 export type JobListState = {query:string; status:string; visibility:string; selected:string; tab:string};
 export type BoardListState = {query:string; stage:string; view:string; rankByMatch:boolean;columns?:import('../app/recruitment-team-views').RecruitmentColumn[]};
 export type RecruitmentListMemory = {
