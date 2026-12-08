@@ -330,7 +330,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
                 value={residenceCity} onChange={event => {
                   setResidenceCity(event.target.value);
                   clearResidenceResults();
-                }} placeholder={he ? 'למשל, טמרה' : 'e.g. Tamra'}/>
+                }}/>
             </label>
             <button type="submit" form={residenceFormId} className="outlineButton"
               disabled={residenceCity.trim().length < 2 || residenceStatus === 'loading'}>
