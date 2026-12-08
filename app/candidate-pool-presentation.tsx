@@ -35,8 +35,8 @@ export function candidateEvidence(candidate:PoolCandidate, filters:Record<string
   return null;
 }
 
-export function CandidatePoolToolbar({lang,total,page,size,display,sort,hasJobRole,onSize,onDisplay,onSort,onDate}:{
-  lang:Lang;total:number|null;page:number;size:20|50;display:Display;sort:PoolSort;hasJobRole:boolean;
+export function CandidatePoolToolbar({lang,total,page,size,display,sort,hasJobRole,selectedPeriod,onSize,onDisplay,onSort,onDate}:{
+  lang:Lang;total:number|null;page:number;size:20|50;display:Display;sort:PoolSort;hasJobRole:boolean;selectedPeriod:0|7|30|null;
   onSize:(size:20|50)=>void;onDisplay:(value:Display)=>void;onSort:(value:PoolSort)=>void;onDate:(days:0|7|30)=>void;
 }){
   const he=lang==='he',t=(a:string,b:string)=>he?a:b, fmt=new Intl.NumberFormat(he?'he-IL':'en-US');
@@ -47,28 +47,31 @@ export function CandidatePoolToolbar({lang,total,page,size,display,sort,hasJobRo
     ...candidateColumns.map(([key,a,b]):[CandidateColumn,string,string]=>[key,a,b]),
   ];
   return <div className="candidatePoolToolbar">
-    <p role="status">{total===null?t('טוען תוצאות…','Loading results…'):
-      total===0?t('0 תוצאות','0 results'):
-      t(`${fmt.format(page*size+1)}–${fmt.format(Math.min(total,(page+1)*size))} מתוך ${fmt.format(total)} תוצאות`,
-        `${fmt.format(page*size+1)}–${fmt.format(Math.min(total,(page+1)*size))} of ${fmt.format(total)} results`)}</p>
-    <div className="orgToolbar">
-      <label>{t('תוצאות לעמוד','Results per page')}<select value={size} onChange={e=>onSize(e.target.value==='50'?50:20)}><option>20</option><option>50</option></select></label>
-      <label>{t('מיון','Sort')}<select value={sort.key} onChange={e=>{
+    <div className="candidatePoolToolbarMain">
+      <p className="candidatePoolResultCount" role="status">{total===null?t('טוען תוצאות…','Loading results…'):
+        total===0?t('0 תוצאות','0 results'):
+        <><bdi dir="ltr">{fmt.format(page*size+1)}–{fmt.format(Math.min(total,(page+1)*size))}</bdi> {t('מתוך','of')} <bdi>{fmt.format(total)}</bdi> {t('תוצאות','results')}</>}</p>
+      <div className="candidatePoolControls">
+        <label>{t('מיון','Sort')}<select value={sort.key} onChange={e=>{
         const key=e.target.value as CandidatePoolSort;
         onSort({key,direction:['source_updated_at','updated_at','created_at','relevance'].includes(key)?'desc':'asc'});
-      }}>{sorts.map(([key,a,b])=><option key={key} value={key} disabled={key==='relevance'&&!hasJobRole}>{key==='relevance'&&!hasJobRole?t('התאמה — נדרש תפקיד בחיפוש','Relevance — enter a job role'):t(a,b)}</option>)}</select></label>
-      <button type="button" onClick={()=>onSort({...sort,direction:sort.direction==='asc'?'desc':'asc'})}>
-        {sort.direction==='asc'?t('סדר עולה','Ascending'):t('סדר יורד','Descending')}
-      </button>
-      <label>{t('תצוגה','Display')}<select value={display} onChange={e=>onDisplay(e.target.value==='detailed'?'detailed':'compact')}>
-        <option value="compact">{t('קומפקטית','Compact')}</option><option value="detailed">{t('מפורטת','Detailed')}</option>
-      </select></label>
+        }}>{sorts.map(([key,a,b])=><option key={key} value={key} disabled={key==='relevance'&&!hasJobRole}>{key==='relevance'&&!hasJobRole?t('התאמה (נדרש תפקיד)','Relevance (requires a role)'):t(a,b)}</option>)}</select></label>
+        <button className="candidatePoolDirection" type="button" onClick={()=>onSort({...sort,direction:sort.direction==='asc'?'desc':'asc'})}>
+          <span aria-hidden="true">{sort.direction==='asc'?'↑':'↓'}</span> {sort.direction==='asc'?t('סדר עולה','Ascending'):t('סדר יורד','Descending')}
+        </button>
+        <label>{t('תצוגה','Display')}<select value={display} onChange={e=>onDisplay(e.target.value==='detailed'?'detailed':'compact')}>
+          <option value="compact">{t('קומפקטית','Compact')}</option><option value="detailed">{t('מפורטת','Detailed')}</option>
+        </select></label>
+        <label>{t('תוצאות לעמוד','Results per page')}<select value={size} onChange={e=>onSize(e.target.value==='50'?50:20)}><option>20</option><option>50</option></select></label>
+      </div>
     </div>
-    <div className="orgToolbar" aria-label={t('עדכון קורות החיים במקור','Resume updated at source')}>
+    <div className="candidatePoolDateRow">
       <span>{t('עדכון קורות החיים במקור','Resume updated at source')}</span>
-      <button type="button" onClick={()=>onDate(0)}>{t('כל התקופות','All time')}</button>
-      <button type="button" onClick={()=>onDate(7)}>{t('7 ימים','7 days')}</button>
-      <button type="button" onClick={()=>onDate(30)}>{t('30 יום','30 days')}</button>
+      <div className="candidatePoolDateChoices" role="group" aria-label={t('עדכון קורות החיים במקור','Resume updated at source')}>
+        {([[0,'כל התקופות','All time'],[7,'7 ימים','7 days'],[30,'30 יום','30 days']] as const).map(([days,heLabel,enLabel])=>
+          <button key={days} type="button" aria-pressed={selectedPeriod===days} onClick={()=>onDate(days)}>{t(heLabel,enLabel)}</button>)}
+      </div>
+      {selectedPeriod===null&&<small>{t('טווח מותאם','Custom range')}</small>}
     </div>
   </div>;
 }

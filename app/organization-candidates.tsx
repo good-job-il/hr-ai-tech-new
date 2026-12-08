@@ -74,10 +74,16 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    else if((page+1)*pageSize<(count??0)){nextPage.current=page+1;G(page+1);}
  }
  const selectedIndex=rows.findIndex(candidate=>candidate.id===selected?.id);
- function applyDate(days:0|7|30){
+ function sourcePeriodStart(days:0|7|30){
+   if(!days)return '';
    const date=new Date();
-   if(days)date.setUTCDate(date.getUTCDate()-(days-1));
-   const since=days?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(date):'';
+   date.setUTCDate(date.getUTCDate()-(days-1));
+   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+ }
+ const sourcePeriod=advanced.source_updated_until?null:
+   ([0,7,30] as const).find(days=>sourcePeriodStart(days)===(advanced.source_updated_since??''))??null;
+ function applyDate(days:0|7|30){
+   const since=sourcePeriodStart(days);
    ADV(previous=>({...previous,source_updated_since:since,source_updated_until:''}));G(0);
  }
  function showAction(type:PoolAction,candidate:Candidate){
@@ -109,7 +115,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    filters={Object.fromEntries(Object.entries({...advanced,query:search,pool}).filter(([key])=>key!=='created_after'))}
    onApply={f=>{const {query:term='',pool:scope='all',...rest}=f;Q(term);S(term);P(scope);ADV(rest);G(0)}}/>}
  <div className={'orgPoolLayout '+(cardOpen?'historyMode':panel==='import'?'importMode':panel?'withInspector':'')}><div className="orgTablePanel" hidden={cardOpen}>
-   <CandidatePoolToolbar lang={lang} total={rowsAreCurrent?count:null} page={page} size={pageSize} display={display} sort={sort} hasJobRole={hasJobRole}
+   <CandidatePoolToolbar lang={lang} total={rowsAreCurrent?count:null} page={page} size={pageSize} display={display} sort={sort} hasJobRole={hasJobRole} selectedPeriod={sourcePeriod}
      onSize={size=>{setPageSize(size);G(0)}} onDisplay={setDisplay}
      onSort={value=>{SORT(value);G(0)}} onDate={applyDate}/>
    {actionMessage&&<p role="status">{actionMessage}</p>}

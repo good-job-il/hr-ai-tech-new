@@ -1,7 +1,28 @@
-.candidatePoolToolbar{display:grid;gap:.65rem;margin:1rem 0}
-.candidatePoolToolbar>p{font-weight:700;margin:0}
-.candidatePoolToolbar .orgToolbar{justify-content:flex-start;align-items:end}
-.candidatePoolToolbar label{display:grid;gap:.25rem}
+.candidatePoolToolbar {
+  container-type:inline-size;
+  padding:clamp(12px, 2vw, 20px);
+  background:var(--brand-surface);
+  border-block-end:1px solid var(--brand-line);
+}
+.candidatePoolToolbarMain { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:14px 20px; }
+.candidatePoolResultCount { margin:0; align-self:center; color:var(--brand-ink); font-weight:700; font-variant-numeric:tabular-nums; }
+.candidatePoolControls { display:grid; flex:1 1 27rem; max-inline-size:34rem; grid-template-columns:minmax(8rem,1.6fr) auto minmax(6rem,1fr) minmax(5rem,1fr); align-items:end; gap:8px; }
+.candidatePoolControls label { display:grid; min-inline-size:0; gap:5px; margin:0; color:var(--brand-muted); font-size:.8rem; }
+.candidatePoolControls select { inline-size:100%; min-inline-size:0; margin:0; text-overflow:ellipsis; }
+.candidatePoolToolbar .candidatePoolControls :is(button,select) { min-block-size:44px; }
+.candidatePoolDirection { white-space:nowrap; }
+.candidatePoolDirection span { color:var(--brand-violet); font-weight:700; }
+.candidatePoolDateRow { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding-block-start:12px; margin-block-start:14px; border-block-start:1px solid var(--brand-line); }
+.candidatePoolDateRow > span,.candidatePoolDateRow > small { color:var(--brand-muted); font-size:.82rem; }
+.candidatePoolDateChoices { display:flex; flex-wrap:wrap; gap:5px; }
+.candidatePoolDateChoices button { min-block-size:36px; padding:6px 12px; white-space:nowrap; }
+.candidatePoolDateChoices button[aria-pressed=true] { color:#5126ab; background:var(--brand-soft); border-color:#c9b8ee; font-weight:650; }
+@container (max-width:530px) {
+  .candidatePoolControls { max-inline-size:none; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .candidatePoolDirection { justify-self:stretch; }
+  .candidatePoolDateRow > span { inline-size:100%; }
+  .candidatePoolDateChoices button { min-block-size:44px; }
+}
 .candidatePoolDetailed{display:grid;gap:.6rem}
 .candidatePoolDetailedCard{display:grid;gap:.5rem}
 .candidatePoolDetailedCard p,.candidatePoolEvidence{margin:0}
