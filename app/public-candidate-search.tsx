@@ -13,7 +13,7 @@ import './public-candidate-search.css';
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
-type RoleMatches = {role_code: string; size_band: string};
+type RolePage = {rows: {role_code:string; experience_band: keyof typeof bands | null}[]; total:number};
 type PublicResult = Summary & {skill_codes: string[]; education_code: string | null; document_key: string | null};
 type CandidateSummary = Summary & {
   previous_role_codes: string[]; skill_codes: string[]; employer_codes: string[]; education_code: string;
@@ -137,10 +137,12 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [results, setResults] = useState<{
     rows: PublicResult[]; hasMore: boolean; page: number; grouped: boolean;
-    roleMatches: RoleMatches[] | null; roleSearchError: boolean;
+    roleMatches: RolePage | null; rolePage: number; roleSearchError: boolean;
   } | null>(null);
   const rows = results?.rows ?? null;
   const pageHeading = useRef<HTMLParagraphElement>(null);
+  const rolePageHeading = useRef<HTMLHeadingElement>(null);
+  const number = new Intl.NumberFormat(he ? 'he-IL' : 'en');
   const searchVersion = useRef(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing'>('idle');
   const filterCount = [region, experience, skill, employer, educationCode].filter(Boolean).length + Number(matchMode !== 'all');
@@ -151,12 +153,15 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
     setStatus('idle');
   }
 
-  async function search(value: string, page = 1, fromPagination = false) {
+  async function search(value: string, page = 1, fromPagination = false, rolePage = results?.rolePage ?? 1) {
     const version = ++searchVersion.current;
     const typedEmployer = employer ? '' : publicCvEmployerCode(value);
     const employerCode = employer || typedEmployer;
     const groups = typedEmployer ? [] : publicResumeKeywordGroups(value);
-    if (!fromPagination) setResults(null);
+    if (!fromPagination) {
+      rolePage = 1;
+      setResults(null);
+    }
     if (!groups.length && !region && !experience && !skill && !employerCode && !educationCode) {
       setStatus('missing');
       return;
@@ -167,8 +172,10 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
           .filter(code => matchMode === 'any' || groups.every(group => group.codes.includes(code)))
           .map(code => code.slice(5)).slice(0, 24)
       : [];
-    const roleSearch = roleCodes.length ? db!.rpc('organization_anonymous_role_matches', {role_codes:roleCodes})
-      .then(result => ({rows:Array.isArray(result.data) ? result.data as RoleMatches[] : [], error:!!result.error}), () => ({rows:[],error:true})) : null;
+    const unavailableRolePage = {page:{rows:[],total:0},error:true};
+    const roleSearch = roleCodes.length ? db!.rpc('organization_anonymous_role_page', {role_codes:roleCodes,page_number:rolePage})
+      .then(({data,error}) => error || !Array.isArray(data?.rows) || !Number.isSafeInteger(data.total)
+        ? unavailableRolePage : {page:data as RolePage,error:false}, () => unavailableRolePage) : null;
     try {
       const {data, error} = await db!.rpc('find_public_anonymous_resume_page', {
         keyword_groups: groups, match_mode: matchMode,
@@ -180,9 +187,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
       if (version !== searchVersion.current) return;
       if (error || !Array.isArray(data?.rows) || typeof data.has_more !== 'boolean') throw new Error('Search failed');
       setResults({rows:data.rows, hasMore:data.has_more, page, grouped:!!employerCode,
-        roleMatches:roleResponse?.rows ?? null, roleSearchError:roleResponse?.error ?? false});
+        roleMatches:roleResponse?.page ?? null, rolePage, roleSearchError:roleResponse?.error ?? false});
       setStatus('idle');
-      if (fromPagination) requestAnimationFrame(() => pageHeading.current?.focus());
+      if (fromPagination) requestAnimationFrame(() => (rolePage !== results?.rolePage ? rolePageHeading : pageHeading).current?.focus());
     } catch {
       if (version === searchVersion.current) setStatus('error');
     }
@@ -273,21 +280,47 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
       {status === 'loading' && <p>{he ? 'מחפשים קורות חיים…' : 'Finding resumes…'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {status === 'missing' && <p role="status">{he ? 'הקלידו מילות חיפוש או בחרו מסנן.' : 'Enter a keyword or choose a filter.'}</p>}
-      {results?.roleMatches && <section className="publicRoleMatches">
-        <h3>{he ? 'התאמות אנונימיות לפי תפקיד' : 'Anonymous matches by role'}</h3>
-        {results.roleSearchError ? <p role="status">{he ? 'לא ניתן לטעון את ההתאמות לפי תפקיד כרגע.' : 'Role matches are temporarily unavailable.'}</p> :
-          results.roleMatches.length ? <>
-            <p>{he ? 'טווחי כמות לפי תפקיד ממאגרי המערכת.' : 'Approximate candidate counts by role across the platform.'}</p>
-            <ul className="publicCandidateResults">{results.roleMatches.map(row => {
+      {results?.roleMatches && <section className="publicRoleMatches" aria-label={he ? 'פרופילים אנונימיים' : 'Anonymous profiles'}>
+        <h3 tabIndex={-1} ref={rolePageHeading}>{he ? 'פרופילים אנונימיים' : 'Anonymous profiles'}</h3>
+        {results.roleSearchError ? <p role="status">{he ? 'לא ניתן לטעון את הפרופילים כרגע.' : 'Profiles are temporarily unavailable.'}</p> :
+          results.roleMatches.total > 0 ? <>
+            <div className="anonymousRoleResultBar">
+              <strong>{number.format(results.roleMatches.total)} {he ? 'תוצאות' : 'results'}</strong>
+              <span>{he ? '20 תוצאות בעמוד' : '20 results per page'}</span>
+            </div>
+            <ul className="publicCandidateResults">{results.roleMatches.rows.map((row,index) => {
               const role = roles.find(item => item.id === row.role_code);
               const field = role && fields.find(item => item.id === role.field);
-              return role && <li key={role.id}>
-                <h3>{withoutNiqqud(role[lang])}</h3>
-                <p>{field && withoutNiqqud(field[lang])}</p>
-                <p><bdi>{row.size_band}</bdi> {he ? 'התאמות' : 'matches'}</p>
+              const title = role && withoutNiqqud(role[lang]);
+              const experienceLabel = row.experience_band && bands[row.experience_band]?.[lang];
+              const position = (results.rolePage-1)*20+index+1;
+              return title && <li key={position}>
+                <div>
+                  <h4>{title}</h4>
+                  {field && <p>{withoutNiqqud(field[lang])}</p>}
+                  {experienceLabel && <p>{experienceLabel}</p>}
+                </div>
+                <AnonymousResumeDialog lang={lang} label={he ? 'צפייה בפרופיל אנונימי' : 'View anonymous profile'}>
+                  <div className="anonymousResumeContents">
+                    <h3>{title}</h3>
+                    {field && <p>{withoutNiqqud(field[lang])}</p>}
+                    {experienceLabel && <section>
+                      <h4>{he ? 'ניסיון תעסוקתי' : 'Work experience'}</h4>
+                      <p>{experienceLabel}</p>
+                    </section>}
+                    <p>{he ? 'פרופיל מקצועי משדות המאגר. קובץ המקור אינו מוצג.' : 'Professional profile from structured fields. The original resume is private.'}</p>
+                  </div>
+                </AnonymousResumeDialog>
               </li>;
             })}</ul>
-          </> : <p>{he ? 'אין מספיק התאמות להצגת קבוצה בתפקיד הזה.' : 'There are too few matches to show a group for this role.'}</p>}
+            {results.roleMatches.total > 20 && <nav className="publicCandidatePagination" aria-label={he ? 'עמודי פרופילים אנונימיים' : 'Anonymous profile pages'}>
+              <button type="button" className="outlineButton" disabled={status === 'loading' || results.rolePage === 1}
+                onClick={() => void search(query, results.page, true, results.rolePage-1)}>{he ? 'לעמוד הקודם' : 'Previous page'}</button>
+              <span>{he ? 'עמוד' : 'Page'} {number.format(results.rolePage)} / {number.format(Math.ceil(results.roleMatches.total/20))}</span>
+              <button type="button" className="outlineButton" disabled={status === 'loading' || results.rolePage*20 >= results.roleMatches.total}
+                onClick={() => void search(query, results.page, true, results.rolePage+1)}>{he ? 'לעמוד הבא' : 'Next page'}</button>
+            </nav>}
+          </> : <p>{he ? 'לא נמצאו פרופילים אנונימיים להצגה בתפקיד הזה.' : 'No anonymous profiles can be displayed for this role.'}</p>}
       </section>}
       {results?.grouped && !employer && <p className="publicCandidateFeedback">{he ?
         'חיפוש לפי חברה קודמת מציג קבוצות של שלושה מועמדים תואמים לפחות.' :
@@ -310,7 +343,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false}: {lang:
             {row.document_key && <PublicResumeButton lang={lang} documentKey={row.document_key}/>}
           </li>;
         })}
-      </ul> : <p className="publicCandidateFeedback">{he ? 'לא נמצאו קורות חיים שפורסמו לחיפוש הזה. נסו מילות חיפוש אחרות או הרחיבו את המסננים.' : 'No published resumes match. Try different keywords or broaden your filters.'}</p>)}
+      </ul> : !results?.roleMatches?.total && <p className="publicCandidateFeedback">{he ? 'לא נמצאו קורות חיים שפורסמו לחיפוש הזה. נסו מילות חיפוש אחרות או הרחיבו את המסננים.' : 'No published resumes match. Try different keywords or broaden your filters.'}</p>)}
       {results && (results.page > 1 || results.hasMore) && <nav className="publicCandidatePagination" aria-label={he ? 'עמודי תוצאות' : 'Search result pages'}>
         <button type="button" className="outlineButton" disabled={status === 'loading' || results.page === 1}
           onClick={() => void search(query, results.page - 1, true)}>{he ? 'לעמוד הקודם' : 'Previous page'}</button>

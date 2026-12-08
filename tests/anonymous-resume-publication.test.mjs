@@ -167,6 +167,7 @@ test('registered employers see only broad role totals across organizations', asy
   const pg=await testDatabase();
   const [org,other,employer,agencyMember,candidate,suspended,unverified]=Array.from({length:7},randomUUID);
   const lookup=async codes=>(await pg.query('select public.organization_anonymous_role_matches($1::text[]) result',[codes])).rows[0].result;
+  const page=async(codes,number)=>(await pg.query('select public.organization_anonymous_role_page($1::text[],$2) result',[codes,number])).rows[0].result;
   try {
     for (const [i,actor] of [employer,agencyMember,candidate,suspended,unverified].entries()) {
       await pg.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
@@ -206,6 +207,25 @@ test('registered employers see only broad role totals across organizations', asy
     }
     await pg.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon");
     await assert.rejects(lookup(['driver']),/permission denied/);
+    await assert.rejects(page(['driver'],1),/permission denied/);
+    await pg.exec('reset role');
+    await pg.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility,headline,experience_years)
+      select $1,$2,$2,'Private fixture '||i,'page-'||i||'@fixture.local','personal','נהג משאית',case when i<=10 then 5 else 2 end
+      from generate_series(1,15) i`,[other,agencyMember]);
+    await actAs(pg,employer);
+    const first=await page(['driver','truck-driver','waiter'],1), second=await page(['driver','truck-driver'],2);
+    assert.equal(first.total,25);
+    assert.equal(second.total,25);
+    assert.equal(first.rows.length,20);
+    assert.equal(second.rows.length,5);
+    assert.deepEqual(await page(['driver','truck-driver'],3),{total:25,rows:[]});
+    const all=[...first.rows,...second.rows];
+    assert(all.every(row=>Object.keys(row).sort().join(',')==='experience_band,role_code'));
+    assert.equal(all.filter(row=>row.role_code==='truck-driver').length,15);
+    assert(all.every(row=>row.experience_band===null));
+    await actAs(pg,candidate);
+    await assert.rejects(page(['driver'],1),/EMPLOYER_ACCOUNT_REQUIRED/);
+
   } finally {
     await pg.close();
   }

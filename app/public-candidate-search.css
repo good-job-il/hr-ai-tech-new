@@ -161,3 +161,10 @@
 .publicRoleMatches { margin-block-start: 16px; border-block-start: 1px solid #e5dff1; padding-block-start: 14px; }
 .publicRoleMatches h3 { margin: 0 0 5px; }
 .publicRoleMatches p { margin: 5px 0 9px; }
+
+.anonymousRoleResultBar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-block:10px; }
+.anonymousRoleResultBar > span { color:#514765; font-size:.9rem; }
+.publicRoleMatches .publicCandidateResults { grid-template-columns:minmax(0,1fr); }
+.publicRoleMatches .publicCandidateResults > li { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+.publicRoleMatches h4 { margin:0; font-size:1.06rem; }
+.publicRoleMatches .publicCandidateResults .outlineButton { margin:0; }
