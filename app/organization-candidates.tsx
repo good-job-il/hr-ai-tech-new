@@ -23,6 +23,9 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  const [actionMessage,setActionMessage]=useState('');
  const [noteCounts,setNoteCounts]=useState<Record<string,number>>({});
  const nextPage=useRef<number|null>(null);
+ const requestKey=JSON.stringify([org.id,userId,page,pool,search,advanced,sort.key,sort.direction,lang,pageSize]);
+ const [loadedKey,setLoadedKey]=useState('');
+ const rowsAreCurrent=loadedKey===requestKey&&query===search;
  useEffect(()=>{if(query===search)return;const timer=setTimeout(()=>{S(query);G(0)},250);return()=>clearTimeout(timer)},[query,search]);
  useEffect(()=>{if(memory)memory.candidates={query,pool,advanced,page,sort,section,advancedOpen,pageSize,display}},[memory,query,pool,advanced,page,sort,section,advancedOpen,pageSize,display]);
  async function load(){const version=++sequence.current;activeRequest.current?.abort();const controller=new AbortController();activeRequest.current=controller;const started=performance.now();L(true);E('');const r=await requestCandidatePool(db!,{org:org.id,filters:{...advanced,query:search,pool:candidatePoolScope(org.kind,pool),sort_by:sort.key,sort_direction:sort.direction,ui_lang:lang,page_size:String(pageSize)},page},controller.signal);if(version!==sequence.current||controller.signal.aborted)return;RI({ms:Math.round(performance.now()-started),status:r.status,code:r.error?.code});L(false);if(r.error){
@@ -30,7 +33,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    E(t('טעינת המאגר נכשלה.','Unable to load candidate pool.'));
  }else{
    const nextRows:Candidate[]=r.data.rows??[];
-   R(nextRows);C(r.data.count);
+   R(nextRows);C(r.data.count);setLoadedKey(requestKey);
    if(nextPage.current===page){
      nextPage.current=null;
      if(nextRows[0])openCard(nextRows[0],tab==='professional'?'professional':'details');
@@ -64,7 +67,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  }
  function openNext(){
    const index=rows.findIndex(candidate=>candidate.id===selected?.id);
-   if(index<0||loading)return;
+   if(index<0||loading||!rowsAreCurrent)return;
    if(rows[index+1])openCard(rows[index+1],tab==='professional'?'professional':'details');
    else if((page+1)*pageSize<(count??0)){nextPage.current=page+1;G(page+1);}
  }
@@ -92,7 +95,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    return()=>{active=false};
  },[org.id,rows,actionMessage]);
  const selectedCanEdit=!!selected&&cap.can('candidates.write')&&(cap.can('candidates.all')||selected.owner_id===userId);
- return <section className={cardOpen?"orgCandidates historyWorkspace":"orgCandidates"} aria-busy={loading} data-pool-request-ms={requestInfo.ms} data-pool-status={requestInfo.status} data-pool-error-code={requestInfo.code}>{cardOpen&&<div className="orgToolbar"><button className="candidateHistoryBack" onClick={()=>{X(null);F('')}}>{t('חזרה למאגר המועמדים','Back to candidate pool')}</button>{section==='pool'&&selectedIndex>=0&&<button type="button" disabled={loading||(selectedIndex===rows.length-1&&(page+1)*pageSize>=(count??0))} onClick={openNext}>{t('למועמד הבא','Next candidate')}</button>}</div>}<div className="orgPageHeading" hidden={cardOpen}><div><span className="eyebrow">{t('מאגר הארגון','Organization pool')}</span><h1>{t('מועמדים','Candidates')}</h1><p>{count===null?t('טוען את המאגר…','Loading pool…'):`${count.toLocaleString(he?'he-IL':'en-US')} ${count===1?t('רשומה נגישה בתוצאות','accessible record in results'):t('רשומות נגישות בתוצאות','accessible records in results')}`}</p></div><div className="orgToolbar">{cap.can('candidates.write')&&<><button className="gradientButton" onClick={()=>{F('new');X(null)}}>+ {t('הוספת מועמד','Add candidate')}</button><button onClick={()=>{F('import');X(null)}}>{t('ייבוא ומעבר','Import and migrate')}</button></>}<CandidateColumnSettings org={org.id} userId={userId} lang={lang} onChange={COLS}/><CandidateExport org={org.id} lang={lang}/></div></div>
+ return <section className={cardOpen?"orgCandidates historyWorkspace":"orgCandidates"} aria-busy={loading||(!error&&!rowsAreCurrent)} data-pool-request-ms={requestInfo.ms} data-pool-status={requestInfo.status} data-pool-error-code={requestInfo.code}>{cardOpen&&<div className="orgToolbar"><button className="candidateHistoryBack" onClick={()=>{X(null);F('')}}>{t('חזרה למאגר המועמדים','Back to candidate pool')}</button>{section==='pool'&&selectedIndex>=0&&<button type="button" disabled={loading||!rowsAreCurrent||(selectedIndex===rows.length-1&&(page+1)*pageSize>=(count??0))} onClick={openNext}>{t('למועמד הבא','Next candidate')}</button>}</div>}<div className="orgPageHeading" hidden={cardOpen}><div><span className="eyebrow">{t('מאגר הארגון','Organization pool')}</span><h1>{t('מועמדים','Candidates')}</h1><p>{count===null?t('טוען את המאגר…','Loading pool…'):`${count.toLocaleString(he?'he-IL':'en-US')} ${count===1?t('רשומה נגישה בתוצאות','accessible record in results'):t('רשומות נגישות בתוצאות','accessible records in results')}`}</p></div><div className="orgToolbar">{cap.can('candidates.write')&&<><button className="gradientButton" onClick={()=>{F('new');X(null)}}>+ {t('הוספת מועמד','Add candidate')}</button><button onClick={()=>{F('import');X(null)}}>{t('ייבוא ומעבר','Import and migrate')}</button></>}<CandidateColumnSettings org={org.id} userId={userId} lang={lang} onChange={COLS}/><CandidateExport org={org.id} lang={lang}/></div></div>
  <div className="orgViewTabs" hidden={cardOpen}>{[['pool',t('כל המאגר','Candidate pool')],['saved',t('מועמדים שמורים','Saved candidates')],['reviews',t('בדיקות צוות','Team reviews')],['website',t('פניות מהאתר','Website inquiries')],['access',t('בקשות גישה','Access requests')],...(cap.can('reports.read')?[['duplicates',t('כפילויות ומיזוגים','Duplicates & merges')]]:[])].map(([key,label])=><button key={key} aria-pressed={section===key} onClick={()=>{V(key);F('');X(null)}}>{label}</button>)}</div>{error&&<div><p role="status" className="message">{error}</p><button disabled={loading} onClick={()=>void load()}>{t('ניסיון חוזר','Retry')}</button></div>}
  {(section==='pool'||cardOpen&&['website','saved','reviews'].includes(section))&&<><div className="orgPoolFilters" hidden={cardOpen}><label>{t('חיפוש מועמד','Search candidates')}<input placeholder={t('שם, דוא״ל או טלפון','Name, email or phone')} value={query} onChange={e=>Q(e.target.value)}/></label>{org.kind==='agency'&&<label>{t('תצוגת מאגר','Pool view')}<select value={pool} onChange={e=>{P(e.target.value);G(0)}}><option value="all">{t('כל המאגר','All accessible')}</option><option value="mine">{t('המועמדים שלי','My candidates')}</option><option value="shared">{t('משותפים','Shared')}</option><option value="personal">{t('אישיים','Personal')}</option></select></label>}</div>
  {!cardOpen&&!advancedOpen&&activeSearchTerms.length>0&&<div className="orgStageFilters" aria-label={t('מסנני חיפוש פעילים','Active search filters')}>{activeSearchTerms.map(([key,label])=><span className="badge" key={key}>{label} · <bdi>{advanced[key]}</bdi></span>)}</div>}
@@ -104,7 +107,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    filters={Object.fromEntries(Object.entries({...advanced,query:search,pool}).filter(([key])=>key!=='created_after'))}
    onApply={f=>{const {query:term='',pool:scope='all',...rest}=f;Q(term);S(term);P(scope);ADV(rest);G(0)}}/>}
  <div className={'orgPoolLayout '+(cardOpen?'historyMode':panel==='import'?'importMode':panel?'withInspector':'')}><div className="orgTablePanel" hidden={cardOpen}>
-   <CandidatePoolToolbar lang={lang} total={count} page={page} size={pageSize} display={display} sort={sort}
+   <CandidatePoolToolbar lang={lang} total={rowsAreCurrent?count:null} page={page} size={pageSize} display={display} sort={sort}
      onSize={size=>{setPageSize(size);G(0)}} onDisplay={setDisplay}
      onSort={value=>{SORT(value);G(0)}} onDate={applyDate}/>
    {actionMessage&&<p role="status">{actionMessage}</p>}
@@ -112,7 +115,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      candidate={poolAction.candidate} org={org.id} user={userId} lang={lang} jobs={jobs} people={members}
      onCancel={()=>setPoolAction(null)} onDone={label=>{setActionMessage(label);setPoolAction(null)}}/>}
    <div className={display==='detailed'?'candidatePoolDetailed':'candidatePoolDetailed candidatePoolSearchMobile'}>
-     {rows.map(candidate=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} onOpen={()=>openCard(candidate)}>
+     {rowsAreCurrent&&rows.map(candidate=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} onOpen={()=>openCard(candidate)}>
        {rowActions(candidate)}
      </CandidatePoolDetail>)}
    </div>
@@ -120,7 +123,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      <table><thead><tr>{columns.map(key=><th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
        <button className="candidateSortButton" onClick={()=>{SORT({key,direction:sort.key===key&&sort.direction==='asc'?'desc':'asc'});G(0)}}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>
      </th>)}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
-       {rows.map(candidate=><tr key={candidate.id}>
+       {rowsAreCurrent&&rows.map(candidate=><tr key={candidate.id}>
          {columns.map(key=><td key={key}>{key==='name'?<>
            <button className="candidateNameButton" onClick={()=>openCard(candidate)}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
            <CandidateMatch candidate={candidate} filters={advanced}/>
@@ -132,14 +135,14 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
        </tr>)}
      </tbody></table>
    </div>
-   {loading&&<p role="status">{t('טוען…','Loading…')}</p>}
-   {!loading&&!rows.length&&<div className="orgEmpty"><UiIcon name="team" size={32}/>
+   {(loading||(!error&&!rowsAreCurrent))&&<p role="status">{t('טוען…','Loading…')}</p>}
+   {!loading&&rowsAreCurrent&&!rows.length&&<div className="orgEmpty"><UiIcon name="team" size={32}/>
      <h2>{search||pool!=='all'||Object.values(advanced).some(Boolean)?t('אין מועמדים התואמים לסינון','No candidates match these filters'):t('אין מועמדים זמינים לחיפוש','No candidates available for search')}</h2>
      <p>{t('תוצאות החיפוש מוצגות לפי ההרשאות שלך במרחב העבודה.','Search results follow your workspace permissions.')}</p>
    </div>}
-   <div className="orgPagination"><button disabled={page===0||loading} onClick={()=>G(page-1)}>{t('הקודם','Previous')}</button>
+   <div className="orgPagination"><button disabled={page===0||loading||!rowsAreCurrent} onClick={()=>G(page-1)}>{t('הקודם','Previous')}</button>
      <span>{page+1} / {Math.max(1,Math.ceil((count??0)/pageSize))}</span>
-     <button disabled={loading||(page+1)*pageSize>=(count??0)} onClick={()=>G(page+1)}>{t('הבא','Next')}</button>
+     <button disabled={loading||!rowsAreCurrent||(page+1)*pageSize>=(count??0)} onClick={()=>G(page+1)}>{t('הבא','Next')}</button>
    </div>
  </div>
  {(selected||panel)&&<aside className={'candidateInspector '+(cardOpen?'historyInspector':'')} aria-label={t('כרטיס מועמד ופעולות','Candidate details and actions')}><button className="inspectorClose" onClick={()=>{X(null);F('')}}>{t('סגירה','Close')} ×</button>
