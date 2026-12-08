@@ -212,14 +212,14 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     setResidenceStatus('idle');
   }
 
-  async function searchResidence(page = 1) {
+  async function searchResidence(page = 1, role = query) {
     const city = residenceCity.trim();
     if (!residenceSearch || city.length < 2 || !db) return;
     clearResults();
     const version = ++residenceVersion.current;
     setResidenceStatus('loading');
     const {data, error} = await db.rpc('search_good_job_anonymous_residence', {
-      city, page_number: page,
+      city, page_number: page, job_title: role.trim() || null,
     });
     if (version !== residenceVersion.current) return;
     if (error || !Array.isArray(data?.rows) || !Number.isSafeInteger(data.total)) {
@@ -298,7 +298,8 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       onSubmit={event => {event.preventDefault(); void searchResidence();}}/>}
     <form role="search" aria-label={he ? 'חיפוש קורות חיים אנונימיים' : 'Search anonymous resumes'} onSubmit={event => {
       event.preventDefault();
-      void search(query);
+      if (residenceSearch && residenceCity.trim().length >= 2) void searchResidence();
+      else void search(query);
     }}>
       <fieldset disabled={status === 'loading'}>
         <div className="publicCandidateSearchRow">
@@ -306,7 +307,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
             {he ? 'תפקיד או מילות מפתח' : 'Role or keywords'}
             <input type="search" dir={he ? 'rtl' : 'ltr'} maxLength={120}
               placeholder={he ? 'למשל, ניתוח נתונים, Excel' : 'e.g. Data analysis, Excel'}
-              value={query} onChange={event => { setQuery(event.target.value); clearResults(); }}/>
+              value={query} onChange={event => { setQuery(event.target.value); clearResults(); clearResidenceResults(); }}/>
           </label>
           <button type="button" className="outlineButton publicCandidateFilterButton"
             aria-controls={filtersId} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
@@ -333,7 +334,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
             </label>
             <button type="submit" form={residenceFormId} className="outlineButton"
               disabled={residenceCity.trim().length < 2 || residenceStatus === 'loading'}>
-              {he ? 'חיפוש בעיר במאגר הארגון' : 'Search city in organization pool'}
+              {he ? 'חיפוש במאגר הארגון' : 'Search organization pool'}
             </button>
           </div>}
           <CatalogSelect label={he ? 'כישור מקצועי' : 'Skill'} empty={he ? 'כל הכישורים' : 'Any skill'}
@@ -381,6 +382,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     </p>}
     {residenceSearch && residencePage && <section className="publicRoleMatches" aria-live="polite">
       <h3>{he ? 'תוצאות אנונימיות ממאגר הארגון' : 'Anonymous results from the organization pool'}</h3>
+      <p>{[query.trim(), residenceCity.trim()].filter(Boolean).join(" · ")}</p>
       <div className="anonymousRoleResultBar">
         <strong>{number.format(residencePage.total)} {he ? 'תוצאות' : 'results'}</strong>
       </div>

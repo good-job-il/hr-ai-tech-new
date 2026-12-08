@@ -61,10 +61,20 @@ test('only authorized origin-team members can discover the approved private impo
       assert.deepEqual(await anonymousResidence(' טמרה ',page),{total:67,rows:Array(size).fill({experience_band:'four-to-six'})});
     }
     assert.deepEqual(await anonymousResidence('חיפה'),{total:0,rows:[]});
+    await db.exec('reset role');
+    await db.query("update public.candidates set headline='נהג משאית' where id in ($1,$2)",[shared,foreign]);
+    await db.query("update public.candidates set previous_roles='נהג חלוקה' where id=$1",[outsideBatch]);
+    await db.query("update public.candidates set city='חיפה',headline='נהג' where organization_id=$1 and full_name='Synthetic 64'",[org]);
+    await actAs(db, staff);
+    const combined=(city,role)=>db.query('select public.search_good_job_anonymous_residence($1,1,$2) as result',[city,role]).then(({rows})=>rows[0].result);
+    assert.deepEqual(await combined('טמרה','נהג'),{total:2,rows:Array(2).fill({experience_band:'four-to-six'})});
+    assert.deepEqual(await combined('חיפה','נהג'),{total:1,rows:[{experience_band:'four-to-six'}]});
+    assert.deepEqual(await combined('טמרה','חשמלאי'),{total:0,rows:[]});
     await assert.rejects(anonymousResidence('טמ%'),error=>error.code==='22023');
     for (const unauthorized of [viewer,suspended,agencyUser,employerUser]) {
       await actAs(db, unauthorized);
       await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');
+      await assert.rejects(combined('טמרה','נהג'),error=>error.code==='42501');
     }
     await db.exec('reset role; set role anon');
     await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');
