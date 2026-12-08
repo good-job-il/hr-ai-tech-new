@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {actAs,testDatabase} from './support/database.mjs';
 import {publicCvEmployerCode,publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
 
-test('anonymous resumes require candidate consent and review of the exact revision', async () => {
+test('anonymous resume submissions without separate approval require review of the exact revision', async () => {
   const pg=await testDatabase();
   const [author,admin,outsider,unverified,second,third]=Array.from({length:6},randomUUID);
   const metadata={role_code:'operations-manager',region_code:'center',experience_band:'seven-plus',
@@ -15,8 +15,8 @@ test('anonymous resumes require candidate consent and review of the exact revisi
   const search=(text,employer=null,mode='all')=>get('select public.find_public_anonymous_resumes($1::jsonb,$2,null,null,null,$3,null) result',
     [JSON.stringify(publicResumeKeywordGroups(text)),mode,employer]);
   const doc=key=>get('select public.read_public_anonymous_resume($1) result',[key]);
-  const submit=(body=document, consent='2026-12-full-anonymous-v1', meta=metadata)=>pg.query(
-    'select public.submit_anonymous_resume($1,$2,$3)',[JSON.stringify(meta),JSON.stringify(body),consent]);
+  const submit=(body=document, meta=metadata)=>pg.query(
+    'select public.submit_anonymous_resume($1,$2)',[JSON.stringify(meta),JSON.stringify(body)]);
   const mine=()=>get('select public.my_anonymous_resume() result');
   const queue=()=>get('select public.anonymous_resume_review_queue() result');
   const review=(revision,approve=true)=>pg.query('select public.review_anonymous_resume($1,$2)',[revision,approve]);
@@ -34,17 +34,21 @@ test('anonymous resumes require candidate consent and review of the exact revisi
     await actAs(pg,unverified);
     await assert.rejects(submit(),/VERIFIED_CANDIDATE_REQUIRED/);
     await actAs(pg,author);
-    await assert.rejects(submit(document,'2026-12-08-public-cv-v1'),/CONSENT_REQUIRED/);
     for (const bad of ['test@example.com','https://fixture.local/cv','050-111-2222','LinkedIn','name\u200b surname','example.com']) {
       await assert.rejects(submit({...document,experience:bad}),/IDENTIFIERS/);
     }
     await assert.rejects(submit({...document,file_path:'private.pdf'}),/INVALID_ANONYMOUS_RESUME/);
-    await assert.rejects(submit(document,undefined,{...metadata,private_link:'https://fixture.local'}),/INVALID_ANONYMOUS_RESUME/);
+    await assert.rejects(submit(document,{...metadata,private_link:'https://fixture.local'}),/INVALID_ANONYMOUS_RESUME/);
     await assert.rejects(submit({...document,experience:{html:'hidden'}}),/INVALID_ANONYMOUS_RESUME/);
     await assert.rejects(submit({profile:'intro'}),/NEEDS_CONTENT/);
-    await assert.rejects(submit(document,undefined,{...metadata,skill_codes:['a@fixture.local']}),/INVALID_ANONYMOUS_RESUME/);
+    await assert.rejects(submit(document,{...metadata,skill_codes:['a@fixture.local']}),/INVALID_ANONYMOUS_RESUME/);
     await submit();
     assert.equal((await mine()).status,'pending');
+    await pg.exec('reset role');
+    const audit=(await pg.query('select consent_version, consented_at, submitted_at from public.anonymous_resume_publications where user_id=$1',[author])).rows[0];
+    assert.equal(audit.consent_version,null);
+    assert.equal(audit.consented_at,null);
+    assert.ok(audit.submitted_at);
     await actAs(pg,outsider);
     assert.equal(await mine(),null);
     await assert.rejects(queue(),/Not permitted/);
@@ -101,7 +105,7 @@ test('anonymous resumes require candidate consent and review of the exact revisi
 
     for (const [id, role_code] of [[second, 'driver'], [third, 'truck-driver']]) {
       await actAs(pg,id);
-      await submit({...document,experience:'Planning delivery routes'},undefined,{...metadata,role_code});
+      await submit({...document,experience:'Planning delivery routes'},{...metadata,role_code});
     }
     await guest();
     assert.deepEqual(await search('נהגים'),[]);

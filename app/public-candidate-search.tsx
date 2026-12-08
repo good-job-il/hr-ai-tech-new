@@ -3,7 +3,7 @@
 import {type FormEvent, useEffect, useId, useRef, useState} from 'react';
 import {fields, roles} from '../lib/career-taxonomy.mjs';
 import {catalog, cvSummarySuggestions, publicCvEmployerCode, publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
-import {anonymousResumeConsent, emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocument} from '../lib/anonymous-resume';
+import {emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocument} from '../lib/anonymous-resume';
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
@@ -187,8 +187,8 @@ export function PublicCandidateSearch({lang}: {lang: Language}) {
     <div className="publicCandidateSearchHeading">
       <span aria-hidden="true"><UiIcon name="search" size={22}/></span>
       <div><h2>{he ? 'חיפוש בקורות חיים' : 'Search candidate resumes'}</h2>
-        <p>{he ? 'קורות חיים מלאים שמועמדים אישרו לפרסם באופן אנונימי.' :
-          'Full resumes that candidates approved for anonymous publication.'}</p></div>
+        <p>{he ? 'קורות חיים אנונימיים מלאים שעברו בדיקה לפני הפרסום.' :
+          'Full anonymous resumes reviewed before publication.'}</p></div>
     </div>
     <form role="search" aria-label={he ? 'חיפוש קורות חיים אנונימיים' : 'Search anonymous resumes'} onSubmit={event => {
       event.preventDefault();
@@ -295,7 +295,6 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
   const [summary, setSummary] = useState(emptySummary);
   const [document, setDocument] = useState<ResumeDocument>(emptyResume);
   const [publication, setPublication] = useState<'pending'|'published'|'changes_requested'|'withdrawn'|null>(null);
-  const [agreed, setAgreed] = useState(false);
   const [status, setStatus] = useState<'loading' | 'unavailable' | 'ready' | 'saving' | 'saved' | 'error'>('loading');
   const [fileStatus, setFileStatus] = useState<'idle' | 'reading' | 'review' | 'empty' | 'error'>('idle');
   const [message, setMessage] = useState<'identifiers'|'missing'|'removed'|null>(null);
@@ -346,7 +345,6 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
       const merge = (saved: string[], proposed: string[], limit: number) =>
         [...new Set([...saved, ...proposed])].slice(0, limit);
       if (found) {
-        setAgreed(false);
         setSummary(current => ({
           ...current,
           previous_role_codes: merge(current.previous_role_codes, suggested.previous_role_codes, 3),
@@ -370,7 +368,7 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!agreed || fileStatus === 'reading') return;
+    if (fileStatus === 'reading' || status === 'saving') return;
     setMessage(null);
     if (!document.experience.trim() && !document.education.trim()) {
       setMessage('missing');
@@ -380,13 +378,12 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
     setStatus('saving');
     try {
       const body = Object.fromEntries(Object.entries(document).map(([key,value]) => [key,withoutNiqqud(value).trim()]));
-      const {error} = await db!.rpc('submit_anonymous_resume', {metadata: summary, document: body, consent_version: anonymousResumeConsent});
+      const {error} = await db!.rpc('submit_anonymous_resume', {metadata: summary, document: body});
       if (error) {
         if (error.message === 'ANONYMOUS_RESUME_IDENTIFIERS') setMessage('identifiers');
         throw error;
       }
       setPublication('pending');
-      setAgreed(false);
       setStatus('saved');
     } catch {
       setStatus('error');
@@ -400,7 +397,6 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
       const {error} = await db!.rpc('withdraw_anonymous_resume');
       if (error) throw error;
       setPublication('withdrawn');
-      setAgreed(false);
       setMessage('removed');
       setStatus('ready');
     } catch {
@@ -411,17 +407,15 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
   return <section className="accountPreference candidatePublicPreference" aria-labelledby="candidate-public-preference">
     <div>
       <h2 id="candidate-public-preference">{he ? 'קורות חיים אנונימיים לפרסום' : 'Publish an anonymous resume'}</h2>
-      <p>{he ? 'לאחר בדיקה, מעסיקים יוכלו לקרוא את הגרסה שאישרתם גם בלי להתחבר. הקובץ המקורי נשאר פרטי. השמיטו שמות, פרטי קשר, מוסדות, תאריכים מדויקים ופרויקטים ייחודיים.' :
-        'After review, employers can read the version you approve without signing in. Your original file stays private. Omit names, contact details, institutions, exact dates and distinctive projects.'}</p>
+      <p>{he ? 'לאחר בדיקת האנונימיות ופרסום הגרסה ששלחתם, מעסיקים יוכלו לקרוא אותה גם בלי להתחבר. הקובץ המקורי נשאר פרטי. השמיטו שמות, פרטי קשר, מוסדות, תאריכים מדויקים ופרויקטים ייחודיים.' :
+        'Once the version you submit is reviewed for anonymity and published, employers can read it without signing in. Your original file stays private. Omit names, contact details, institutions, exact dates and distinctive projects.'}</p>
       {status === 'loading' && <p role="status">{he ? 'טוענים את הפרטים…' : 'Loading your details…'}</p>}
       {status === 'unavailable' && <p role="status">{he ? 'פרסום קורות חיים אינו זמין כרגע.' : 'Resume publishing is currently unavailable.'}</p>}
       {publication === 'published' && <p role="status">{he ? 'קורות החיים האנונימיים מופיעים באתר.' : 'Your anonymous resume is published.'}</p>}
-      {publication === 'pending' && <p role="status">{he ? 'הגרסה שאישרתם ממתינה לבדיקת אנונימיות.' : 'Your approved version is awaiting an anonymity review.'}</p>}
+      {publication === 'pending' && <p role="status">{he ? 'הגרסה ששלחתם ממתינה לבדיקת אנונימיות.' : 'Your submitted version is awaiting an anonymity review.'}</p>}
       {publication === 'changes_requested' && <p role="status">{he ? 'נדרש תיקון לפני הפרסום. בדקו אם נותרו פרטים שמאפשרים לזהות אתכם ושלחו גרסה מעודכנת.' :
         'Changes are needed before publication. Check for identifying details and submit a revised version.'}</p>}
-      {status !== 'loading' && status !== 'unavailable' && <form onSubmit={publish} onChange={event => {
-        if (!(event.target instanceof HTMLInputElement && event.target.name === 'anonymous-consent')) setAgreed(false);
-      }}>
+      {status !== 'loading' && status !== 'unavailable' && <form onSubmit={publish}>
         <fieldset disabled={status === 'saving'}>
           <RoleAndRegion lang={lang} value={summary} onChange={value => setSummary(current => ({...current, ...value}))}/>
           <label>
@@ -471,12 +465,7 @@ export function CandidatePublicSummaryPreference({lang}: {lang: Language}) {
               </button>}
             </div>
           </div>
-          <label className="publicSummaryConsent">
-            <input name="anonymous-consent" type="checkbox" required checked={agreed} onChange={event => setAgreed(event.target.checked)}/>
-            <span>{he ? 'עיינתי בגרסה הזאת ואני מאשר לפרסם אותה בעמוד הציבורי לאחר בדיקת האנונימיות.' :
-              'I reviewed this version and approve publication on the public page after the anonymity review.'}</span>
-          </label>
-          <div><button className="gradientButton" disabled={!agreed || fileStatus === 'reading'}>{he ? 'אישור ושליחה לבדיקה' : 'Approve and submit for review'}</button></div>
+          <div><button className="gradientButton" disabled={fileStatus === 'reading'}>{he ? 'שליחה לבדיקת אנונימיות' : 'Submit for anonymity review'}</button></div>
         </fieldset>
       </form>}
       {message === 'removed' && <p role="status">{he ? 'קורות החיים הוסרו מהעמוד הציבורי.' : 'Your resume was removed from the public page.'}</p>}

@@ -19,5 +19,3 @@ export type ResumeMetadata = {
 export type AnonymousResume = {metadata: ResumeMetadata; document: ResumeDocument};
 
 export const emptyResume: ResumeDocument = {profile: '', experience: '', education: '', skills: '', languages: ''};
-
-export const anonymousResumeConsent = '2026-12-full-anonymous-v1';
