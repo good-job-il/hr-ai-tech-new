@@ -109,21 +109,21 @@ function EmployerResultCard({lang,title,kind,subtitle,rows,empty,action}:{
   const details=rows?.filter(row=>row.values.length>0);
   return <li className="employerResultItem">
     <article className="employerResultCard">
-      <header className="employerResultHeader">
+      <div className="employerResultHeader">
         <AnonymousPortrait lang={lang}/>
         <div>
           {kind&&<span className="employerResultKind">{kind}</span>}
           <h3>{title}</h3>
           {subtitle&&<p>{subtitle}</p>}
         </div>
-      </header>
+      </div>
       {details?.length ? <dl className="employerResultDetails">
         {details.map(row=><div key={row.title}>
           <dt>{row.title}</dt>
           <dd>{row.values.length===1 ? row.values[0] : <ul>{row.values.map(value=><li key={value}>{value}</li>)}</ul>}</dd>
         </div>)}
       </dl> : empty&&<p className="employerResultEmpty">{empty}</p>}
-      {action&&<footer className="employerResultActions">{action}</footer>}
+      {action&&<div className="employerResultActions">{action}</div>}
     </article>
   </li>;
 }

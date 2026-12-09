@@ -223,6 +223,7 @@
 }
 .employerResultHeader {
   display: flex;
+  justify-content: flex-start;
   align-items: flex-start;
   gap: clamp(12px,2.2vw,24px);
   padding: var(--resume-inset);
