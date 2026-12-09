@@ -158,6 +158,71 @@
 
 .publicCandidatePagination { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 
+.publicHeader nav .activePublicSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #eee8ff;
+  color: #4e259f;
+}
+.employerSearchWorkspace { scroll-margin-block-start: 20px; }
+.employerSearchTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+.employerSearchTabs button {
+  min-block-size: 44px;
+  border-color: #e4def8;
+  background: #fff;
+}
+.employerSearchTabs button[aria-pressed="true"] {
+  background: #eee8ff;
+  color: #4e259f;
+  border-color: #cbb6f0;
+}
+.employerSearchJob {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  margin-block-start: 16px;
+  border: 1px solid #ded8f8;
+  border-radius: 14px;
+  background: linear-gradient(110deg,#f2e9ff,#edf4ff);
+}
+.employerSearchJob p { margin-block: 3px 0; }
+.employerSearchJob button { min-block-size: 48px; }
+.employerSearchWorkspace .publicRoleMatches .publicCandidateResults { grid-template-columns: minmax(0, 1fr); }
+.employerSearchWorkspace .publicCandidateResults li.employerProfileCard {
+  background: white;
+  border-inline-start: 4px solid #804de7;
+  flex-wrap: wrap;
+}
+.employerProfileHeading { display: flex; gap: 12px; align-items: flex-start; }
+.employerProfileIcon {
+  flex: 0 0 40px;
+  min-block-size: 40px;
+  display: grid;
+  place-items: center;
+  background: #eee8ff;
+  color: #6036b3;
+  border-radius: 10px;
+}
+.employerSearchWorkspace div.publicCandidateFeedback button { margin-inline-end: 8px; margin-block-start: 6px; }
+@media (max-width: 780px) {
+  .employerSearchJob { grid-template-columns: minmax(0,1fr) auto; }
+  .employerSearchJob > div { grid-column: 1 / -1; }
+}
+@media (max-width: 450px) {
+  .employerSearchJob { grid-template-columns: minmax(0,1fr); }
+  .employerSearchTabs button { flex: 1 1 46%; }
+}
+
 .publicRoleMatches { margin-block-start: 16px; border-block-start: 1px solid #e5dff1; padding-block-start: 14px; }
 .publicRoleMatches h3 { margin: 0 0 5px; }
 .publicRoleMatches p { margin: 5px 0 9px; }

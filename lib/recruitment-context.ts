@@ -4,7 +4,7 @@ export type CandidateListState = {
   query:string; pool:string; advanced:Record<string,string>; page:number;
   sort:{key:import('../app/candidate-column-settings').CandidatePoolSort; direction:'asc'|'desc'};
   section:string; advancedOpen:boolean;
-  pageSize?:20|50; display?:'compact'|'detailed';
+  pageSize?:20|50; display?:'compact'|'detailed'; savedSearchesOpen?:boolean;
 };
 export type CandidateSearchScope = 'query'|'experience_query'|'company'|'previous_role'|'skill';
 export type CandidateSearchEntry = {term:string;scope:CandidateSearchScope;openFilters:boolean};
