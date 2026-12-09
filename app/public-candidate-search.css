@@ -167,10 +167,6 @@
   background: #eee8ff;
   color: #4e259f;
 }
-.employerSearchHeader.publicHeader {
-  border-radius: 16px;
-  border-block-start: 3px solid #7150e2;
-}
 .employerSearchPage {
   max-inline-size: 1190px;
   margin-inline: auto;

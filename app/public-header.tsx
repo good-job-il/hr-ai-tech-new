@@ -8,15 +8,13 @@ import UiIcon from './ui-icon';
 import './site-navigation.css';
 type PublicView = 'jobs' | 'catalog' | 'companies' | 'employers' | 'employer-search' | 'employer-pricing';
 
-export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,accountView='dashboard',variant='default',view='jobs',onOpenHiringWorkspace}:{
- variant?:'default'|'tech';
+export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,accountView='dashboard',view='jobs',onOpenHiringWorkspace}:{
  view?:PublicView;
  accountView?:'dashboard'|'team'|'admin'|'client';
  lang:'he'|'en';signedIn:boolean;onTab:(tab:string)=>void;onAuth:()=>void;onLanguage:()=>void;
  onOpenHiringWorkspace?:()=>void;
 }){
  const he=lang==='he',actions=publicAccountNavigation(accountView);
- const tech=variant==='tech';
  const employerMenu=useRef<HTMLDetailsElement>(null);
  const employerMenuTrigger=useRef<HTMLElement>(null);
  const openHiringWorkspace=view==='employers'?onOpenHiringWorkspace:undefined;
@@ -28,7 +26,7 @@ export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,acco
   document.addEventListener('pointerdown',closeOnOutsidePress);
   return ()=>document.removeEventListener('pointerdown',closeOnOutsidePress);
  },[]);
- return <div className={'publicHeader'+(tech?' publicHeaderTech':view==='employer-search'?' employerSearchHeader':'')}>
+ return <div className="publicHeader">
   <a className="publicBrand" href="/" onClick={event=>{event.preventDefault();onTab('jobs')}} aria-label="hr-ai.tech"><BrandIcon/><BrandWordmark/></a>
   <nav dir={he?'rtl':'ltr'} aria-label={he?'ניווט ראשי':'Main navigation'}>
    <button onClick={()=>onTab('catalog')} aria-current={view==='catalog'?'page':undefined}>{he?'משרות':'Jobs'}</button>
@@ -54,7 +52,7 @@ export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,acco
    <button className="langButton" title={he?'שינוי שפה: English':'Switch language: עברית'} aria-label={he?'שינוי שפה: English':'Switch language: עברית'} onClick={onLanguage}><LanguageLabel lang={lang}/></button>
    <button className="outlineButton" onClick={()=>signedIn?onTab(actions.account):onAuth()}>{signedIn?(he?'החשבון שלי':'My account'):(he?'התחברות':'Sign in')}</button>
    {openHiringWorkspace
-    ? <button className="outlineButton employerWorkspaceAction" onClick={openHiringWorkspace}>{he?'פתיחת סביבת גיוס':'Open a hiring workspace'}</button>
+    ? <button className="gradientButton employerWorkspaceAction" onClick={openHiringWorkspace}>{he?'פתיחת סביבת גיוס':'Open a hiring workspace'}</button>
     : <button className="gradientButton" onClick={()=>signedIn?onTab(actions.primary):onAuth()}>{signedIn?(he?actions.he:actions.en):(he?'יצירת פרופיל':'Create profile')}</button>}
   </div>
  </div>;

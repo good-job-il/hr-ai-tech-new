@@ -3,7 +3,6 @@ import {useRef,useState,useEffect} from 'react';
 import BrandIcon from './brand-icon';
 import BrandWordmark from './brand-wordmark';
 import CareerHeroArt from './career-hero-art';
-import PublicHeader from './public-header';
 import UiIcon from './ui-icon';
 import ReferenceIcon from './reference-icon';
 import {CandidateFAQ} from './public-discovery';
@@ -11,8 +10,8 @@ import {siteLanguageCopy} from '../lib/site-language.mjs';
 import {loadCandidatePopulationCount} from '../lib/public-candidate-count';
 import type {ReactNode} from 'react';
 
-export default function Landing({lang,heroSearch,featured,onAuth,onHelp,onTab,onLanguage,signedIn,accountView='dashboard',jobCount,hiringCompanyCount,connected}:{
- accountView?:'dashboard'|'team'|'admin'|'client';lang:'he'|'en';children:ReactNode;heroSearch?:ReactNode;featured?:ReactNode;fields?:ReactNode;companies?:ReactNode;
+export default function Landing({lang,heroSearch,featured,onAuth,onHelp,onTab,onLanguage,signedIn,jobCount,hiringCompanyCount,connected}:{
+ lang:'he'|'en';children:ReactNode;heroSearch?:ReactNode;featured?:ReactNode;fields?:ReactNode;companies?:ReactNode;
  onAuth:()=>void;onHelp:()=>void;onTab:(tab:string)=>void;onLanguage:()=>void;signedIn:boolean;jobCount:number;hiringCompanyCount:number;connected:boolean;
 }){
  const tr=(he:string,en:string)=>lang==='he'?he:en;
@@ -55,7 +54,6 @@ export default function Landing({lang,heroSearch,featured,onAuth,onHelp,onTab,on
  ];
  const metrics=[['team',candidatePopulation===null?'—':candidatePopulation.toLocaleString(lang==='he'?'he-IL':'en-US'),'מועמדים במאגר','Candidates in our database'],['employers',connected?hiringCompanyCount.toLocaleString(lang==='he'?'he-IL':'en-US'):'—','חברות מגייסות','Hiring companies'],['jobs',connected?jobCount.toLocaleString(lang==='he'?'he-IL':'en-US'):'—','משרות פתוחות','Open positions'],['trophy',tr('בקרוב','Coming soon'),'שביעות רצון מועמדים','Candidate satisfaction']];
  return <div className="landing landingV2 landingTech landingPrecision" dir={siteLanguageCopy(lang).direction}>
-  <PublicHeader variant="tech" accountView={accountView} lang={lang} signedIn={signedIn} onTab={onTab} onAuth={onAuth} onLanguage={onLanguage}/>
   <section className="careerHero">
    <div className="careerHeroCopy"><span className="heroPill"><UiIcon name="career" size={14}/>{tr('פלטפורמת גיוס וקריירה בישראל','Your recruitment and career platform in Israel')}</span><h1>{tr('הקריירה שלך','Your career')}<br/><em>{tr('מתחילה כאן.','starts here.')}</em></h1>
     <p>{tr('משרות איכותיות, התאמה אישית, תהליך פשוט ומהיר —','Quality opportunities, a personal approach, a simple process —')}<br/>{tr('כל מה שצריך כדי למצוא את העבודה הבאה שלך.','everything you need to find your next job.')}</p>

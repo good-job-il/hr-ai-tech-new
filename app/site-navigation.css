@@ -1,3 +1,5 @@
+html:has(.publicHeader) { scrollbar-gutter: stable; }
+
 .publicHeader nav :is(button, a)[aria-current='page'] {
   color: #6336bf;
   text-decoration: underline;
@@ -61,5 +63,4 @@ body .publicHeader .publicEmployerMenu ul a {
   body .publicMode .publicHeader .publicActions button.gradientButton { display: inline-flex; font-size: 11px; padding: 7px 10px; min-block-size: 34px; }
   body .publicMode .publicHeader nav { justify-content: start; column-gap: 12px; row-gap: 0; }
   .publicEmployerMenu summary { font-size: 12px; }
-  body .publicHeader .publicActions .employerWorkspaceAction { grid-column: 2; }
 }
