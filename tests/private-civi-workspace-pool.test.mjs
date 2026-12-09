@@ -9,6 +9,8 @@ test('only authorized origin-team members can discover the approved private impo
   const batch = '6b1139e8-7c12-48df-8001-6fa5a844f44a';
   const [staff, viewer, suspended, agency, employer, agencyUser, employerUser, shared, personal, outsideBatch, foreign] = Array.from({ length: 11 }, randomUUID);
   const anonymousResidence = (city, page = 1) => db.query('select public.search_good_job_anonymous_residence($1,$2) as result', [city,page]).then(({rows}) => rows[0].result);
+  const residenceWindow = (city, page, role, size) =>
+    db.query('select public.search_good_job_anonymous_residence_results($1,$2,$3,$4) as result', [city,page,role,size]).then(({rows}) => rows[0].result);
   const workspace = (tenant, filter = {}) => db.query('select public.search_workspace_candidate_pool($1,$2) as result', [tenant, filter]).then(({rows})=>rows[0].result);
   try {
     await db.query(`insert into auth.users(id,email) select id,id::text||'@example.invalid' from unnest($1::uuid[]) id`, [[staff, viewer, suspended, agencyUser, employerUser]]);
@@ -60,6 +62,9 @@ test('only authorized origin-team members can discover the approved private impo
     for (const [page,size] of [[1,20],[2,20],[3,20],[4,7]]) {
       assert.deepEqual(await anonymousResidence(' טמרה ',page),{total:67,rows:Array(size).fill({experience_band:'four-to-six'})});
     }
+    for (const [page,size,length] of [[1,50,50],[2,50,17],[1,70,67],[1,100,67],[2,70,0]]) {
+      assert.deepEqual(await residenceWindow('טמרה',page,null,size),{total:67,rows:Array(length).fill({experience_band:'four-to-six'})});
+    }
     assert.deepEqual(await anonymousResidence('חיפה'),{total:0,rows:[]});
     await db.exec('reset role');
     await db.query("update public.candidates set headline='נהג משאית' where id in ($1,$2)",[shared,foreign]);
@@ -75,6 +80,7 @@ test('only authorized origin-team members can discover the approved private impo
       await actAs(db, unauthorized);
       await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');
       await assert.rejects(combined('טמרה','נהג'),error=>error.code==='42501');
+      await assert.rejects(residenceWindow('טמרה',1,'נהג',100),error=>error.code==='42501');
     }
     await db.exec('reset role; set role anon');
     await assert.rejects(anonymousResidence('טמרה'),error=>error.code==='42501');

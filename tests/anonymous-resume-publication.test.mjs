@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {actAs,testDatabase} from './support/database.mjs';
-import {publicCvEmployerCode,publicResumeKeywordGroups} from '../lib/public-cv-search.mjs';
+import {publicCvEmployerCode,publicResumeKeywordGroups,publicResumePhrase} from '../lib/public-cv-search.mjs';
 
 test('anonymous resume submissions without separate approval require review of the exact revision', async () => {
   const pg=await testDatabase();
@@ -124,6 +124,10 @@ test('public resume pages cover all eligible rows and keep company results group
   const page = async (number, employer = null, query = recruiterQuery[0]) =>
     (await pg.query("select public.find_public_anonymous_resume_page($1::jsonb,'all',null,null,null,$2,null,$3) as result",
       [query,employer,number])).rows[0].result;
+  const advanced = async (clauses, size = 20, number = 1, employer = null, days = null) =>
+    (await pg.query("select public.search_published_resume_results($1,null,null,null,$2,null,$3,$4,'relevance',$5,null,null) as result",
+      [JSON.stringify(clauses),employer,number,size,days])).rows[0].result;
+  const clause = (query,scope='resume',mode='all') => ({groups:publicResumeKeywordGroups(query),scope,mode,phrase:publicResumePhrase(query)});
   try {
     assert.equal(publicCvEmployerCode('גוגל'),'google');
     assert.equal(publicCvEmployerCode(' Google '),'google');
@@ -157,6 +161,19 @@ test('public resume pages cover all eligible rows and keep company results group
     assert.equal(company.has_more,false);
     const legacy = (await pg.query("select public.find_public_anonymous_resumes($1::jsonb,'all') as result",recruiterQuery)).rows[0].result;
     assert.deepEqual(legacy,first.rows.slice(0,12));
+    const drivers=await advanced([clause('נהגים')],50);
+    assert.equal(drivers.total,40);
+    assert.equal(drivers.rows.length,40);
+    assert(drivers.rows.every(row=>!('published_at' in row) && !('score' in row)));
+    assert.deepEqual(await advanced([clause('route','experience')]),{total:0,rows:[]});
+    assert.equal((await advanced([clause('route planning','resume','phrase'),clause('נהגים','roles')],70)).rows.length,40);
+    assert.equal((await advanced([clause('route route planning','resume','phrase')])).total,0);
+    assert.equal((await advanced([clause('route planning','resume','phrase'),clause('route','experience')],100)).total,0);
+    assert.equal((await advanced([clause('נהגים')],20,2,null,7)).rows.length,20);
+    const grouped=await advanced([],100,1,'google');
+    assert.equal(grouped.total,2);
+    assert(grouped.rows.every(row=>row.document_key===null));
+    await assert.rejects(advanced([clause('נהגים')],101),/INVALID_RESUME_SEARCH/);
     await assert.rejects(pg.query('select * from public.anonymous_resume_publications'),/permission denied/);
   } finally {
     await pg.close();
@@ -168,6 +185,7 @@ test('registered employers see only broad role totals across organizations', asy
   const [org,other,employer,agencyMember,candidate,suspended,unverified]=Array.from({length:7},randomUUID);
   const lookup=async codes=>(await pg.query('select public.organization_anonymous_role_matches($1::text[]) result',[codes])).rows[0].result;
   const page=async(codes,number)=>(await pg.query('select public.organization_anonymous_role_page($1::text[],$2) result',[codes,number])).rows[0].result;
+  const window=async(codes,number,size)=>(await pg.query('select public.organization_anonymous_role_results($1::text[],$2,$3) result',[codes,number,size])).rows[0].result;
   try {
     for (const [i,actor] of [employer,agencyMember,candidate,suspended,unverified].entries()) {
       await pg.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
@@ -204,6 +222,7 @@ test('registered employers see only broad role totals across organizations', asy
     for(const actor of [candidate,suspended,unverified]){
       await actAs(pg,actor);
       await assert.rejects(lookup(['driver']),/EMPLOYER_ACCOUNT_REQUIRED/);
+      await assert.rejects(window(['driver'],1,100),/EMPLOYER_ACCOUNT_REQUIRED/);
     }
     await pg.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon");
     await assert.rejects(lookup(['driver']),/permission denied/);
@@ -220,6 +239,9 @@ test('registered employers see only broad role totals across organizations', asy
     assert.equal(second.rows.length,5);
     assert.deepEqual(await page(['driver','truck-driver'],3),{total:25,rows:[]});
     const all=[...first.rows,...second.rows];
+    assert.deepEqual(await window(['driver','truck-driver'],1,50),{total:25,rows:all});
+    assert.deepEqual(await window(['driver','truck-driver'],2,50),{total:25,rows:[]});
+    assert.deepEqual(await window(['driver','truck-driver'],1,101),{total:0,rows:[]});
     assert(all.every(row=>Object.keys(row).sort().join(',')==='experience_band,experience_codes,previous_role_codes,role_code,workplace_codes'));
     assert.equal(all.filter(row=>row.role_code==='truck-driver').length,15);
     assert(all.every(row=>row.experience_band===null));
