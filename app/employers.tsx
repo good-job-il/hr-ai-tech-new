@@ -37,8 +37,8 @@ const plans = [
   {he:['קרדיטים לקורות חיים','לפתיחת פרטים לאחר חיפוש, לפי הרשאה ותנאי התוכנית.'], en:['Resume credits','Open candidate details after a search, subject to permissions and your plan.']},
 ];
 
-export default function Employers({lang, jobs, onStart, onPost = onStart, organizationSearch = false, residenceOrganization, onSearchJob, onCandidateTools, searchOnly = false, savedSearchOwner}: {
-  lang: 'he' | 'en'; jobs: Job[]; onStart: () => void; onPost?: () => void; organizationSearch?: boolean; residenceOrganization?: string;
+export default function Employers({lang, jobs, organizationSearch = false, residenceOrganization, onSearchJob, onCandidateTools, searchOnly = false, savedSearchOwner}: {
+  lang: 'he' | 'en'; jobs: Job[]; organizationSearch?: boolean; residenceOrganization?: string;
   onSearchJob?: (job: Job) => void;
   onCandidateTools?: (section: 'pool' | 'saved') => void;
   searchOnly?: boolean;
@@ -84,7 +84,6 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
       <h1>{he ? 'מערכת אחת.' : 'One platform.'}<br/><em>{he ? 'דרך עבודה שמתאימה לכם.' : 'A way of working that fits your team.'}</em></h1>
       <p>{he ? 'מתחילים מחשבון גיוס אחד ובוחרים איך הצוות שלכם מגייס.' :
         'Start with one hiring account and choose how your team recruits.'}</p>
-      <button className="gradientButton" type="button" onClick={onStart}>{he ? 'פתיחת סביבת גיוס' : 'Open a hiring workspace'}</button>
       <div className="employerHiringPaths">
         {hiringPaths.map(path => {
           const [title, description, action] = path[lang];
@@ -122,7 +121,7 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
         })}
       </div>
     </section>
-    <section className="employerLandingSection">
+    <section className="employerLandingSection" id="employer-plans">
       <h2>{he ? 'שלוש דרכים לעבוד עם HR AI' : 'Three ways to use HR AI'}</h2>
       <div className="employerPlanGrid">
         {plans.map(plan => {
@@ -130,16 +129,12 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
           return <article key={plan.en[0]}><h3>{title}</h3><p>{description}</p></article>;
         })}
       </div>
-      <div className="employerLandingActions">
-        <a className="outlineButton" href="/employers/pricing">{he ? 'למחירים ותוכניות' : 'Plans and pricing'}</a>
-        <button type="button" className="outlineButton" onClick={onPost}>{he ? 'פרסום משרה' : 'Post a job'}</button>
-      </div>
     </section>
     <section className="employerTrial">
       <div><h2>{he ? 'התחילו עם משרה אחת ו־30 ימי ניסיון' : 'Start with one job and a 30-day trial'}</h2>
         <p>{he ? 'צוות הפיילוט מתאם את ההפעלה. אפשר לפרסם ולערוך את המשרה במהלך ההתנסות.' :
           'The pilot team coordinates activation. You can post and edit your job during the trial.'}</p></div>
-      <button className="gradientButton" type="button" onClick={onStart}>{he ? 'פתיחת סביבת גיוס' : 'Open a hiring workspace'}</button>
+      <a className="outlineButton" href="#employer-plans">{he ? 'למחירים ותוכניות' : 'Plans and pricing'}</a>
     </section>
     <PublicIntroVideo lang={lang}/><PublicTestimonials lang={lang}/>
   </section>;

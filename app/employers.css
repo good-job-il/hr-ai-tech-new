@@ -1,5 +1,3 @@
-.publicHeader nav a.employerNavLink { display:inline-flex; }
-
 .publicCandidateResults .outlineButton { display: inline-flex; align-items: center; gap: 7px; margin-block-start: 8px; }
 
 .employerCombinedLanding {
@@ -69,9 +67,8 @@
 .employerPlanGrid article { border-inline-start: 3px solid var(--employer-accent); }
 .employerLandingSection h3 { margin-block-end: 5px; font-size: 1rem; }
 .employerLandingSection p { font-size: .88rem; }
-.employerLandingActions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 12px; }
-.employerTrial { margin-block-start: 22px; padding: 20px var(--employer-gutter); background: #f3effb; border: 1px solid var(--employer-line); border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.employerTrial > div { flex: 1 1 240px; }
+#employer-plans { scroll-margin-block-start: 16px; }
+.employerTrial { display: grid; justify-items: start; gap: 12px; margin-block-start: 22px; padding: 20px var(--employer-gutter); background: #f3effb; border: 1px solid var(--employer-line); border-radius: 18px; }
 .employerTrial h2 { margin-block-end: 4px; font-size: 1.25rem; }
 .employerTrial p { font-size: .89rem; }
 @media (max-width: 690px) {
