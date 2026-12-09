@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { organizationAnonymousProfile } from '../../../lib/organization-anonymous-profile.mjs';
 import { withoutNiqqud } from '../../../lib/hebrew-text.mjs';
 
 const goodJobOrganization = '9ebb58cd-1ebb-41bd-9b6f-07883551cac9';
@@ -14,13 +15,6 @@ function filterText(raw: unknown, maximum: number) {
   return value.length <= maximum && !/[%_\\]/u.test(value) ? value : null;
 }
 
-function experienceBand(years: unknown) {
-  if (typeof years !== 'number' || !Number.isFinite(years) || years < 1) return null;
-  if (years < 4) return 'one-to-three';
-  if (years < 7) return 'four-to-six';
-  return 'seven-plus';
-}
-
 export async function POST(request: Request) {
   const authorization = request.headers.get('authorization');
   if (!authorization?.startsWith('Bearer ') || authorization.length === 7) return error(401);
@@ -34,7 +28,8 @@ export async function POST(request: Request) {
   const city = filterText(input?.city, 100);
   const jobTitle = filterText(input?.jobTitle, 120);
   const page = input?.page;
-  if (!company || company.length < 2 || city === null || jobTitle === null
+  if (company === null || city === null || jobTitle === null || (!company && !city)
+    || (company && company.length < 2) || (city && city.length < 2)
     || !Number.isSafeInteger(page) || page < 1 || page > 5000) return error(400);
 
   const user = createClient(url, key, {
@@ -54,10 +49,7 @@ export async function POST(request: Request) {
     }
     if (!Array.isArray(result.data?.rows) || !Number.isSafeInteger(result.data.count)) return error(503);
 
-    // Forward only the same fixed bands returned by residence search.
-    const rows = result.data.rows.map((candidate: {experience_years?:unknown}) => ({
-      experience_band:experienceBand(candidate?.experience_years),
-    }));
+    const rows = result.data.rows.map(organizationAnonymousProfile);
     return Response.json({total:result.data.count,rows}, {headers});
   } catch {
     return error(503);

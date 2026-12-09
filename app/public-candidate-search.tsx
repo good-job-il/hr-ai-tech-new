@@ -12,9 +12,9 @@ import {AnonymousResumeDialog, ResumeContents, sectionLabels} from './anonymous-
 import './public-candidate-search.css';
 
 const residencePageSize = 20;
-type ResidencePage = {page:number; total:number; rows:{experience_band:keyof typeof bands | null}[]};
+type ResidencePage = {page:number; total:number; rows:AnonymousProfile[]};
 
-async function searchOrganizationByEmployer(company: string, city: string, jobTitle: string, page: number) {
+async function searchAuthorizedOrganization(company: string, city: string, jobTitle: string, page: number) {
   const session = await db?.auth.getSession();
   const token = session?.data.session?.access_token;
   if (!token) return {data:null,error:true};
@@ -28,7 +28,7 @@ async function searchOrganizationByEmployer(company: string, city: string, jobTi
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
-type AnonymousProfile = {role_code:string; experience_band:keyof typeof bands | null;
+type AnonymousProfile = {role_code:string | null; experience_band:keyof typeof bands | null;
   experience_codes:string[]; previous_role_codes:string[]; workplace_codes:string[]};
 type RolePage = {rows:AnonymousProfile[]; total:number};
 type PublicResult = Summary & {skill_codes: string[]; education_code: string | null; document_key: string | null};
@@ -65,7 +65,7 @@ const experienceTypes: Record<string,Record<Language,string>> = {
 
 const workplaceTypes: Record<string,Record<Language,string>> = {
   transport:{he:'חברת תחבורה או הסעות',en:'Transport or shuttle company'},
-  logistics:{he:'חברת הפצה או מרכז לוגיסטי',en:'Distribution company or logistics center'},
+  logistics:{he:'מחסן, מרכז לוגיסטי או מערך הפצה',en:'Warehouse, logistics center or distribution operation'},
   retail:{he:'רשת קמעונאית',en:'Retail chain'},
   manufacturing:{he:'מפעל תעשייתי',en:'Manufacturing plant'},
   healthcare:{he:'מוסד רפואי',en:'Healthcare facility'},
@@ -86,13 +86,18 @@ function AnonymousPortrait({lang}:{lang:Language}){
   </span>;
 }
 
+function anonymousRoleLabel(code: string | null, lang: Language) {
+  if (code === 'forklift-logistics') return lang === 'he' ? 'מלגזן/ית ועובד/ת לוגיסטיקה' : 'Forklift operator and logistics worker';
+  return withoutNiqqud(roles.find(role => role.id === code)?.[lang] ?? '');
+}
+
 function profileSections(row:AnonymousProfile,lang:Language){
   const he=lang==='he';
   const experienceBand=row.experience_band && bands[row.experience_band]?.[lang];
   const experience=(row.experience_codes??[]).flatMap(code=>experienceTypes[code]?.[lang]??[]);
   const previous=(row.previous_role_codes??[]).flatMap(code=>{
-    const name=roles.find(role=>role.id===code)?.[lang];
-    return name ? [withoutNiqqud(name)] : [];
+    const name=anonymousRoleLabel(code,lang);
+    return name ? [name] : [];
   });
   const workplaces=(row.workplace_codes??[]).flatMap(code=>workplaceTypes[code]?.[lang]??[]);
   return [
@@ -305,11 +310,8 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     clearResults();
     const version = ++residenceVersion.current;
     setResidenceStatus('loading');
-    const {data, error} = await (company
-      ? searchOrganizationByEmployer(company, city, role.trim(), page)
-      : db.rpc('search_good_job_anonymous_residence', {
-        city, page_number: page, job_title: role.trim() || null,
-      })).then(result => result, () => ({data:null,error:true}));
+    const {data, error} = await searchAuthorizedOrganization(company, city, role.trim(), page)
+      .then(result => result, () => ({data:null,error:true}));
     if (version !== residenceVersion.current) return;
     if (error || !Array.isArray(data?.rows) || !Number.isSafeInteger(data.total)) {
       setResidencePage(null);
@@ -528,23 +530,16 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
         </span>}
       </div>
       {residencePage.rows.length > 0 ? <ul className="publicCandidateResults">
-        {residencePage.rows.map(({experience_band}, index) => {
+        {residencePage.rows.map((row,index) => {
           const position = (residencePage.page - 1) * residencePageSize + index + 1;
-          const title= (he ? 'פרופיל אנונימי' : 'Anonymous profile')+' '+number.format(position);
-          const experience= experience_band && bands[experience_band] ? bands[experience_band][lang] : '';
-          if(standalone) return <EmployerResultCard key={position} lang={lang} title={title}
-            rows={[{title:he?'ניסיון תעסוקתי':'Work experience',values:experience?[experience]:[]}]}
-            empty={he?'ניסיון מקצועי לא צוין':'Professional experience not specified'}/>;
-          return <li key={position}>
-            <div className="employerProfileHeading">
-              <div>
-                <h4>{title}</h4>
-                <p>{experience || (he ? 'ניסיון מקצועי לא צוין' : 'Professional experience not specified')}</p>
-              </div>
-            </div>
-          </li>;
+          const kind = he ? 'פרופיל אנונימי' : 'Anonymous profile';
+          const role = anonymousRoleLabel(row.role_code,lang);
+          return <EmployerResultCard key={position} lang={lang}
+            title={role || kind} kind={role ? kind : undefined}
+            rows={profileSections(row,lang)}
+            empty={he ? 'אין פירוט מקצועי זמין להצגה לפרופיל הזה.' : 'Professional history is unavailable for this profile.'}/>;
         })}
-      </ul> : <p>{he ? 'לא נמצאו מועמדים בעיר שחיפשתם.' : 'No candidates match the city you searched for.'}</p>}
+      </ul> : <p>{he ? 'לא נמצאו מועמדים שמתאימים לחיפוש.' : 'No candidates match your search.'}</p>}
       {residencePage.total > residencePageSize && <nav className="publicCandidatePagination"
         aria-label={he ? 'עמודי תוצאות ממאגר הארגון' : 'Organization search result pages'}>
         <button type="button" className="outlineButton" disabled={residenceStatus === 'loading' || residencePage.page === 1}
