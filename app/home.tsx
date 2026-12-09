@@ -70,7 +70,9 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
   const position=jobReturnPosition.current;
   if(selected||!position)return;
   jobReturnPosition.current=null;
-  if(position.view===tab)window.scrollTo({top:position.top,behavior:'instant'});
+  if(position.view!==tab)return;
+  const frame=window.requestAnimationFrame(()=>window.scrollTo({top:position.top,behavior:'instant'}));
+  return()=>window.cancelAnimationFrame(frame);
  },[selected,tab]);
  useEffect(()=>{window.scrollTo({top:0,behavior:'auto'})},[tab]);
  useEffect(()=>{setInviteToken(new URLSearchParams(window.location.search).get('invite')??'');const view=new URLSearchParams(window.location.search).get('view');if(view&&['jobs','catalog','employers','employer-search','companies','career','notifications','dashboard','workspace','admin','pipeline','mine','saved','support','join','team','settings','admin-orgs','admin-publications','admin-reports','admin-billing','org-work','org-candidates','org-jobs','org-interviews','org-team','org-clients','org-partnerships','org-rewards','org-company','org-recruitment-settings','org-reports','org-billing','org-connections','account-profile'].includes(view))setTab(view);let saved:string|null=null;try{saved=localStorage.getItem(LANGUAGE_KEY)}catch{}setLang(restoreSiteLanguage(saved,initialLanguage));setLangReady(true);if(!db)return;db.auth.getSession().then(({data})=>{setSession(data.session);setAuthReady(true)});const {data}=db.auth.onAuthStateChange((event,s)=>{setSession(s);if(event==='SIGNED_OUT')setTab('jobs')});return()=>data.subscription.unsubscribe()},[]);

@@ -4,12 +4,14 @@ import {organizationJobField,structureOrganizationJob} from '../lib/organization
 import {verifiedJobConditions} from '../lib/verified-job-conditions.mjs';
 import BrandWordmark from './brand-wordmark';
 import UiIcon from './ui-icon';
-import {useState,type ReactNode} from 'react';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
 import type {Job} from './models';
 import {terms} from './models';import {CompanyProfile,CandidateExamples} from './company-profiles';
 export type DetailJob={id?:string;organization_id?:string;source_id?:string;external?:boolean;organization?:{name:string}|null;title:string;location:string;type:string;description:string;responsibilities?:string;requirements?:string;benefits?:string;category?:string;work_mode?:string;experience_years?:number|null;salary_min?:number|null;salary_max?:number|null;verified_at?:string};
 export default function JobDetail({job,lang='he',draft=false,onClose,application,saved,onSave,onShare,related=[],onOpen,match}:{match?:ReactNode;job:DetailJob;lang?:'he'|'en';draft?:boolean;onClose?:()=>void;application?:ReactNode;saved?:boolean;onSave?:()=>void;onShare?:()=>void;related?:Job[];onOpen?:(j:Job)=>void}){
  const he=lang==='he';const [active,setActive]=useState('description');
+ const closeButton=useRef<HTMLButtonElement>(null);
+ useEffect(()=>closeButton.current?.focus({preventScroll:true}),[job.id]);
  const content=!job.external&&!draft?structureOrganizationJob(job):job;
  const field=job.external||draft?job.category:organizationJobField(job,lang);
  const sections=[['description',he?'תיאור המשרה':'Overview',content.description],['responsibilities',he?'תחומי אחריות':'Responsibilities',content.responsibilities],['requirements',he?'דרישות התפקיד':'Requirements',content.requirements],['benefits',he?'מה מציעים בתפקיד':'Benefits',content.benefits]];
@@ -20,7 +22,7 @@ export default function JobDetail({job,lang='he',draft=false,onClose,application
  const type=({'full-time':he?'משרה מלאה':'Full-time','part-time':he?'משרה חלקית':'Part-time',contract:he?'חוזה':'Contract'} as Record<string,string>)[job.type]??(he?'היקף משרה לא נמסר':'Employment type not specified');
  const mode=({onsite:he?'במשרד':'Onsite',hybrid:he?'היברידי':'Hybrid',remote:he?'מרחוק':'Remote'} as Record<string,string>)[job.work_mode??''];
  return <div className="jobDetailPage" dir={he?'rtl':'ltr'}><div className="detailHeader"><a href="/" className="detailBrand"><BrandIcon/><BrandWordmark/></a>{draft&&<a href="/review">{he?'כל טיוטות המשרות':'All job drafts'} ←</a>}</div>
-  <div className="detailBreadcrumb"><nav className="breadcrumbTrail" aria-label={he?'מיקום באתר':'Breadcrumb'}><bdi dir="ltr">hr-ai.tech</bdi><span aria-hidden="true">/</span><span>{he?'משרות':'Jobs'}</span><span aria-hidden="true">/</span><span>{he?'פרטי משרה':'Position details'}</span></nav>{onClose&&<button autoFocus onClick={onClose}>{he?'חזרה למשרות':'Back to jobs'} ←</button>}</div>
+  <div className="detailBreadcrumb"><nav className="breadcrumbTrail" aria-label={he?'מיקום באתר':'Breadcrumb'}><bdi dir="ltr">hr-ai.tech</bdi><span aria-hidden="true">/</span><span>{he?'משרות':'Jobs'}</span><span aria-hidden="true">/</span><span>{he?'פרטי משרה':'Position details'}</span></nav>{onClose&&<button ref={closeButton} onClick={onClose}>{he?'חזרה למשרות':'Back to jobs'} ←</button>}</div>
   {draft&&<p className="draftBanner" role="status">{he?'תצוגת עריכה מקומית · המשרה לא פורסמה · נדרשת בדיקת תוכן':'Local editorial preview · Unpublished · Content review required'}</p>}
   <div className="detailLayout"><div className="detailMain">
    <section className="detailPanel detailHero"><span className="detailEyebrow">{he?'ההזדמנות הבאה שלך':'Your next opportunity'}</span><h1 dir="auto">{job.title}</h1><p className="detailEmployer" dir="auto">{job.organization?.name||(he?'פרטי התפקיד ומידע להגשה':'Position details and application information')}</p>

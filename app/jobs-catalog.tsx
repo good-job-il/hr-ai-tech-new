@@ -45,7 +45,7 @@ export default function JobsCatalog({jobs,loading,lang,onOpen,onSave,saved,onSha
  return <section id="positions" className="catalog"><div className="catalogTitle"><div><span className="eyebrow">hr-ai.tech / {tr('משרות','JOBS')}</span><h2>{heading??tr('משרות פתוחות','Open positions')} <span className="count">{loading?'…':jobs.length}</span></h2><p>{tr('מצא את ההזדמנות הבאה שלך','Find your next opportunity')}</p></div></div><form className="catalogJobSearch" onSubmit={event=>{
    event.preventDefault();
    resultsHeading.current?.focus({preventScroll:true});
-   resultsHeading.current?.scrollIntoView({block:'start'});
+   resultsHeading.current?.scrollIntoView({block:'start',behavior:'instant'});
  }}>
    <div className="catalogJobSearchMain"><label>{tr('תפקיד או מילת מפתח','Role or keyword')}<RoleInput jobs={jobs} field={category} lang={lang} value={query} onChange={v=>{Q(v);ROLE('')}} onSelect={(id,label)=>{Q(label);ROLE(id)}}/></label><label>{tr('אזור','Region')}<RegionPicker jobs={jobs} lang={lang} value={region} onChange={value=>{G(value);L('')}}/></label>
     <button type="submit" className="gradientButton">{tr('חיפוש משרות','Search jobs')}</button>
