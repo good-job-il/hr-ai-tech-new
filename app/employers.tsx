@@ -56,7 +56,7 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
   </form> : undefined;
   const search = <PublicCandidateSearch key={residenceOrganization ?? String(organizationSearch)}
     lang={lang} organizationSearch={organizationSearch} residenceSearch={residenceOrganization === '9ebb58cd-1ebb-41bd-9b6f-07883551cac9'}
-    afterFilters={jobSearch} onCandidateTools={onCandidateTools} standalone={searchOnly} savedSearchOwner={savedSearchOwner}/>;
+    afterFilters={jobSearch} onCandidateTools={onCandidateTools} standalone savedSearchOwner={savedSearchOwner}/>;
   if (searchOnly) return <div className="employerSearchPage">{search}</div>;
   return <section className="employerLanding">
     <div className="employerHero employerSearchHero">
@@ -65,7 +65,7 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
         <p>{he ? 'קראו קורות חיים אנונימיים מלאים, פרסמו משרה ונהלו הגשות וראיונות במקום אחד.' :
           'Read full anonymous resumes, post a job and manage applications and interviews in one place.'}</p>
         <div className="employerSearchLinks">
-          <a className="employerPlansLink" href="/?view=employer-search">{he?'חיפוש מועמדים':'Candidate search'}</a>
+          <a className="outlineButton employerCandidateSearchButton" href="/?view=employer-search">{he?'חיפוש מועמדים':'Candidate search'}</a>
           <button type="button" className="outlineButton employerPostButton" onClick={onPost}>
             {he ? 'פרסום משרה' : 'Post a job'}<UiIcon name="arrow-forward" size={17}/>
           </button>
@@ -73,7 +73,6 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
         </div>
       </div>
     </div>
-    {search}
     <div className="employerServices">
       {services.map(service => <section key={service.icon}>
         <UiIcon name={service.icon} size={21}/>

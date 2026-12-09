@@ -22,13 +22,10 @@
 }
 .employerSearchHero .employerSearchIntro > h1 em { color: #f2ebff; background: none; -webkit-text-fill-color: currentColor; }
 .employerSearchHero .employerSearchIntro > p { color: #fff; line-height: 1.65; max-width: 46ch; margin-block: 13px 0; }
-.employerSearchHero .publicCandidateSearch { color: #221a46; }
-.employerSearchHero .publicCandidateSearch h3 { color: #221a46; }
-.employerSearchHero .publicCandidateSearch p { color: #4e4565; }
-.employerSearchHero .publicCandidateSearchRow .outlineButton { color: #5233a8; }
 .publicCandidateResults .outlineButton { display: inline-flex; align-items: center; gap: 7px; margin-block-start: 8px; }
 .employerSearchLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .employerSearchLinks .employerPostButton { display: inline-flex; align-items: center; gap: 8px; color: white; background: #ffffff15; border-color: #ffffffa6; }
+.employerSearchLinks .employerCandidateSearchButton { color: #5233a8; background: #fff; border-color: #fff; }
 .employerSearchLinks .employerPlansLink { color: #fff; font-weight: 650; }
 .employerSearchLinks :is(button, a) { min-block-size: 44px; }
 .employerSearchLinks a { display: inline-flex; align-items: center; }
