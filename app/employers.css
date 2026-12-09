@@ -1,44 +1,85 @@
 .publicHeader nav a.employerNavLink { display:inline-flex; }
 
-.employerHero.employerSearchHero {
-  min-height: auto;
-  grid-template-columns: minmax(0, 1fr);
-  border-radius: 24px 24px 0 0;
-  padding: clamp(23px, 5vw, 62px) clamp(15px, 4.5vw, 54px);
-  background: linear-gradient(#171d4640, #171d4640), var(--brand-gradient);
-  color: #fff;
-}
-.employerSearchHero .employerSearchIntro {
-  min-width: 0;
-  inline-size: min(100%, 920px);
-  justify-self: center;
-}
-.employerSearchHero .employerSearchIntro > h1 {
-  margin: 0;
-  font-size: clamp(33px, 4.2vw, 60px);
-  line-height: 1.08;
-  text-wrap: balance;
-  color: #fff;
-}
-.employerSearchHero .employerSearchIntro > h1 em { color: #f2ebff; background: none; -webkit-text-fill-color: currentColor; }
-.employerSearchHero .employerSearchIntro > p { color: #fff; line-height: 1.65; max-width: 46ch; margin-block: 13px 0; }
 .publicCandidateResults .outlineButton { display: inline-flex; align-items: center; gap: 7px; margin-block-start: 8px; }
-.employerSearchLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.employerSearchLinks .employerPostButton { display: inline-flex; align-items: center; gap: 8px; color: white; background: #ffffff15; border-color: #ffffffa6; }
-.employerSearchLinks .employerCandidateSearchButton { color: #5233a8; background: #fff; border-color: #fff; }
-.employerSearchLinks .employerPlansLink { color: #fff; font-weight: 650; }
-.employerSearchLinks :is(button, a) { min-block-size: 44px; }
-.employerSearchLinks a { display: inline-flex; align-items: center; }
-.employerServices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 1px solid #e5dff1; background: #fff; padding: 24px clamp(12px, 4vw, 39px); }
-.employerServices section { padding: 0 14px; }
-.employerServices section + section { border-inline-start: 1px solid #e5dff1; }
-.employerServices svg { color: #6336bf; }
-.employerServices h2, .employerTrial h2 { font-size: 1.08rem; margin: 4px 0; }
-.employerServices p, .employerTrial p { color: #55506b; font-size: .89rem; line-height: 1.5; margin: 0; }
-.employerTrial { padding: 18px clamp(14px, 4.5vw, 47px); background: #f3effb; border: 1px solid #e5dff1; border-top: 0; border-radius: 0 0 18px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.employerCombinedLanding {
+  --employer-gutter: clamp(16px, 4.6vw, 58px);
+  --employer-line: #e1dff1;
+  --employer-accent: #6336bf;
+}
+.employerCombinedLanding :is(h1, h2, h3, p) { margin: 0; }
+.employerCombinedLanding p { color: #55506b; line-height: 1.55; }
+.employerCombinedLanding .outlineButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  color: var(--employer-accent);
+  text-decoration: none;
+}
+.employerLandingHero {
+  background: #fff;
+  border: 1px solid var(--employer-line);
+  border-radius: 24px;
+  padding: clamp(22px, 4vw, 46px) var(--employer-gutter);
+}
+.employerLandingHero h1 { font-size: clamp(31px, 4.8vw, 59px); line-height: 1.1; text-wrap: balance; }
+.employerLandingHero h1 em { color: var(--employer-accent); font-style: normal; }
+.employerLandingHero > p { margin-block: 12px 16px; }
+.employerHiringPaths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block-start: 22px; }
+.employerHiringPaths section {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-items: start;
+  justify-items: start;
+  gap: 7px;
+  padding: clamp(14px, 2vw, 22px);
+  border-radius: 18px;
+  background: #eeebff;
+}
+.employerHiringPaths section:nth-child(2) { background: #eaf3ff; }
+.employerHiringPaths svg { color: var(--employer-accent); }
+.employerHiringPaths h2 { font-size: 1.2rem; }
+.employerHiringPaths a { margin-block-start: 5px; background: #fff; }
+
+.employerResumeSample {
+  inline-size: min(calc(100% - var(--employer-gutter) * 2), 620px);
+  margin: 24px auto 0;
+  padding: 16px 18px;
+  border: 1px solid var(--employer-line);
+  border-radius: 18px;
+  background: #fff;
+}
+.employerSampleHeading { display: flex; justify-content: space-between; align-items: baseline; gap: 5px 12px; flex-wrap: wrap; }
+.employerSampleHeading h2 { font-size: 1.32rem; }
+.employerSampleHeading span, .employerResumeSample p { color: #55506b; font-size: .88rem; }
+.employerResumeSample > p { margin-block: 7px 9px; }
+.employerResumeSample details { border-block-start: 1px solid var(--employer-line); }
+.employerResumeSample summary { padding-block: 12px; font-weight: 650; cursor: pointer; }
+.employerResumeSample details p { margin-block-end: 8px; }
+.employerResumeSample > a { margin-block-start: 4px; }
+.employerResumeSample:dir(rtl) > a svg { transform: scaleX(-1); }
+
+.employerLandingSection { padding: 22px var(--employer-gutter) 0; }
+.employerLandingSection > h2 { font-size: clamp(21px, 3vw, 32px); margin-block-end: 12px; }
+.employerBenefitGrid, .employerPlanGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.employerBenefitGrid article, .employerPlanGrid article { padding: 13px; border: 1px solid var(--employer-line); border-radius: 13px; background: #fff; }
+.employerBenefitGrid article { scroll-margin-block-start: 16px; }
+.employerBenefitGrid article:target { border-color: var(--employer-accent); }
+.employerPlanGrid article { border-inline-start: 3px solid var(--employer-accent); }
+.employerLandingSection h3 { margin-block-end: 5px; font-size: 1rem; }
+.employerLandingSection p { font-size: .88rem; }
+.employerLandingActions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 12px; }
+.employerTrial { margin-block-start: 22px; padding: 20px var(--employer-gutter); background: #f3effb; border: 1px solid var(--employer-line); border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .employerTrial > div { flex: 1 1 240px; }
-@media (max-width: 550px) {
-  .employerServices { grid-template-columns: minmax(0,1fr); padding: 8px 14px; }
-  .employerServices section { padding: 10px 0; }
-  .employerServices section + section { border-inline-start: 0; border-block-start: 1px solid #e5dff1; }
+.employerTrial h2 { margin-block-end: 4px; font-size: 1.25rem; }
+.employerTrial p { font-size: .89rem; }
+@media (max-width: 690px) {
+  .employerBenefitGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .employerHiringPaths, .employerPlanGrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 375px) {
+  .employerBenefitGrid { grid-template-columns: minmax(0, 1fr); }
 }
