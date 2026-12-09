@@ -35,7 +35,8 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
   }}>
     <div>
       <strong>{he ? 'חיפוש מועמדים למשרה' : 'Find candidates for a job'}</strong>
-      <p>{he ? 'החילו את פרטי המשרה בחיפוש במאגר הארגוני.' : 'Apply the job details to your organization’s candidate search.'}</p>
+      <p>{he ? 'בחרו משרה והמערכת תמלא עבורכם את מסנני החיפוש לפי פרטיה.' :
+        'Choose a job to fill in the search filters from its details.'}</p>
       {job && <p>{[
         job.location, salary, job.experience_years == null ? '' : (
           he ? `${job.experience_years} שנות ניסיון ומעלה` : `${job.experience_years}+ years of experience`
