@@ -3,12 +3,12 @@ import {useEffect,useRef,useState} from 'react';
 import {blankCvFields,cvFieldLabels,cvFieldLimits} from '../lib/cv-autofill.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 
-export default function CvAutofill({file,current,scope,lang,onApply,onClose}:{file:File;current:Record<string,unknown>;scope:'candidate'|'organization';lang:'he'|'en';onApply:(fields:Record<string,string>)=>Promise<string[]>;onClose:()=>void}){
+export default function CvAutofill({file,current,scope,lang,onApply,onClose,onRead}:{file:File;current:Record<string,unknown>;scope:'candidate'|'organization';lang:'he'|'en';onApply:(fields:Record<string,string>)=>Promise<string[]>;onClose:()=>void;onRead?:(fields:Record<string,string>)=>void}){
   const he=lang==='he',t=(a:string,b:string)=>he?a:b;
   const [fields,F]=useState<Record<string,string>>({}),[chosen,C]=useState<Record<string,boolean>>({}),[loading,L]=useState(true),[busy,B]=useState(false),[error,E]=useState(''),[message,M]=useState(''),[progress,P]=useState({page:0,total:0,ocr:false});
   const alive=useRef(true);
   useEffect(()=>{alive.current=true;let active=true;const controller=new AbortController();L(true);E('');M('');F({});C({});
-    void import('../lib/cv-pdf').then(m=>m.readCvFields(file,controller.signal,(page,total,ocr)=>{if(active)P({page,total,ocr})})).then(result=>{if(!active)return;F(result.fields);C(Object.fromEntries(Object.keys(result.fields).map(k=>[k,true])));L(false)}).catch(e=>{if(!active)return;L(false);E((e as Error).message==='CV_PAGE_LIMIT'?t('הקובץ נשמר. הקריאה האוטומטית מוגבלת ל־30 עמודים; אפשר למלא את הפרטים ידנית.','File saved. Automatic reading supports up to 30 pages; you can enter details manually.'):t('הקובץ נשמר, אך לא הצלחנו לקרוא ממנו פרטים בבטחה. אפשר למלא אותם ידנית.','File saved, but its details could not be read reliably. You can enter them manually.'))});
+    void import('../lib/cv-pdf').then(m=>m.readCvFields(file,controller.signal,(page,total,ocr)=>{if(active)P({page,total,ocr})})).then(result=>{if(!active)return;F(result.fields);C(Object.fromEntries(Object.keys(result.fields).map(k=>[k,true])));L(false);onRead?.(result.fields)}).catch(e=>{if(!active)return;L(false);E((e as Error).message==='CV_PAGE_LIMIT'?t('הקובץ נשמר. הקריאה האוטומטית מוגבלת ל־30 עמודים; אפשר למלא את הפרטים ידנית.','File saved. Automatic reading supports up to 30 pages; you can enter details manually.'):t('הקובץ נשמר, אך לא הצלחנו לקרוא ממנו פרטים בבטחה. אפשר למלא אותם ידנית.','File saved, but its details could not be read reliably. You can enter them manually.'))});
     return()=>{active=false;alive.current=false;controller.abort()};
   },[file,lang]);
   const eligible=blankCvFields(current,fields,scope) as Record<string,string>;
