@@ -7,15 +7,16 @@ import {emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocum
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
-import {employerPoolPageSizes,employerPoolPeriods} from '../lib/employer-pool-results.mjs';
+import {employerPoolPageSizes,employerPoolPeriods,savedEmployerPoolFilters} from '../lib/employer-pool-results.mjs';
 import {authorizedEmployerSearch} from '../lib/authorized-employer-search';
+import CandidateSavedFilters, {SaveCandidateSearchForm,type SavedSearchOwner} from './candidate-saved-filters';
 import {AnonymousCardActions} from './anonymous-card-actions';
 import UiIcon from './ui-icon';
 import {AnonymousResumeDialog, ResumeContents, sectionLabels} from './anonymous-resume';
 import './public-candidate-search.css';
 
 type PoolResultOptions = {period:number;size:number;sort:'default'|'recent'|'relevance'};
-type PoolResultQuery = {company:string;city:string;jobTitle:string};
+type PoolResultQuery = {company:string;city:string;jobTitle:string;createdAfter?:string};
 type ResidencePage = {page:number;total:number;rows:OrganizationAnonymousProfile[];criteria:PoolResultQuery;options:PoolResultOptions};
 const defaultPoolResults:PoolResultOptions = {period:0,size:20,sort:'default'};
 
@@ -229,10 +230,11 @@ function RoleAndRegion({lang, value, onChange}: {
   </>;
 }
 
-export function PublicCandidateSearch({lang, organizationSearch = false, residenceSearch = false, afterFilters, onCandidateTools, standalone=false}: {
+export function PublicCandidateSearch({lang, organizationSearch = false, residenceSearch = false, afterFilters, onCandidateTools, standalone=false, savedSearchOwner}: {
   lang: Language; organizationSearch?: boolean; residenceSearch?: boolean; afterFilters?: ReactNode;
   onCandidateTools?: (section: 'pool' | 'saved') => void;
   standalone?: boolean;
+  savedSearchOwner?: SavedSearchOwner;
 }) {
   const he = lang === 'he';
   const filtersId = useId();
@@ -241,6 +243,11 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   const [residenceStatus, setResidenceStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const residenceVersion = useRef(0);
   const [poolResultOptions,setPoolResultOptions] = useState(defaultPoolResults);
+  const [savedRevision,setSavedRevision] = useState(0);
+  const [saveSearchOpen,setSaveSearchOpen] = useState(false);
+  const [saveSearchNotice,setSaveSearchNotice] = useState(false);
+  const saveSearchDialog = useRef<HTMLDialogElement>(null);
+  const saveSearchTitle = useId();
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState('');
   const [experience, setExperience] = useState('');
@@ -286,6 +293,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   function clearResidenceResults() {
     ++residenceVersion.current;
     setResidencePage(null);
+    setSaveSearchNotice(false);
     setResidenceStatus('idle');
   }
 
@@ -411,6 +419,36 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   function updatePoolResults(patch:Partial<PoolResultOptions>) {
     if (residencePage) void loadOrganizationPage(residencePage.criteria,{...residencePage.options,...patch});
   }
+  function openSavedEmployerSearch(filters:Record<string,string>) {
+    const jobTitle = filters.job_title ?? '';
+    const city = filters.city ?? '';
+    const company = filters.company ?? '';
+    const savedPeriod = Number(filters.source_rolling_days);
+    const savedSize = Number(filters.page_size);
+    const sort = filters.sort_by==='source_updated_at' ? 'recent' :
+      filters.sort_by==='relevance' && jobTitle ? 'relevance' : 'default';
+    setPublishedOnly(false);
+    setQuery(jobTitle);
+    setResidenceCity(city);
+    setPoolEmployer(company);
+    setRegion('');
+    setExperience('');
+    setSkill('');
+    setEmployer('');
+    setEducationCode('');
+    setMatchMode('all');
+    setFiltersOpen(Boolean(city || company));
+    clearResults();
+    clearResidenceResults();
+    void loadOrganizationPage({jobTitle,city,company,createdAfter:filters.created_after},{
+      period:employerPoolPeriods.includes(savedPeriod) ? savedPeriod : 0,
+      size:employerPoolPageSizes.includes(savedSize) ? savedSize : 20,
+      sort,
+    });
+  }
+
+  const canSaveOrganizationSearch = privatePool && standalone && savedSearchOwner;
+  const currentSavedFilters = residencePage && savedEmployerPoolFilters(residencePage.criteria,residencePage.options);
   const hasOrganizationCards = Boolean(residencePage?.rows.length);
   const hasSearchCards = results && !results.grouped && (results.rows.length > 0 || profileRows.length > 0);
   const viewPicker = hasOrganizationCards || hasSearchCards ?
@@ -528,6 +566,8 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
     {afterFilters}
+    {canSaveOrganizationSearch&&<CandidateSavedFilters {...savedSearchOwner} lang={lang}
+      refreshKey={savedRevision} employer onApply={openSavedEmployerSearch}/>}
     {!standalone&&!hasOrganizationCards&&viewPicker&&<div className="employerResultsControls">{viewPicker}</div>}
     {residenceSearch && residenceStatus !== 'idle' && <p role="status">
       {residenceStatus === 'loading'
@@ -566,8 +606,28 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
             </select>
           </label>
           {viewPicker}
+          {canSaveOrganizationSearch&&currentSavedFilters&&<button type="button" className="outlineButton employerSaveSearchButton"
+            aria-haspopup="dialog" onClick={()=>{
+              setSaveSearchNotice(false);
+              setSaveSearchOpen(true);
+              saveSearchDialog.current?.showModal();
+            }}>{he?'שמירת חיפוש':'Save search'}</button>}
         </fieldset>
       </div>
+      {canSaveOrganizationSearch&&currentSavedFilters&&<dialog ref={saveSearchDialog} className="anonymousResumeDialog"
+        aria-labelledby={saveSearchTitle} dir={he?'rtl':'ltr'} onClose={()=>setSaveSearchOpen(false)}>
+        <div className="anonymousResumeDialogHeader"><h2 id={saveSearchTitle}>{he?'שמירת החיפוש הנוכחי':'Save this search'}</h2>
+          <button type="button" onClick={()=>saveSearchDialog.current?.close()}>{he?'סגירה':'Close'}</button></div>
+        {saveSearchOpen&&<div className="employerSaveSearchForm">
+          <SaveCandidateSearchForm owner={savedSearchOwner} lang={lang} filters={currentSavedFilters} employer onSaved={()=>{
+            saveSearchDialog.current?.close();
+            setSavedRevision(value=>value+1);
+            setSaveSearchNotice(true);
+          }}/>
+        </div>}
+      </dialog>}
+      {saveSearchNotice&&<p role="status">{he?'החיפוש נשמר ברשימה האישית שלך.':'Search saved to your personal list.'}</p>}
+      {residencePage.criteria.createdAfter&&<p role="status">{he?'מוצגות התאמות שנוספו מאז הבדיקה האחרונה.':'Showing matches added since the last check.'}</p>}
       {residencePage.rows.length > 0 ? <ul className="publicCandidateResults">
         {residencePage.rows.map((row,index) => {
           const position = (residencePage.page - 1) * organizationPageSize + index + 1;

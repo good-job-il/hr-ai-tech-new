@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createAnonymousCardActionToken, readAnonymousCardActionToken } from '../../../lib/anonymous-card-action-token.mjs';
 import { organizationAnonymousProfile } from '../../../lib/organization-anonymous-profile.mjs';
-import { employerPoolResultFilters } from '../../../lib/employer-pool-results.mjs';
+import { employerPoolResultFilters, validPoolBaseline } from '../../../lib/employer-pool-results.mjs';
 import { withoutNiqqud } from '../../../lib/hebrew-text.mjs';
 
 const goodJobOrganization = '9ebb58cd-1ebb-41bd-9b6f-07883551cac9';
@@ -56,16 +56,18 @@ async function searchPool(user: UserClient, userId: string, secret: string | und
   const city = filterText(input?.city, 100);
   const jobTitle = filterText(input?.jobTitle, 120);
   const page = input?.page;
+  const createdAfter = input?.createdAfter ?? '';
   const resultFilters = employerPoolResultFilters(input,jobTitle);
   if (!resultFilters || company === null || city === null || jobTitle === null || (!company && !city && !jobTitle)
     || (company && company.length < 2) || (city && city.length < 2)
+    || (createdAfter !== '' && !validPoolBaseline(createdAfter))
     || typeof page !== 'number' || !Number.isSafeInteger(page) || page < 1 || page > 5000) return error(400);
 
   // The pool checks active Good Job membership, capability and per-record access.
   const [result,capabilities] = await Promise.all([
     user.rpc('search_good_job_workspace_pool', {
       org:goodJobOrganization,
-      filters:{company,company_scope:'previous',city,job_title:jobTitle,pool:'all',...resultFilters},
+      filters:{company,company_scope:'previous',city,job_title:jobTitle,pool:'all',created_after:createdAfter,...resultFilters},
       page:page-1,
     }),
     user.rpc('my_capabilities',{org:goodJobOrganization}),

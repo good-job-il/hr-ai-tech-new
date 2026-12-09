@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import type {Job} from './models';
 import UiIcon from './ui-icon';
+import type {SavedSearchOwner} from './candidate-saved-filters';
 import {PublicCandidateSearch} from './public-candidate-search';
 import {PublicTestimonials, PublicIntroVideo} from './approved-content';
 
@@ -15,11 +16,12 @@ const services = [
     en:['Manage hiring as a team','Assign tasks, schedule interviews and keep feedback and decisions on each candidate’s record.']},
 ];
 
-export default function Employers({lang, jobs, onStart, onPost = onStart, organizationSearch = false, residenceOrganization, onSearchJob, onCandidateTools, searchOnly = false}: {
+export default function Employers({lang, jobs, onStart, onPost = onStart, organizationSearch = false, residenceOrganization, onSearchJob, onCandidateTools, searchOnly = false, savedSearchOwner}: {
   lang: 'he' | 'en'; jobs: Job[]; onStart: () => void; onPost?: () => void; organizationSearch?: boolean; residenceOrganization?: string;
   onSearchJob?: (job: Job) => void;
   onCandidateTools?: (section: 'pool' | 'saved') => void;
   searchOnly?: boolean;
+  savedSearchOwner?: SavedSearchOwner;
 }) {
   const he = lang === 'he';
   const [selectedJob, setSelectedJob] = useState('');
@@ -54,7 +56,7 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
   </form> : undefined;
   const search = <PublicCandidateSearch key={residenceOrganization ?? String(organizationSearch)}
     lang={lang} organizationSearch={organizationSearch} residenceSearch={residenceOrganization === '9ebb58cd-1ebb-41bd-9b6f-07883551cac9'}
-    afterFilters={jobSearch} onCandidateTools={onCandidateTools} standalone={searchOnly}/>;
+    afterFilters={jobSearch} onCandidateTools={onCandidateTools} standalone={searchOnly} savedSearchOwner={savedSearchOwner}/>;
   if (searchOnly) return <div className="employerSearchPage">{search}</div>;
   return <section className="employerLanding">
     <div className="employerHero employerSearchHero">

@@ -457,3 +457,25 @@
   .organizationResultsControls { flex-basis: 100%; }
   .organizationResultsControls .publicCandidateField { max-inline-size: none; }
 }
+
+.organizationResultsControls .employerSaveSearchButton {
+  min-block-size: 44px;
+}
+.employerSaveSearchForm {
+  padding: 16px;
+}
+.employerSaveSearchForm form {
+  display: grid;
+  gap: 12px;
+}
+.employerSaveSearchForm .orgIncompleteFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.employerSaveSearchForm .orgIncompleteFilter input {
+  inline-size: auto;
+}
+.employerSaveSearchForm .gradientButton {
+  justify-self: start;
+}
