@@ -65,6 +65,7 @@
 .employerBenefitGrid article { scroll-margin-block-start: 16px; }
 .employerBenefitGrid article:target { border-color: var(--employer-accent); }
 .employerPlanGrid article { border-inline-start: 3px solid var(--employer-accent); }
+.employerPricingDetails { margin-block-start: 12px; }
 .employerLandingSection h3 { margin-block-end: 5px; font-size: 1rem; }
 .employerLandingSection p { font-size: .88rem; }
 #employer-plans { scroll-margin-block-start: 16px; }

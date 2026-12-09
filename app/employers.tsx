@@ -32,9 +32,9 @@ const benefits = [
 ];
 
 const plans = [
-  {he:['מנוי למערכת הגיוס','לניהול שוטף של עבודת הצוות והמאגר.'], en:['Hiring workspace subscription','Manage your team’s hiring and candidate pool day to day.']},
+  {he:['מנוי למערכת הגיוס','נהלו את עבודת הצוות ואת מאגר המועמדים. אפשר להתחיל ב־30 ימי ניסיון.'], en:['Hiring workspace subscription','Manage your team’s recruiting and candidate pool. Start with a 30-day trial.']},
   {he:['פרסום משרות','משרה בודדת או חבילת פרסום לפי הצורך.'], en:['Job posting','Post a single job or choose a posting package.']},
-  {he:['קרדיטים לקורות חיים','לפתיחת פרטים לאחר חיפוש, לפי הרשאה ותנאי התוכנית.'], en:['Resume credits','Open candidate details after a search, subject to permissions and your plan.']},
+  {he:['קרדיטים לקורות חיים','פתחו פרטים של מועמדים שאיתרתם בחיפוש, לפי הרשאה ותנאי התוכנית.'], en:['Resume credits','Open details for candidates you find through search, subject to permissions and your plan.']},
 ];
 
 export default function Employers({lang, jobs, organizationSearch = false, residenceOrganization, onSearchJob, onCandidateTools, searchOnly = false, savedSearchOwner}: {
@@ -121,14 +121,17 @@ export default function Employers({lang, jobs, organizationSearch = false, resid
         })}
       </div>
     </section>
-    <section className="employerLandingSection" id="employer-plans">
-      <h2>{he ? 'שלוש דרכים לעבוד עם HR AI' : 'Three ways to use HR AI'}</h2>
+    <section className="employerLandingSection" id="employer-plans" aria-labelledby="employer-plans-title">
+      <h2 id="employer-plans-title">{he ? 'השוואת תוכניות ושירותים' : 'Compare plans and services'}</h2>
       <div className="employerPlanGrid">
         {plans.map(plan => {
           const [title, description] = plan[lang];
           return <article key={plan.en[0]}><h3>{title}</h3><p>{description}</p></article>;
         })}
       </div>
+      <a className="outlineButton employerPricingDetails" href="/employers/pricing">
+        {he ? 'לתמחור המלא' : 'View full pricing'}
+      </a>
     </section>
     <section className="employerTrial">
       <div><h2>{he ? 'התחילו עם משרה אחת ו־30 ימי ניסיון' : 'Start with one job and a 30-day trial'}</h2>

@@ -26,6 +26,7 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const cap=useCapabilities(org.id),agency=org.kind==='agency';
+  const showCandidateSearchShortcut=!interviewsOnly&&!!onCandidateSearch;
   const [tasks,setTasks]=useState<Task[]>([]),[interviews,setInterviews]=useState<Interview[]>([]);
   const [events,setEvents]=useState<QueueEvent[]>([]),[taskCount,setTaskCount]=useState<number|null>(null);
   const [tab,setTab]=useState<WorkView>(interviewsOnly?'interviews':'attention');
@@ -182,7 +183,14 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
     <div className="orgPageHeading"><div><span className="eyebrow" dir="auto">{org.name}</span>
       <h1>{interviewsOnly?t('ראיונות ומשימות','Interviews and tasks'):t('העבודה שלי','My work')}</h1>
       {!interviewsOnly&&<p>{t('פתחו פריט כדי להמשיך לטפל בו.','Open an item to continue working on it.')}</p>}
-    </div>{cap.can('tasks.manage')&&<button className="gradientButton" onClick={()=>setShow(!show)}>+ {t('הוספת משימה','Add task')}</button>}</div>
+    </div>
+      {(showCandidateSearchShortcut||cap.can('tasks.manage'))&&<div className="orgToolbar">
+        {showCandidateSearchShortcut&&<a className="outlineButton orgCandidateSearchShortcut" href="/?view=employer-search">
+          <UiIcon name="search" size={18}/>{t('חיפוש מועמדים','Candidate search')}
+        </a>}
+        {cap.can('tasks.manage')&&<button className="gradientButton" onClick={()=>setShow(!show)}>+ {t('הוספת משימה','Add task')}</button>}
+      </div>}
+    </div>
     {error&&<p role="status" className="message">{error}</p>}
     {show&&<form className="detailPanel orgInlineForm" onSubmit={async event=>{
       event.preventDefault();const data=new FormData(event.currentTarget);

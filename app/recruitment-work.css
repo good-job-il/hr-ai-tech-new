@@ -96,3 +96,10 @@
   .recruitmentApplicantTable button,.recruitmentApplicantTable select {min-height:44px;}
   .recruitmentSettingsGrid input,.recruitmentSettingsGrid select,.recruitmentApplicantTable select {font-size:16px;}
 }
+.orgCandidateSearchShortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  text-decoration: none;
+}
