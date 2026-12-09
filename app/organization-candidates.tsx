@@ -1,4 +1,5 @@
 'use client';
+import {sourcePeriodStart} from '../lib/employer-pool-results.mjs';
 import CandidateNextAction from './candidate-next-action';
 import {CandidatePoolQueue,PoolActionForm,type PoolAction} from './candidate-pool-actions';
 import {CandidateMatch,CandidatePoolDetail,CandidatePoolRowActions,CandidatePoolToolbar,type PoolCandidate,type PoolSort} from './candidate-pool-presentation';
@@ -74,12 +75,6 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    else if((page+1)*pageSize<(count??0)){nextPage.current=page+1;G(page+1);}
  }
  const selectedIndex=rows.findIndex(candidate=>candidate.id===selected?.id);
- function sourcePeriodStart(days:0|7|30){
-   if(!days)return '';
-   const date=new Date();
-   date.setUTCDate(date.getUTCDate()-(days-1));
-   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
- }
  const sourcePeriod=advanced.source_updated_until?null:
    ([0,7,30] as const).find(days=>sourcePeriodStart(days)===(advanced.source_updated_since??''))??null;
  function applyDate(days:0|7|30){

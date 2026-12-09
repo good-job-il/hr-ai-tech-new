@@ -431,3 +431,29 @@
   flex-basis: 100%;
   color: #514968;
 }
+
+.organizationResultsControls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.organizationResultsControls .publicCandidateField {
+  flex: 1 1 9rem;
+  max-inline-size: 13rem;
+  min-inline-size: 0;
+}
+.employerSearchStandalone .organizationResultsControls .employerViewPicker {
+  min-inline-size: 0;
+  margin-inline-start: 0;
+}
+@media (max-width: 640px) {
+  .organizationResultsControls { flex-basis: 100%; }
+  .organizationResultsControls .publicCandidateField { max-inline-size: none; }
+}
