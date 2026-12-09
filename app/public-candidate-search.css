@@ -206,18 +206,79 @@
 .employerSearchStandalone .publicCandidateResults {
   grid-template-columns: minmax(0,1fr);
 }
-.employerSearchStandalone .publicCandidateResults li.employerProfileCard {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 20px;
-  padding: clamp(12px,2vw,20px);
-}
-.employerSearchStandalone .employerProfileHeading {
-  align-items: center;
-  gap: clamp(12px,2vw,22px);
+.employerSearchStandalone .publicCandidateResults > .employerResultItem {
+  display: block;
   min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
+.employerResultCard {
+  --resume-inset: clamp(14px,2.2vw,24px);
+  overflow: hidden;
+  border: 1px solid #e0d9f5;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 6px 20px #39236609;
+}
+.employerResultHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px,2.2vw,24px);
+  padding: var(--resume-inset);
+}
+.employerResultHeader > div { min-inline-size: 0; }
+.employerResultHeader h3 {
+  margin-block: 3px 4px;
+  color: #312057;
+  font-size: clamp(1.18rem,2.3vw,1.5rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.employerResultCard .employerResultHeader p {
+  margin-block: 0;
+  color: #514968;
+}
+.employerResultKind {
+  display: inline-block;
+  color: #5d3aa1;
+  font-size: .78rem;
+  font-weight: 650;
+}
+.employerResultDetails { margin: 0; }
+.employerResultDetails > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 13rem) minmax(0,1fr);
+  align-items: baseline;
+  gap: 12px 22px;
+  border-block-start: 1px solid #ece8f7;
+  padding: 13px var(--resume-inset);
+}
+.employerResultDetails dt { font-weight: 650; color: #514968; }
+.employerResultDetails dd { margin: 0; overflow-wrap: anywhere; }
+.employerSearchStandalone .publicCandidateResults .employerResultDetails dd li {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.employerResultDetails dd ul { margin: 0; padding-inline-start: 20px; }
+.employerResultDetails dd li + li { margin-block-start: 5px; }
+.employerSearchStandalone .employerResultCard .employerResultEmpty {
+  margin: 0;
+  padding: 13px var(--resume-inset);
+  border-block-start: 1px solid #ece8f7;
+  color: #514968;
+}
+.employerResultActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--resume-inset);
+  border-block-start: 1px solid #ece8f7;
+  background: #faf7ff;
+}
+.employerResultActions button { min-block-size: 44px; max-inline-size: 100%; }
 .employerAnonymousPortrait {
   position: relative;
   display: grid;
@@ -254,6 +315,10 @@
   .employerSearchStandalone .publicCandidateSearchRow .publicCandidateField { grid-column: 1 / -1; }
   .employerSearchStandalone .publicCandidateSubmit { grid-column: 1 / -1; }
   .employerQuickFilters .publicCandidateFilterButton { margin-inline-start: 0; }
+  .employerResultDetails > div {
+    grid-template-columns: minmax(0,1fr);
+    gap: 4px;
+  }
 }
 .employerSearchWorkspace { scroll-margin-block-start: 20px; }
 .employerSearchTabs {

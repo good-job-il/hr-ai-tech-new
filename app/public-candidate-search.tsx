@@ -74,7 +74,7 @@ function AnonymousPortrait({lang}:{lang:Language}){
   </span>;
 }
 
-function AnonymousProfileDetails({row,title,field,lang,heading=true}:{row:AnonymousProfile;title:string;field?:string;lang:Language;heading?:boolean}){
+function profileSections(row:AnonymousProfile,lang:Language){
   const he=lang==='he';
   const experienceBand=row.experience_band && bands[row.experience_band]?.[lang];
   const experience=(row.experience_codes??[]).flatMap(code=>experienceTypes[code]?.[lang]??[]);
@@ -83,18 +83,49 @@ function AnonymousProfileDetails({row,title,field,lang,heading=true}:{row:Anonym
     return name ? [withoutNiqqud(name)] : [];
   });
   const workplaces=(row.workplace_codes??[]).flatMap(code=>workplaceTypes[code]?.[lang]??[]);
-  const empty=he?'אין מידע זמין להצגה':'No information available to display';
-  const sections = [
+  return [
     {title:he?'ניסיון תעסוקתי':'Work experience',values:experienceBand?[experienceBand,...experience]:experience},
     {title:he?'תפקידים קודמים':'Previous roles',values:previous},
     {title:he?'סוגי מקומות עבודה':'Types of workplaces',values:workplaces},
-  ].filter(section=>heading||section.values.length>0);
+  ];
+}
+
+function AnonymousProfileDetails({row,title,field,lang,heading=true}:{row:AnonymousProfile;title:string;field?:string;lang:Language;heading?:boolean}){
+  const he=lang==='he';
+  const empty=he?'אין מידע זמין להצגה':'No information available to display';
+  const sections = profileSections(row,lang).filter(section=>heading||section.values.length>0);
   return <div className="anonymousResumeContents">
     {heading&&<h3>{title}</h3>}
     {heading&&field&&<p>{field}</p>}
     {sections.map(section=><ProfileDetailSection key={section.title} {...section} empty={empty}/>)}
     {!sections.length&&<p>{he?'אין פירוט מקצועי זמין להצגה לפרופיל הזה.':'Professional history is unavailable for this profile.'}</p>}
   </div>;
+}
+
+function EmployerResultCard({lang,title,kind,subtitle,rows,empty,action}:{
+  lang:Language;title:string;kind?:string;subtitle?:string;
+  rows?:{title:string;values:string[]}[];empty?:string;action?:ReactNode;
+}){
+  const details=rows?.filter(row=>row.values.length>0);
+  return <li className="employerResultItem">
+    <article className="employerResultCard">
+      <header className="employerResultHeader">
+        <AnonymousPortrait lang={lang}/>
+        <div>
+          {kind&&<span className="employerResultKind">{kind}</span>}
+          <h3>{title}</h3>
+          {subtitle&&<p>{subtitle}</p>}
+        </div>
+      </header>
+      {details?.length ? <dl className="employerResultDetails">
+        {details.map(row=><div key={row.title}>
+          <dt>{row.title}</dt>
+          <dd>{row.values.length===1 ? row.values[0] : <ul>{row.values.map(value=><li key={value}>{value}</li>)}</ul>}</dd>
+        </div>)}
+      </dl> : empty&&<p className="employerResultEmpty">{empty}</p>}
+      {action&&<footer className="employerResultActions">{action}</footer>}
+    </article>
+  </li>;
 }
 
 function CatalogSelect({label, empty, options, value, onChange, lang, name}: {
@@ -214,7 +245,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   const searchVersion = useRef(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing' | 'incompatible'>('idle');
   const [publishedOnly, setPublishedOnly] = useState(false);
-  const [detailed, setDetailed] = useState(false);
+  const [detailed, setDetailed] = useState(standalone);
   const filterCount = [region, experience, skill, employer, educationCode, residenceCity.trim()].filter(Boolean).length + Number(matchMode !== 'all');
   const cityMode = residenceSearch && !publishedOnly && residenceCity.trim().length > 0;
   const busy = status === 'loading' || residenceStatus === 'loading';
@@ -463,13 +494,16 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       {residencePage.rows.length > 0 ? <ul className="publicCandidateResults">
         {residencePage.rows.map(({experience_band}, index) => {
           const position = (residencePage.page - 1) * residencePageSize + index + 1;
-          return <li key={position} className={standalone?'employerProfileCard':undefined}>
+          const title= (he ? 'פרופיל אנונימי' : 'Anonymous profile')+' '+number.format(position);
+          const experience= experience_band && bands[experience_band] ? bands[experience_band][lang] : '';
+          if(standalone) return <EmployerResultCard key={position} lang={lang} title={title}
+            rows={[{title:he?'ניסיון תעסוקתי':'Work experience',values:experience?[experience]:[]}]}
+            empty={he?'ניסיון מקצועי לא צוין':'Professional experience not specified'}/>;
+          return <li key={position}>
             <div className="employerProfileHeading">
-              {standalone&&<AnonymousPortrait lang={lang}/>}
               <div>
-                <h4>{he ? 'פרופיל אנונימי' : 'Anonymous profile'} {number.format(position)}</h4>
-                <p>{experience_band && bands[experience_band] ? bands[experience_band][lang]
-                  : (he ? 'ניסיון מקצועי לא צוין' : 'Professional experience not specified')}</p>
+                <h4>{title}</h4>
+                <p>{experience || (he ? 'ניסיון מקצועי לא צוין' : 'Professional experience not specified')}</p>
               </div>
             </div>
           </li>;
@@ -505,18 +539,27 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
               const title = role && withoutNiqqud(role[lang]);
               const experienceLabel = row.experience_band && bands[row.experience_band]?.[lang];
               const position = (results.rolePage-1)*20+index+1;
-              return title && <li key={position} className="employerProfileCard">
+              if (!title) return null;
+              const fieldLabel=field&&withoutNiqqud(field[lang]);
+              const action=<AnonymousResumeDialog lang={lang} label={he ? 'צפייה בפרופיל אנונימי' : 'View anonymous profile'}>
+                <AnonymousProfileDetails row={row} title={title} field={fieldLabel} lang={lang}/>
+              </AnonymousResumeDialog>;
+              if (standalone) return <EmployerResultCard key={position} lang={lang} title={title}
+                kind={he?'פרופיל אנונימי':'Anonymous profile'}
+                subtitle={detailed?fieldLabel:[fieldLabel,experienceLabel].filter(Boolean).join(' · ')}
+                rows={detailed?profileSections(row,lang):undefined}
+                empty={detailed?(he?'אין פירוט מקצועי זמין להצגה לפרופיל הזה.':'Professional history is unavailable for this profile.'):undefined}
+                action={action}/>;
+              return <li key={position} className="employerProfileCard">
                 <div className="employerProfileHeading">
-                  {standalone ? <AnonymousPortrait lang={lang}/> : <span className="employerProfileIcon"><UiIcon name="person" size={21}/></span>}
+                  <span className="employerProfileIcon"><UiIcon name="person" size={21}/></span>
                   <div>
                     <h4>{title}</h4>
-                    {field && <p>{withoutNiqqud(field[lang])}</p>}
+                    {fieldLabel && <p>{fieldLabel}</p>}
                     {experienceLabel && <p>{experienceLabel}</p>}
                   </div>
                 </div>
-                <AnonymousResumeDialog lang={lang} label={he ? 'צפייה בפרופיל אנונימי' : 'View anonymous profile'}>
-                  <AnonymousProfileDetails row={row} title={title} field={field&&withoutNiqqud(field[lang])} lang={lang}/>
-                </AnonymousResumeDialog>
+                {action}
                 {detailed && <div className="employerProfileExpanded">
                   <AnonymousProfileDetails row={row} title={title} lang={lang} heading={false}/>
                 </div>}
@@ -547,13 +590,24 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
           const region = regions.find(region => region.key === row.region_code);
           const band = bands[row.experience_band as keyof typeof bands];
           if (!title || !region) return null;
-          return <li key={row.document_key ?? index} className={standalone&&!results?.grouped?'employerProfileCard':undefined}>
+          const roleLabel=withoutNiqqud(title[lang]);
+          const experience=row.experience_band !== 'undisclosed' ? band?.[lang] : undefined;
+          const educationLabel=row.education_code ? education[row.education_code]?.[lang] : undefined;
+          if(standalone&&!results?.grouped) return <EmployerResultCard key={row.document_key??index}
+            lang={lang} title={roleLabel} kind={he?'קורות חיים שפורסמו':'Published resume'}
+            subtitle={[region[lang],detailed?undefined:experience].filter(Boolean).join(' · ')}
+            rows={detailed?[
+              {title:he?'ניסיון תעסוקתי':'Work experience',values:experience?[experience]:[]},
+              {title:he?'כישורים':'Skills',values:row.skill_codes.flatMap(code=>skills[code]?.[lang]??[])},
+              {title:he?'השכלה':'Education',values:educationLabel?[educationLabel]:[]},
+            ]:undefined}
+            action={row.document_key&&<PublicResumeButton lang={lang} documentKey={row.document_key}/>}/>;
+          return <li key={row.document_key ?? index}>
             <div className="employerProfileHeading">
-              {standalone&&!results?.grouped&&<AnonymousPortrait lang={lang}/>}
               <div>
-                <h3>{withoutNiqqud(title[lang])}</h3>
-                <p>{[region[lang], row.experience_band !== 'undisclosed' ? band?.[lang] : null].filter(Boolean).join(' · ')}</p>
-                {row.education_code && education[row.education_code] && <p>{education[row.education_code][lang]}</p>}
+                <h3>{roleLabel}</h3>
+                <p>{[region[lang], experience].filter(Boolean).join(' · ')}</p>
+                {educationLabel && <p>{educationLabel}</p>}
                 {detailed && <div className="publicCvChips">{row.skill_codes.filter(code => skills[code]).map(code =>
                   <span key={code}>{skills[code][lang]}</span>
                 )}</div>}
