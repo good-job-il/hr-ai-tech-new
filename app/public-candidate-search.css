@@ -167,6 +167,94 @@
   background: #eee8ff;
   color: #4e259f;
 }
+.employerSearchHeader.publicHeader {
+  border-radius: 16px;
+  border-block-start: 3px solid #7150e2;
+}
+.employerSearchPage {
+  max-inline-size: 1190px;
+  margin-inline: auto;
+  padding-inline: clamp(12px,2vw,24px);
+}
+.publicCandidateSearch.employerSearchStandalone {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-inline: 0;
+}
+.employerSearchStandalone > h1 {
+  font-size: clamp(1.5rem,3vw,2rem);
+  margin-block: 0 14px;
+  color: var(--hh-ink);
+}
+.employerSearchStandalone .publicCandidateSearchRow {
+  grid-template-columns: minmax(0,1fr) auto;
+}
+.employerQuickFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-block-start: 12px;
+}
+.employerQuickFilters button {
+  min-block-size: 44px;
+  border-radius: 10px;
+  white-space: normal;
+}
+.employerQuickFilters .publicCandidateFilterButton { margin-inline-start: auto; }
+.employerSearchStandalone .publicCandidateResults {
+  grid-template-columns: minmax(0,1fr);
+}
+.employerSearchStandalone .publicCandidateResults li.employerProfileCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  padding: clamp(12px,2vw,20px);
+}
+.employerSearchStandalone .employerProfileHeading {
+  align-items: center;
+  gap: clamp(12px,2vw,22px);
+  min-inline-size: 0;
+}
+.employerAnonymousPortrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 96px;
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(145deg,#544c71,#292344 58%,#1d1a36);
+}
+.employerAnonymousSilhouette {
+  position: absolute;
+  inset: -8px;
+  background:
+    radial-gradient(ellipse 22% 25% at 53% 30%,#b0a7bc 18%,#756a86 73%,transparent 100%),
+    radial-gradient(ellipse 42% 39% at 50% 78%,#84738f 20%,#514461 70%,transparent 100%);
+  filter: blur(6px);
+  opacity: .68;
+}
+.employerAnonymousLock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  color: #fff;
+  background: #25213ebf;
+  border: 1px solid #fff5;
+  border-radius: 13px;
+}
+@media (max-width: 650px) {
+  .employerSearchStandalone .publicCandidateSearchRow .publicCandidateField { grid-column: 1 / -1; }
+  .employerSearchStandalone .publicCandidateSubmit { grid-column: 1 / -1; }
+  .employerQuickFilters .publicCandidateFilterButton { margin-inline-start: 0; }
+}
 .employerSearchWorkspace { scroll-margin-block-start: 20px; }
 .employerSearchTabs {
   display: flex;
@@ -219,6 +307,10 @@
   margin-block-start: 14px;
 }
 .employerResultsControls label { inline-size: min(100%, 14rem); }
+.employerSearchStandalone .anonymousRoleResultBar .employerViewPicker {
+  margin-inline-start: auto;
+  min-inline-size: 8rem;
+}
 .employerProfileExpanded {
   flex: 1 0 100%;
   padding-block-start: 12px;
