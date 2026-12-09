@@ -497,3 +497,12 @@
 }
 .savedEmployerSearchEditor > :is(.orgToolbar,p) { grid-column: 1 / -1; }
 .removedEmployerSearches { margin-block-start: 12px; }
+
+.employerResultCard .employerLatestRole {
+  padding: 12px var(--resume-inset);
+  margin: 0;
+  border-block-start: 1px solid #ece8f7;
+}
+.employerLatestRole summary { color: #5030b0; cursor: pointer; font-weight: 650; }
+.publicCandidateResults .employerLatestRole ul { margin: 8px 0 0; padding-inline-start: 22px; }
+.publicCandidateResults .employerLatestRole li { padding: 0; border: 0; background: transparent; }

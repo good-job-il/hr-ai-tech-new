@@ -2,7 +2,8 @@
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {db} from '../lib/supabase';
-import {employerPoolPageSizes,employerPoolPeriods,resolveSavedPoolFilters,savedEmployerPoolFilters} from '../lib/employer-pool-results.mjs';
+import {employerPoolPageSizes,employerPoolPeriods,employmentScopes,resolveSavedPoolFilters,savedEmployerPoolFilters} from '../lib/employer-pool-results.mjs';
+import {candidateSearchStatuses,candidateStatusLabel,useCandidateStatusNames} from './candidate-search-status';
 import {candidatePoolScope} from '../lib/candidate-pool-scope.mjs';
 
 type Saved={id:string;name:string;filters:Record<string,string>;last_checked_at:string;notify_new:boolean};
@@ -50,8 +51,8 @@ export function SaveCandidateSearchForm({owner,lang,filters,onSaved,employer=fal
   </form>;
 }
 
-function SavedEmployerSearchEditor({row,lang,submit,cancel}:{
-  row:Saved;lang:'he'|'en';submit:(name:string,filters:Record<string,string>)=>Promise<boolean>;cancel:()=>void;
+function SavedEmployerSearchEditor({row,lang,org,submit,cancel}:{
+  row:Saved;lang:'he'|'en';org:string;submit:(name:string,filters:Record<string,string>)=>Promise<boolean>;cancel:()=>void;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [busy,setBusy]=useState(false);
@@ -59,12 +60,13 @@ function SavedEmployerSearchEditor({row,lang,submit,cancel}:{
   const title=useRef<HTMLInputElement>(null);
   useEffect(()=>{title.current?.focus()},[]);
   const current=row.filters;
+  const {names} = useCandidateStatusNames(org,lang);
   async function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const text=(key:string)=>String(form.get(key)??'').trim();
     const name=text('name');
-    const criteria={jobTitle:text('job_title'),city:text('city'),company:text('company')};
+    const criteria={jobTitle:text('job_title'),city:text('city'),company:text('company'),searchStatus:text('status'),employmentScope:text('employment_scope')};
     const sort=text('sort');
     const filters=savedEmployerPoolFilters(criteria,{
       size:Number(text('size')),period:Number(text('period')),
@@ -85,6 +87,14 @@ function SavedEmployerSearchEditor({row,lang,submit,cancel}:{
     <label>{t('תפקיד או מילות מפתח','Role or keywords')}<input name="job_title" maxLength={120} defaultValue={current.job_title}/></label>
     <label>{t('עיר מגורים','City of residence')}<input name="city" maxLength={100} defaultValue={current.city}/></label>
     <label>{t('מעסיק קודם','Previous employer')}<input name="company" maxLength={120} defaultValue={current.company}/></label>
+    <label>{t('סטטוס חיפוש עבודה','Job search status')}<select name="status" defaultValue={current.status??''}>
+      <option value="">{t('כל המצבים','Any status')}</option>
+      {Object.keys(candidateSearchStatuses).map(code=><option key={code} value={code}>{candidateStatusLabel(code,lang,names)}</option>)}
+    </select></label>
+    <label>{t('היקף משרה רצוי','Preferred employment scope')}<select name="employment_scope" defaultValue={current.desired_employment_scope??''}>
+      <option value="">{t('כל ההיקפים','Any scope')}</option>
+      {Object.entries(employmentScopes).map(([code,label])=><option key={code} value={code}>{label[lang]}</option>)}
+    </select></label>
     <label>{t('תקופת עדכון במקור','Updated at source')}<select name="period" defaultValue={current.source_rolling_days??'0'}>
       {employerPoolPeriods.map(days=><option key={days} value={days}>{days===0?t('כל התקופות','All time'):
         days===7?t('7 ימים אחרונים','Last 7 days'):t('30 ימים אחרונים','Last 30 days')}</option>)}
@@ -202,8 +212,8 @@ export default function CandidateSavedFilters({org,kind,userId,lang,filters,onAp
       {employer&&<>
         <button type="button" disabled={mutating} onClick={()=>{setError('');setNotice('');setEditing(row.id)}}>{t('עריכה','Edit')}</button>
         <button type="button" disabled={mutating} onClick={()=>void setRemoved(row,true)}>{t('הסרה','Remove')}</button>
-        {editing===row.id&&<SavedEmployerSearchEditor row={row} lang={lang} cancel={()=>setEditing('')} submit={async(name,filters)=>{
-          const changed=['company','city','job_title','source_rolling_days'].some(key=>row.filters[key]!==filters[key]);
+        {editing===row.id&&<SavedEmployerSearchEditor row={row} lang={lang} org={org} cancel={()=>setEditing('')} submit={async(name,filters)=>{
+          const changed=['company','city','job_title','source_rolling_days','status','desired_employment_scope'].some(key=>(row.filters[key]??'')!==(filters[key]??''));
           const success=await update(row,{name,filters,...(changed?{last_checked_at:new Date().toISOString()}:{})});
           if(success){setEditing('');setNotice(t('השינויים נשמרו.','Changes saved.'))}
           return success;

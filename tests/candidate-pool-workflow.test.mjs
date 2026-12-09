@@ -21,7 +21,11 @@ test('pool discovery, dates, page size and staff actions stay within authorizati
     await db.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility,headline,source_updated_at)
       select $1,$2,$2,'Fixture '||i,'fixture-'||i||'@fixture.invalid','shared','Driver','2025-02-14'
       from generate_series(1,22) i`,[org,admin]);
+    await db.query("update public.candidates set desired_employment_scope='part-time', search_status='looking' where id=$1",[shared]);
     await actAs(db,admin);
+    assert.equal((await pool({job_title:'driver',status:'looking',desired_employment_scope:'part-time'})).count,1);
+    assert.equal((await pool({job_title:'driver',status:'looking',desired_employment_scope:'full-time'})).count,0);
+    assert.equal((await pool({job_title:'driver',status:'not_looking',desired_employment_scope:'part-time'})).count,0);
     const filters={page_size:'20',job_title:'driver',source_updated_since:'2025-02-14',source_updated_until:'2025-02-14',sort_by:'relevance',sort_direction:'desc'};
     const first=await pool(filters),last=await pool(filters,1);
     assert.equal(first.count,23);assert.equal(first.rows.length,20);assert.equal(last.rows.length,3);
