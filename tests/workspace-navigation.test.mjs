@@ -21,10 +21,12 @@ test('Candidate keeps personal tools without marketing, recruiting or technical 
   assert.equal(allowed('employers',candidate),true);
 });
 
-test('Employer pricing is public without appearing in workspace navigation',()=>{
+test('Employer pricing and search have public routes without appearing in workspace navigation',()=>{
   for(const context of [{signedIn:false,ready:true},candidate,employer,agency,client,admin]) {
-    assert.equal(resolve('employer-pricing',context),'employer-pricing');
-    assert.equal(visible('employer-pricing',context),false);
+    for(const view of ['employer-pricing','employer-search']){
+      assert.equal(resolve(view,context),view);
+      assert.equal(visible(view,context),false);
+    }
   }
 });
 
