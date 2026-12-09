@@ -14,6 +14,18 @@ import './public-candidate-search.css';
 const residencePageSize = 20;
 type ResidencePage = {page:number; total:number; rows:{experience_band:keyof typeof bands | null}[]};
 
+async function searchOrganizationByEmployer(company: string, city: string, jobTitle: string, page: number) {
+  const session = await db?.auth.getSession();
+  const token = session?.data.session?.access_token;
+  if (!token) return {data:null,error:true};
+  const response = await fetch('/api/employer-search', {
+    method:'POST',
+    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({company,city,jobTitle,page}),
+  });
+  return response.ok ? {data:await response.json(),error:false} : {data:null,error:true};
+}
+
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
 type AnonymousProfile = {role_code:string; experience_band:keyof typeof bands | null;
@@ -231,6 +243,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   const [experience, setExperience] = useState('');
   const [skill, setSkill] = useState('');
   const [employer, setEmployer] = useState('');
+  const [poolEmployer, setPoolEmployer] = useState('');
   const [educationCode, setEducationCode] = useState('');
   const [matchMode, setMatchMode] = useState<'all' | 'any'>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -246,8 +259,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing' | 'incompatible'>('idle');
   const [publishedOnly, setPublishedOnly] = useState(false);
   const [detailed, setDetailed] = useState(standalone);
-  const filterCount = [region, experience, skill, employer, educationCode, residenceCity.trim()].filter(Boolean).length + Number(matchMode !== 'all');
-  const cityMode = residenceSearch && !publishedOnly && residenceCity.trim().length > 0;
+  const filterCount = [region, experience, skill, employer, educationCode, residenceCity.trim(), poolEmployer.trim()].filter(Boolean).length + Number(matchMode !== 'all');
+  const privatePool = residenceSearch && !publishedOnly;
+  const poolFilterActive = privatePool && Boolean(residenceCity.trim() || poolEmployer.trim());
   const busy = status === 'loading' || residenceStatus === 'loading';
   const activeFilters = [
     {key:'region',label:regions.find(option => option.key === region)?.[lang],remove:() => setRegion('')},
@@ -255,6 +269,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     {key:'experience',label:bands[experience as keyof typeof bands]?.[lang],remove:() => setExperience('')},
     {key:'skill',label:skills[skill]?.[lang],remove:() => setSkill('')},
     {key:'employer',label:employers[employer]?.[lang],remove:() => setEmployer('')},
+    {key:'pool-employer',label:poolEmployer.trim(),remove:() => setPoolEmployer('')},
     {key:'education',label:education[educationCode]?.[lang],remove:() => setEducationCode('')},
     {key:'mode',label:matchMode === 'any' ? (he ? 'לפחות מילה אחת' : 'Any word') : undefined,remove:() => setMatchMode('all')},
   ].filter(filter => filter.label);
@@ -271,9 +286,16 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     setResidenceStatus('idle');
   }
 
-  async function searchResidence(page = 1, role = query) {
+  async function searchOrganizationFilters(page = 1, role = query) {
     const city = residenceCity.trim();
-    if (!residenceSearch || publishedOnly || city.length < 2 || !db) return;
+    const company = poolEmployer.trim();
+    if (!privatePool || !db || (!city && !company)) return;
+    if ((city && city.length < 2) || (company && company.length < 2)) {
+      clearResults();
+      clearResidenceResults();
+      setStatus('missing');
+      return;
+    }
     if (region || experience || skill || employer || educationCode || matchMode !== 'all') {
       clearResults();
       clearResidenceResults();
@@ -283,9 +305,11 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     clearResults();
     const version = ++residenceVersion.current;
     setResidenceStatus('loading');
-    const {data, error} = await db.rpc('search_good_job_anonymous_residence', {
-      city, page_number: page, job_title: role.trim() || null,
-    }).then(result => result, () => ({data:null,error:true}));
+    const {data, error} = await (company
+      ? searchOrganizationByEmployer(company, city, role.trim(), page)
+      : db.rpc('search_good_job_anonymous_residence', {
+        city, page_number: page, job_title: role.trim() || null,
+      })).then(result => result, () => ({data:null,error:true}));
     if (version !== residenceVersion.current) return;
     if (error || !Array.isArray(data?.rows) || !Number.isSafeInteger(data.total)) {
       setResidencePage(null);
@@ -348,13 +372,18 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     setEducationCode('');
     setMatchMode('all');
     setResidenceCity('');
+    setPoolEmployer('');
     clearResidenceResults();
     clearResults();
   }
 
   function selectSearch(published: boolean) {
     setPublishedOnly(published);
-    if (published) setResidenceCity('');
+    if (published !== publishedOnly) {
+      setEmployer('');
+      setPoolEmployer('');
+      if (published) setResidenceCity('');
+    }
     clearResidenceResults();
     clearResults();
   }
@@ -391,8 +420,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     </nav>}
     <form role="search" aria-label={he ? 'חיפוש קורות חיים אנונימיים' : 'Search anonymous resumes'} onSubmit={event => {
       event.preventDefault();
-      if (cityMode && residenceCity.trim().length < 2) { clearResults(); setStatus('missing'); }
-      else if (cityMode) void searchResidence();
+      if (poolFilterActive) void searchOrganizationFilters();
       else void search(query);
     }}>
       <fieldset disabled={busy}>
@@ -438,8 +466,16 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
           </label>}
           <CatalogSelect label={he ? 'כישור מקצועי' : 'Skill'} empty={he ? 'כל הכישורים' : 'Any skill'}
             options={skills} value={skill} onChange={value => {setSkill(value); clearResults();}} lang={lang} name="resume-skill"/>
-          <CatalogSelect label={he ? 'מעסיק קודם' : 'Previous employer'} empty={he ? 'כל המעסיקים' : 'Any employer'}
-            options={employers} value={employer} onChange={value => {setEmployer(value); clearResults();}} lang={lang} name="resume-employer"/>
+          {privatePool ? <label className="publicCandidateField">
+            {he ? 'מעסיק קודם' : 'Previous employer'}
+            <input type="search" name="resume-employer" minLength={2} maxLength={120}
+              value={poolEmployer} onChange={event => {
+                setPoolEmployer(event.target.value);
+                clearResults();
+                clearResidenceResults();
+              }}/>
+          </label> : <CatalogSelect label={he ? 'מעסיק קודם' : 'Previous employer'} empty={he ? 'כל המעסיקים' : 'Any employer'}
+            options={employers} value={employer} onChange={value => {setEmployer(value); clearResults();}} lang={lang} name="resume-employer"/>}
           <CatalogSelect label={he ? 'השכלה' : 'Education'} empty={he ? 'כל רמות ההשכלה' : 'Any education level'}
             options={education} value={educationCode} onChange={value => {setEducationCode(value); clearResults();}} lang={lang}/>
           {employer && <p className="publicCandidateFilterNote">{he ?
@@ -471,7 +507,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       {roleExamples.map(role => <button type="button" key={role.id} disabled={busy} onClick={() => {
         const label = withoutNiqqud(role[lang]);
         setQuery(label);
-        if (cityMode) void searchResidence(1,label);
+        if (poolFilterActive) void searchOrganizationFilters(1,label);
         else void search(label);
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
@@ -484,7 +520,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     </p>}
     {residenceSearch && residencePage && <section className="publicRoleMatches" aria-live="polite">
       <h3>{he ? 'תוצאות אנונימיות ממאגר הארגון' : 'Anonymous results from the organization pool'}</h3>
-      <p>{[query.trim(), residenceCity.trim()].filter(Boolean).join(" · ")}</p>
+      <p>{[query.trim(), residenceCity.trim(), poolEmployer.trim()].filter(Boolean).join(" · ")}</p>
       <div className="anonymousRoleResultBar">
         <strong>{number.format(residencePage.total)} {he ? 'תוצאות' : 'results'}</strong>
         {residencePage.rows.length > 0 && <span>
@@ -510,20 +546,20 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
         })}
       </ul> : <p>{he ? 'לא נמצאו מועמדים בעיר שחיפשתם.' : 'No candidates match the city you searched for.'}</p>}
       {residencePage.total > residencePageSize && <nav className="publicCandidatePagination"
-        aria-label={he ? 'עמודי תוצאות לפי עיר מגורים' : 'City search result pages'}>
+        aria-label={he ? 'עמודי תוצאות ממאגר הארגון' : 'Organization search result pages'}>
         <button type="button" className="outlineButton" disabled={residenceStatus === 'loading' || residencePage.page === 1}
-          onClick={() => void searchResidence(residencePage.page - 1)}>{he ? 'לעמוד הקודם' : 'Previous page'}</button>
+          onClick={() => void searchOrganizationFilters(residencePage.page - 1)}>{he ? 'לעמוד הקודם' : 'Previous page'}</button>
         <span>{he ? 'עמוד' : 'Page'} {number.format(residencePage.page)} / {number.format(Math.ceil(residencePage.total / residencePageSize))}</span>
         <button type="button" className="outlineButton"
           disabled={residenceStatus === 'loading' || residencePage.page * residencePageSize >= residencePage.total}
-          onClick={() => void searchResidence(residencePage.page + 1)}>{he ? 'לעמוד הבא' : 'Next page'}</button>
+          onClick={() => void searchOrganizationFilters(residencePage.page + 1)}>{he ? 'לעמוד הבא' : 'Next page'}</button>
       </nav>}
     </section>}
     <div aria-live="polite" aria-busy={status === 'loading'}>
       {status === 'loading' && <p>{he ? 'מחפשים קורות חיים…' : 'Finding resumes…'}</p>}
       {status === 'error' && <p role="alert">{he ? 'החיפוש אינו זמין כרגע. אפשר לנסות שוב.' : 'Search is temporarily unavailable. Please try again.'}</p>}
       {status === 'missing' && <p role="status">{he ? 'הקלידו מילות חיפוש או בחרו מסנן.' : 'Enter a keyword or choose a filter.'}</p>}
-      {status === 'incompatible' && <p role="alert">{he ? 'חיפוש לפי עיר מגורים תומך בשילוב עם תפקיד. הסירו את מסנני קורות החיים שפורסמו או את עיר המגורים כדי להמשיך.' : 'City search can be combined with a role. Clear the published-resume filters or the city of residence to continue.'}</p>}
+      {status === 'incompatible' && <p role="alert">{he ? 'אפשר לשלב עיר מגורים, מעסיק קודם ותפקיד בחיפוש במאגר הארגון. הסירו את יתר המסננים כדי להמשיך.' : 'You can combine city of residence, previous employer and role in the organization pool. Clear the other filters to continue.'}</p>}
       {results?.roleMatches && <section className="publicRoleMatches" aria-label={he ? 'פרופילים אנונימיים' : 'Anonymous profiles'}>
         <h3 tabIndex={-1} ref={rolePageHeading}>{he ? 'פרופילים אנונימיים' : 'Anonymous profiles'}</h3>
         {results.roleSearchError ? <p role="status">{he ? 'לא ניתן לטעון את הפרופילים כרגע.' : 'Profiles are temporarily unavailable.'}</p> :
