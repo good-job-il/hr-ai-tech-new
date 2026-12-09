@@ -1,5 +1,6 @@
 'use client';
 
+import {useState} from 'react';
 import type {Job} from './models';
 import UiIcon from './ui-icon';
 import {PublicCandidateSearch} from './public-candidate-search';
@@ -14,17 +15,47 @@ const services = [
     en:['Manage hiring as a team','Assign tasks, schedule interviews and keep feedback and decisions on each candidate’s record.']},
 ];
 
-export default function Employers({lang, onStart, onPost = onStart, organizationSearch = false, residenceOrganization}: {
+export default function Employers({lang, jobs, onStart, onPost = onStart, organizationSearch = false, residenceOrganization, onSearchJob, onCandidateTools}: {
   lang: 'he' | 'en'; jobs: Job[]; onStart: () => void; onPost?: () => void; organizationSearch?: boolean; residenceOrganization?: string;
+  onSearchJob?: (job: Job) => void;
+  onCandidateTools?: (section: 'pool' | 'saved') => void;
 }) {
   const he = lang === 'he';
+  const [selectedJob, setSelectedJob] = useState('');
+  const job = jobs.find(item => item.id === selectedJob);
+  const money = new Intl.NumberFormat(he ? 'he-IL' : 'en-IL', {style:'currency',currency:'ILS',maximumFractionDigits:0});
+  const salary = job?.salary_max ? (
+    job.salary_min ? `${money.format(job.salary_min)}–${money.format(job.salary_max)}`
+      : (he ? 'עד ' : 'Up to ') + money.format(job.salary_max)
+  ) : '';
+  const jobSearch = onSearchJob && jobs.length > 0 ? <form className="employerSearchJob" onSubmit={event => {
+    event.preventDefault();
+    if (job) onSearchJob(job);
+  }}>
+    <div>
+      <strong>{he ? 'חיפוש מועמדים למשרה' : 'Find candidates for a job'}</strong>
+      <p>{he ? 'החילו את פרטי המשרה בחיפוש במאגר הארגוני.' : 'Apply the job details to your organization’s candidate search.'}</p>
+      {job && <p>{[
+        job.location, salary, job.experience_years == null ? '' : (
+          he ? `${job.experience_years} שנות ניסיון ומעלה` : `${job.experience_years}+ years of experience`
+        ),
+      ].filter(Boolean).join(' · ')}</p>}
+    </div>
+    <label className="publicCandidateField">
+      {he ? 'המשרות שלי' : 'My jobs'}
+      <select value={selectedJob} onChange={event => setSelectedJob(event.target.value)}>
+        <option value="">{he ? 'בחירת משרה' : 'Choose a job'}</option>
+        {jobs.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select>
+    </label>
+    <button type="submit" className="outlineButton" disabled={!job}>{he ? 'חיפוש לפי המשרה' : 'Search for this job'}</button>
+  </form> : undefined;
   return <section className="employerLanding">
     <div className="employerHero employerSearchHero">
       <div className="employerSearchIntro">
         <h1>{he ? 'מגייסים אנשים טובים.' : 'Hire great people.'}<br/><em>{he ? 'מנהלים גיוס חכם.' : 'Run a smarter hiring process.'}</em></h1>
         <p>{he ? 'קראו קורות חיים אנונימיים מלאים, פרסמו משרה ונהלו הגשות וראיונות במקום אחד.' :
           'Read full anonymous resumes, post a job and manage applications and interviews in one place.'}</p>
-        <PublicCandidateSearch key={residenceOrganization ?? String(organizationSearch)} lang={lang} organizationSearch={organizationSearch} residenceSearch={residenceOrganization === '9ebb58cd-1ebb-41bd-9b6f-07883551cac9'}/>
         <div className="employerSearchLinks">
           <button type="button" className="outlineButton employerPostButton" onClick={onPost}>
             {he ? 'פרסום משרה' : 'Post a job'}<UiIcon name="arrow-forward" size={17}/>
@@ -33,6 +64,7 @@ export default function Employers({lang, onStart, onPost = onStart, organization
         </div>
       </div>
     </div>
+    <PublicCandidateSearch key={residenceOrganization ?? String(organizationSearch)} lang={lang} organizationSearch={organizationSearch} residenceSearch={residenceOrganization === '9ebb58cd-1ebb-41bd-9b6f-07883551cac9'} afterFilters={jobSearch} onCandidateTools={onCandidateTools}/>
     <div className="employerServices">
       {services.map(service => <section key={service.icon}>
         <UiIcon name={service.icon} size={21}/>

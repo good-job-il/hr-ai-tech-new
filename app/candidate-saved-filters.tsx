@@ -6,12 +6,12 @@ import {candidatePoolScope} from '../lib/candidate-pool-scope.mjs';
 
 type Saved={id:string;name:string;filters:Record<string,string>;last_checked_at:string;notify_new:boolean};
 
-export default function CandidateSavedFilters({org,kind,userId,lang,filters,onApply}:{
-  org:string;kind:string;userId:string;lang:'he'|'en';filters:Record<string,string>;onApply:(f:Record<string,string>)=>void;
+export default function CandidateSavedFilters({org,kind,userId,lang,filters,onApply,initialOpen=false}:{
+  org:string;kind:string;userId:string;lang:'he'|'en';filters:Record<string,string>;onApply:(f:Record<string,string>)=>void;initialOpen?:boolean;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [rows,setRows]=useState<Saved[]>([]),[counts,setCounts]=useState<Record<string,number>>({});
-  const [name,setName]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState(false);
+  const [name,setName]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState(initialOpen);
   const [revision,setRevision]=useState(0),[lastRefresh,setLastRefresh]=useState(0);
   useEffect(()=>{
     const timer=setInterval(()=>{if(document.visibilityState==='visible')setLastRefresh(value=>value+1)},300000);
