@@ -7,29 +7,20 @@ import {emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocum
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
+import {authorizedEmployerSearch} from '../lib/authorized-employer-search';
+import {AnonymousCardActions} from './anonymous-card-actions';
 import UiIcon from './ui-icon';
 import {AnonymousResumeDialog, ResumeContents, sectionLabels} from './anonymous-resume';
 import './public-candidate-search.css';
 
 const residencePageSize = 20;
-type ResidencePage = {page:number; total:number; rows:AnonymousProfile[]};
-
-async function searchAuthorizedOrganization(company: string, city: string, jobTitle: string, page: number) {
-  const session = await db?.auth.getSession();
-  const token = session?.data.session?.access_token;
-  if (!token) return {data:null,error:true};
-  const response = await fetch('/api/employer-search', {
-    method:'POST',
-    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-    body:JSON.stringify({company,city,jobTitle,page}),
-  });
-  return response.ok ? {data:await response.json(),error:false} : {data:null,error:true};
-}
+type ResidencePage = {page:number; total:number; rows:OrganizationAnonymousProfile[]};
 
 type Language = 'he' | 'en';
 type Summary = {role_code: string; region_code: string; experience_band: string};
 type AnonymousProfile = {role_code:string | null; experience_band:keyof typeof bands | null;
   experience_codes:string[]; previous_role_codes:string[]; workplace_codes:string[]};
+type OrganizationAnonymousProfile = AnonymousProfile & {action_ref?:string|null;saved:boolean|null;can_review:boolean};
 type RolePage = {rows:AnonymousProfile[]; total:number};
 type PublicResult = Summary & {skill_codes: string[]; education_code: string | null; document_key: string | null};
 type CandidateSummary = Summary & {
@@ -313,10 +304,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     clearResults();
     const version = ++residenceVersion.current;
     setResidenceStatus('loading');
-    const {data, error} = await searchAuthorizedOrganization(company, city, role.trim(), page)
-      .then(result => result, () => ({data:null,error:true}));
+    const data = await authorizedEmployerSearch({company,city,jobTitle:role.trim(),page}).catch(()=>null);
     if (version !== residenceVersion.current) return;
-    if (error || !Array.isArray(data?.rows) || !Number.isSafeInteger(data.total)) {
+    if (!Array.isArray(data?.rows) || !Number.isSafeInteger(data.total)) {
       setResidencePage(null);
       setResidenceStatus('error');
       return;
@@ -548,6 +538,8 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
           return <EmployerResultCard key={position} lang={lang}
             title={role || kind} kind={role ? kind : undefined}
             profile={hasDetails ? row : undefined}
+            action={row.action_ref && <AnonymousCardActions key={row.action_ref} lang={lang} reference={row.action_ref}
+              title={role || kind} saved={row.saved} canReview={row.can_review}/>}
             subtitle={!detailed ? compactSummary : undefined}
             rows={detailed ? sections : undefined}
             empty={!hasDetails ? (he ? 'אין פירוט מקצועי זמין להצגה לפרופיל הזה.' : 'Professional history is unavailable for this profile.') : undefined}/>;

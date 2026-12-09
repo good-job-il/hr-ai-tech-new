@@ -1,3 +1,4 @@
+import {createAnonymousCardActionToken,readAnonymousCardActionToken} from '../lib/anonymous-card-action-token.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { organizationAnonymousProfile } from '../lib/organization-anonymous-profile.mjs';
@@ -21,4 +22,18 @@ test('unknown or missing details produce no guessed or raw information', () => {
   assert.deepEqual(organizationAnonymousProfile({headline:'Example Person', previous_roles:'My employer',experience_years:null}),{
     role_code:null, experience_band:null, experience_codes:[],previous_role_codes:[],workplace_codes:[],
   });
+});
+
+test('action references conceal candidate identity and reject wrong users, tampering and expiry', () => {
+  const user = 'a0000000-0000-4000-8000-000000000000';
+  const candidate = 'b0000000-0000-4000-8000-000000000000';
+  const secret = 'test-only-secret';
+  const token = createAnonymousCardActionToken(secret,user,candidate,1000);
+  assert.ok(token);
+  assert.equal(readAnonymousCardActionToken(secret,token,user,1001),candidate);
+  assert.ok(!Buffer.from(token,'base64url').includes(Buffer.from(candidate)));
+  assert.equal(readAnonymousCardActionToken(secret,token,candidate,1001),null);
+  assert.equal(readAnonymousCardActionToken(secret,token,user,3601000),null);
+  assert.equal(readAnonymousCardActionToken(secret,(token[0]==='A'?'B':'A')+token.slice(1),user,1001),null);
+  assert.notEqual(createAnonymousCardActionToken(secret,user,candidate,1000),token);
 });

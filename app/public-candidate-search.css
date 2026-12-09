@@ -425,3 +425,9 @@
 .publicRoleMatches .publicCandidateResults > li { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
 .publicRoleMatches h4 { margin:0; font-size:1.06rem; }
 .publicRoleMatches .publicCandidateResults .outlineButton { margin:0; }
+
+.employerResultActions .employerCardActionStatus {
+  margin: 0;
+  flex-basis: 100%;
+  color: #514968;
+}

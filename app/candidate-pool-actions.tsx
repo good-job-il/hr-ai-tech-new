@@ -5,20 +5,21 @@ import {db} from '../lib/supabase';
 import type {OrganizationJob} from './models';
 
 type Lang = 'he' | 'en';
-type Person = {user_id:string;display_name:string;status:string;role:string};
-type JobChoice = Pick<OrganizationJob,'id'|'title'>;
+export type PoolActionPerson = {user_id:string;display_name:string;status:string;role:string};
+export type PoolActionJob = Pick<OrganizationJob,'id'|'title'>;
 export type PoolAction = 'note' | 'save' | 'review';
 type CandidateLink = {id:string;full_name:string};
 
-export function PoolActionForm({action,candidate,org,user,lang,jobs,people,onDone,onCancel}:{
-  action:PoolAction;candidate:CandidateLink;org:string;user:string;lang:Lang;jobs:JobChoice[];
-  people:Person[];onDone:(label:string)=>void;onCancel:()=>void;
+export function PoolActionForm({action,candidate,org,user,lang,jobs,people,onDone,onCancel,submitAction,anonymous=false}:{
+  action:PoolAction;candidate:CandidateLink;org?:string;user?:string;lang:Lang;jobs:PoolActionJob[];
+  people:PoolActionPerson[];onDone:(label:string)=>void;onCancel:()=>void;
+  submitAction?: (fields:FormData)=>Promise<void>; anonymous?:boolean;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const heading=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{heading.current?.focus()},[]);
-  const title = {note:t('הערה פנימית','Internal note'),save:t('שמירה לרשימה','Save to list'),review:t('העברה לבדיקה','Request a review')}[action];
+  const title = {note:t('הערה פנימית','Internal note'),save:t('שמירה לרשימה','Save to list'),review:anonymous?t('העברה לרכז המגייס','Send to recruiter'):t('העברה לבדיקה','Request a review')}[action];
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     const fields=new FormData(event.currentTarget);
@@ -27,11 +28,15 @@ export function PoolActionForm({action,candidate,org,user,lang,jobs,people,onDon
     setBusy(true);
     setError('');
     try {
-      const result = action==='note' ? await db!.rpc('add_candidate_internal_note',{candidate:candidate.id,note})
+      if (submitAction) {
+        await submitAction(fields);
+      } else {
+        const result = action==='note' ? await db!.rpc('add_candidate_internal_note',{candidate:candidate.id,note})
         : action==='review' ? await db!.rpc('request_candidate_staff_review',{
           candidate:candidate.id,job,reviewer:String(fields.get('reviewer')??''),note})
         : await db!.from('candidate_shortlist_items').insert({organization_id:org,user_id:user,candidate_id:candidate.id,job_id:job});
-      if(result.error && !(action==='save'&&result.error.code==='23505')) throw result.error;
+        if(result.error && !(action==='save'&&result.error.code==='23505')) throw result.error;
+      }
       onDone(action==='review'?t('הבקשה הועברה לבדיקה','Review requested'):t('נשמר','Saved'));
     }catch{
       setError(action==='review'?t('לא ניתן להעביר לבדיקה. בדקו שלמגייס יש גישה למועמד ולמשרה.','Could not request a review. Check the reviewer’s access to the candidate and job.'):t('לא ניתן לשמור. אפשר לנסות שוב.','Could not save. Try again.'));
@@ -63,7 +68,7 @@ type Review={task_id:string;candidate_id:string;job_id:string;requester:string;r
 const listPageSize=25;
 
 export function CandidatePoolQueue({kind,org,user,lang,jobs,onOpen}:{
-  kind:'saved'|'reviews';org:string;user:string;lang:Lang;jobs:JobChoice[];onOpen:(id:string)=>void;
+  kind:'saved'|'reviews';org:string;user:string;lang:Lang;jobs:PoolActionJob[];onOpen:(id:string)=>void;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [saved,setSaved]=useState<SavedCandidate[]>([]),[reviews,setReviews]=useState<Review[]>([]);
