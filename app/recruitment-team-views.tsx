@@ -2,6 +2,7 @@
 
 import {useEffect,useState} from 'react';
 import {db} from '../lib/supabase';
+import type {ApplicantSort} from '../lib/recruitment-context';
 import type {Language} from './recruitment-workspace-settings';
 
 const labels={
@@ -20,8 +21,9 @@ export function recruitmentColumnLabel(column:RecruitmentColumn,lang:Language){
   return labels[column][lang==='he'?0:1];
 }
 
-type Preferences={columns:RecruitmentColumn[];stage:string;rankByMatch:boolean};
-type SavedView={id:string;name:string;columns:RecruitmentColumn[];stage:string;rank_by_match:boolean};
+type Preferences={columns:RecruitmentColumn[];stage:string;sortOrder:ApplicantSort};
+type SavedView={id:string;name:string;columns:RecruitmentColumn[];stage:string;rank_by_match:boolean;sort_order:ApplicantSort|null};
+const viewFields='id,name,columns,stage,rank_by_match,sort_order';
 
 export default function RecruitmentTeamViews({org,lang,canManage,value,onApply,onColumns}:{
   org:string;lang:Language;canManage:boolean;value:Preferences;onApply:(value:Preferences)=>void;
@@ -38,7 +40,7 @@ export default function RecruitmentTeamViews({org,lang,canManage,value,onApply,o
   useEffect(()=>{
     if(!db)return;
     const controller=new AbortController();
-    void db.from('recruitment_team_views').select('id,name,columns,stage,rank_by_match')
+    void db.from('recruitment_team_views').select(viewFields)
       .eq('organization_id',org).order('name').abortSignal(controller.signal).then(result=>{
         if(controller.signal.aborted)return;
         if(result.error)setStatus('load');
@@ -54,19 +56,19 @@ export default function RecruitmentTeamViews({org,lang,canManage,value,onApply,o
     setStatus('');
     onApply(saved?{
       columns:recruitmentColumns.filter(column=>saved.columns.includes(column)),
-      stage:saved.stage,rankByMatch:saved.rank_by_match,
-    }:{columns:defaultRecruitmentColumns,stage:'',rankByMatch:false});
+      stage:saved.stage,sortOrder:saved.sort_order??(saved.rank_by_match?'match':'newest'),
+    }:{columns:defaultRecruitmentColumns,stage:'',sortOrder:'match'});
   }
 
   async function save(){
     if(!db||!canManage||!name.trim()||busy)return;
     setBusy(true);
     setStatus('');
-    const fields={name:name.trim(),columns:value.columns,stage:value.stage,rank_by_match:value.rankByMatch};
+    const fields={name:name.trim(),columns:value.columns,stage:value.stage,rank_by_match:value.sortOrder==='match',sort_order:value.sortOrder};
     try {
       const records=db.from('recruitment_team_views');
       const result=await (selected?records.update(fields).eq('organization_id',org).eq('id',selected)
-        :records.insert({...fields,organization_id:org})).select('id,name,columns,stage,rank_by_match').single();
+        :records.insert({...fields,organization_id:org})).select(viewFields).single();
       if(result.error){setStatus(result.error.code==='23505'?'duplicate':'save');return;}
       const saved=result.data as SavedView;
       setViews(previous=>[...previous.filter(view=>view.id!==saved.id),saved].sort((a,b)=>a.name.localeCompare(b.name)));
