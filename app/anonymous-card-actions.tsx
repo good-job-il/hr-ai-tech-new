@@ -81,8 +81,10 @@ export function AnonymousCardActions({lang,reference,title,saved,canReview}:{
       </div>
       {panel==='review'&&loading&&<p role="status">{he?'טוענים משרות ורכזי גיוס…':'Loading jobs and recruiters…'}</p>}
       {panel==='review'&&choicesFailed&&<p role="alert">{failure}</p>}
-      {panel==='review'&&choices&&(!choices.people.length||!choices.jobs.length)&&
-        <p role="status">{he?'לא נמצאו משרה ורכז זמינים להעברה בארגון.':'No job and recruiter are available for handoff in this organization.'}</p>}
+      {panel==='review'&&choices&&!choices.people.length&&
+        <p role="status">{he?'אין כרגע רכז מגייס נוסף שזמין לקבלת הבקשה.':'There is no other eligible recruiter to receive this request.'}</p>}
+      {panel==='review'&&choices&&!choices.jobs.length&&
+        <p role="status">{he?'אין בארגון משרה זמינה לשיוך הבקשה.':'No organization job is available for this request.'}</p>}
       {isOpen && (panel==='note'||(choices?.jobs.length&&choices.people.length)) ?
         <PoolActionForm key={panel} action={panel} candidate={{id:reference,full_name:title}} lang={lang}
           jobs={choices?.jobs??[]} people={choices?.people??[]} anonymous
