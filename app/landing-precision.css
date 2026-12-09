@@ -12,7 +12,7 @@ body .landingTech.landingPrecision .careerOrb:dir(ltr) .careerChip{display:grid;
  body .landingTech.landingPrecision .publicHeader .publicBrand{font-size:calc(25*var(--u));gap:calc(6*var(--u));letter-spacing:calc(-.7*var(--u))}
  body .landingTech.landingPrecision .publicHeader .brandImage{width:calc(34*var(--u));height:calc(34*var(--u))}
  body .landingTech.landingPrecision .publicHeader nav{display:flex;justify-content:flex-start;gap:calc(24*var(--u));flex-basis:auto;order:0;border:0;padding:0 calc(8*var(--u)) 0 0;margin:0;overflow:visible}
- body .landingTech.landingPrecision .publicHeader nav :is(a,button,span){font-size:calc(9*var(--u));font-weight:750;line-height:calc(14*var(--u));min-height:0;padding:0}
+ body .landingTech.landingPrecision .publicHeader nav > :is(a,button,span){font-size:calc(9*var(--u));font-weight:750;line-height:calc(14*var(--u));min-height:0;padding:0}
  body .landingTech.landingPrecision .publicHeader.publicHeaderTech .publicActions{display:flex;gap:calc(12*var(--u));direction:inherit;border:0;padding:0;flex-basis:auto;justify-content:space-between}
  body .landingTech.landingPrecision .publicHeader.publicHeaderTech .publicActions>button{height:calc(32*var(--u));min-height:0;font-size:calc(8*var(--u));padding:0;line-height:1.2;border-radius:calc(4*var(--u));gap:calc(5*var(--u));max-width:none}
  body .landingTech.landingPrecision .publicActions>.outlineButton{width:calc(73*var(--u))}
