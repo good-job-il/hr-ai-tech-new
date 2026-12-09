@@ -244,6 +244,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   const residenceVersion = useRef(0);
   const [poolResultOptions,setPoolResultOptions] = useState(defaultPoolResults);
   const [savedRevision,setSavedRevision] = useState(0);
+  const [savedListRequest,setSavedListRequest] = useState(0);
   const [saveSearchOpen,setSaveSearchOpen] = useState(false);
   const [saveSearchNotice,setSaveSearchNotice] = useState(false);
   const saveSearchDialog = useRef<HTMLDialogElement>(null);
@@ -447,7 +448,8 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     });
   }
 
-  const canSaveOrganizationSearch = privatePool && standalone && savedSearchOwner;
+  const canManageOrganizationSearch = residenceSearch && standalone && savedSearchOwner;
+  const canSaveOrganizationSearch = !publishedOnly && canManageOrganizationSearch;
   const currentSavedFilters = residencePage && savedEmployerPoolFilters(residencePage.criteria,residencePage.options);
   const hasOrganizationCards = Boolean(residencePage?.rows.length);
   const hasSearchCards = results && !results.grouped && (results.rows.length > 0 || profileRows.length > 0);
@@ -470,7 +472,10 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       <button type="button" aria-pressed={!publishedOnly} onClick={() => selectSearch(false)}>{he ? 'חיפוש במאגר' : 'Search the pool'}</button>
       <button type="button" aria-pressed={publishedOnly} onClick={() => selectSearch(true)}>{he ? 'קורות חיים שפורסמו' : 'Published resumes'}</button>
       <button type="button" onClick={() => onCandidateTools('saved')}>{he ? 'מועדפים בארגון' : 'Organization favorites'}</button>
-      <button type="button" onClick={() => onCandidateTools('pool')}>{he ? 'חיפושים שמורים בארגון' : 'Organization saved searches'}</button>
+      <button type="button" aria-controls={canManageOrganizationSearch?'employer-saved-searches':undefined}
+        onClick={() => canManageOrganizationSearch ? setSavedListRequest(value=>value+1) : onCandidateTools('pool')}>
+        {he ? 'חיפושים שמורים בארגון' : 'Organization saved searches'}
+      </button>
     </nav>}
     <form role="search" aria-label={he ? 'חיפוש קורות חיים אנונימיים' : 'Search anonymous resumes'} onSubmit={event => {
       event.preventDefault();
@@ -566,8 +571,8 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
     {afterFilters}
-    {canSaveOrganizationSearch&&<CandidateSavedFilters {...savedSearchOwner} lang={lang}
-      refreshKey={savedRevision} employer onApply={openSavedEmployerSearch}/>}
+    {canManageOrganizationSearch&&<CandidateSavedFilters {...savedSearchOwner} lang={lang}
+      refreshKey={savedRevision} openRequest={savedListRequest} employer onApply={openSavedEmployerSearch}/>}
     {!standalone&&!hasOrganizationCards&&viewPicker&&<div className="employerResultsControls">{viewPicker}</div>}
     {residenceSearch && residenceStatus !== 'idle' && <p role="status">
       {residenceStatus === 'loading'

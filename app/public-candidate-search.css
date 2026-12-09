@@ -432,7 +432,7 @@
   color: #514968;
 }
 
-.organizationResultsControls {
+.publicCandidateSearch .organizationResultsControls {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
@@ -443,10 +443,14 @@
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .organizationResultsControls .publicCandidateField {
-  flex: 1 1 9rem;
-  max-inline-size: 13rem;
+  flex: 0 1 auto;
+  inline-size: clamp(7rem,12vw,11rem);
+  max-inline-size: 100%;
   min-inline-size: 0;
 }
 .employerSearchStandalone .organizationResultsControls .employerViewPicker {
@@ -454,8 +458,8 @@
   margin-inline-start: 0;
 }
 @media (max-width: 640px) {
-  .organizationResultsControls { flex-basis: 100%; }
-  .organizationResultsControls .publicCandidateField { max-inline-size: none; }
+  .publicCandidateSearch .organizationResultsControls { flex-basis: 100%; }
+  .organizationResultsControls .publicCandidateField { flex: 1 1 8rem; inline-size: auto; }
 }
 
 .organizationResultsControls .employerSaveSearchButton {
@@ -479,3 +483,17 @@
 .employerSaveSearchForm .gradientButton {
   justify-self: start;
 }
+
+.savedEmployerSearchEditor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr));
+  gap: 10px 14px;
+  flex-basis: 100%;
+  padding: 14px;
+  margin-block-start: 8px;
+  border: 1px solid #e4def8;
+  border-radius: 12px;
+  background: #faf7ff;
+}
+.savedEmployerSearchEditor > :is(.orgToolbar,p) { grid-column: 1 / -1; }
+.removedEmployerSearches { margin-block-start: 12px; }
