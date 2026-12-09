@@ -45,7 +45,7 @@ export default function EmployerPricing({lang, onStart}: {lang: 'he' | 'en'; onS
           <p>{tr('נהלו משרות, סננו הגשות ועקבו אחר מועמדים עד לשלב ההצעה.', 'Manage jobs, review applications and track candidates through to the offer stage.')}</p>
           <div className={styles.actions}>
             <button type="button" className="gradientButton" onClick={onStart}>
-              {tr('נסו בחינם ל־30 יום', 'Try free for 30 days')}
+              {tr('בקשת ניסיון ל־30 יום', 'Request a free 30-day trial')}
               <UiIcon name="arrow-forward" size={17}/>
             </button>
             <button type="button" className={styles.demoButton} aria-haspopup="dialog" onClick={() => demoDialog.current?.showModal()}>
@@ -58,7 +58,7 @@ export default function EmployerPricing({lang, onStart}: {lang: 'he' | 'en'; onS
             <li>{tr('משרה אחת לפרסום ולעריכה לאורך הניסיון', 'One job to publish and edit throughout the trial')}</li>
             <li>{tr('עד 10 מועמדים מומלצים, בכפוף לזמינות ולהסכמתם', 'Up to 10 recommended candidates, subject to availability and consent')}</li>
           </ul>
-          <p className={styles.activation}>{tr('הפעלת הניסיון בתיאום עם צוות הפיילוט.', 'The pilot team coordinates trial activation.')}</p>
+          <p className={styles.activation}>{tr('הכפתור פותח את מסלול הכניסה לסביבת הגיוס. צוות הפיילוט מתאם את הפעלת 30 ימי הניסיון.', 'The button opens the hiring workspace sign-in flow. The pilot team coordinates activation of the 30-day trial.')}</p>
         </div>
         <figure id="recruiting-preview" className={styles.board} tabIndex={-1}>
           <figcaption>

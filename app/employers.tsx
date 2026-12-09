@@ -81,8 +81,8 @@ export default function Employers({lang, jobs, onStart, onPost = onStart, organi
     </div>
     <section className="employerTrial">
       <div><h2>{he ? '30 ימי ניסיון במערכת הגיוס' : 'Try the hiring workspace for 30 days'}</h2>
-        <p>{he ? 'כולל משרה אחת לפרסום ולעריכה. הפעלת הניסיון בתיאום עם צוות הפיילוט.' :
-          'Includes one job to post and edit. The pilot team coordinates trial activation.'}</p></div>
+        <p>{he ? 'כולל משרה אחת לפרסום ולעריכה. לאחר הכניסה לסביבת הגיוס, צוות הפיילוט מתאם את הפעלת הניסיון.' :
+          'Includes one job to post and edit. After you enter the hiring workspace, the pilot team coordinates trial activation.'}</p></div>
       <button className="gradientButton" type="button" onClick={onStart}>{he ? 'פתיחת סביבת גיוס' : 'Open a hiring workspace'}</button>
     </section>
     <PublicIntroVideo lang={lang}/><PublicTestimonials lang={lang}/>

@@ -1,0 +1,21 @@
+.publicHeader nav :is(button, a)[aria-current='page'] {
+  color: #6336bf;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.publicHeader nav > :is(button, a) { flex-shrink: 0; white-space: nowrap; }
+body .publicHeader nav { flex-wrap: wrap; }
+body .publicHeader .publicActions { flex-wrap: wrap; }
+.orgPoolNavigation { display: flex; align-items: start; flex-wrap: wrap; gap: 8px 14px; margin-block-end: 18px; }
+.orgPoolNavigation .orgViewTabs { margin-block-end: 0; }
+.orgPoolNavigation > details { min-width: 0; padding-inline: 10px; border: 1px solid #e8e5f1; border-radius: 10px; background: #fff; }
+.orgPoolNavigation summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: #5030a5; font-weight: 650; }
+.orgPoolNavigation > details .orgToolbar { padding-block-end: 8px; }
+.orgPoolNavigation button[aria-pressed='true'] { color: #6336bf; background: #f4efff; }
+.orgDaily .recruitmentQueueCards { margin-block-start: 14px; }
+.orgDaily .orgCandidateQuickSearch { margin-block-start: 14px; }
+.workspaceSignInPrompt { margin-block: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  body .publicMode .publicHeader .publicActions button.gradientButton { display: inline-flex; font-size: 11px; padding: 7px 10px; min-block-size: 34px; }
+  body .publicMode .publicHeader nav { justify-content: start; column-gap: 12px; row-gap: 0; }
+}

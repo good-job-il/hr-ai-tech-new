@@ -1,0 +1,34 @@
+.catalog .catalogJobSearch {
+  margin-block: 0 16px;
+  padding: 16px;
+  border: 1px solid var(--brand-line, #e8e5f1);
+  border-radius: 14px;
+  background: #fff;
+}
+.catalogJobSearchMain,
+.catalogFilterFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.catalogJobSearchMain { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+.catalogJobSearch :is(input, select, button) { min-height: 42px; }
+.catalogJobSearch label { display: grid; gap: 5px; min-width: 0; }
+.catalogMoreFilters { margin-block-start: 12px; }
+.catalogMoreFilters summary { cursor: pointer; width: fit-content; min-height: 36px; padding-block: 8px; color: #5233a8; font-weight: 650; }
+.catalogFilterFields { margin-block-start: 8px; }
+.catalogFilterFields p { grid-column: 1 / -1; margin: 0; }
+.catalog .catalogJobLayout { grid-template-columns: minmax(0, 1fr) minmax(210px, 280px); }
+.catalogJobLayout .catalogToolbar { scroll-margin-block-start: 16px; }
+@media (max-width: 950px) {
+  .catalog .catalogJobLayout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .catalog .catalogTitle { margin-block-end: 10px; }
+  .catalog .catalogTitle p { display: none; }
+  .catalog .catalogJobSearch { padding: 12px; }
+  .catalogJobSearchMain { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .catalogJobSearchMain > :first-child { grid-column: 1 / -1; }
+  .catalogFilterFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

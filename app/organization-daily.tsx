@@ -183,25 +183,6 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       <h1>{interviewsOnly?t('ראיונות ומשימות','Interviews and tasks'):t('העבודה שלי','My work')}</h1>
       {!interviewsOnly&&<p>{t('פתחו פריט כדי להמשיך לטפל בו.','Open an item to continue working on it.')}</p>}
     </div>{cap.can('tasks.manage')&&<button className="gradientButton" onClick={()=>setShow(!show)}>+ {t('הוספת משימה','Add task')}</button>}</div>
-    {!interviewsOnly&&onCandidateSearch&&<form role="search" className="orgCandidateQuickSearch"
-      aria-label={t('חיפוש במאגר מועמדים','Search candidate pool')}
-      onSubmit={event=>{event.preventDefault();onCandidateSearch({term:candidateTerm,scope:candidateScope,openFilters:false});}}>
-      <input type="search" dir="auto" maxLength={120} value={candidateTerm}
-        aria-label={t('מונח לחיפוש מועמדים','Candidate search term')}
-        placeholder={t('חיפוש מועמדים','Search candidates')} onChange={event=>setCandidateTerm(event.target.value)}/>
-      <select value={candidateScope} onChange={event=>setCandidateScope(event.target.value as CandidateSearchScope)}
-        aria-label={t('חיפוש לפי','Search by')}>
-        <option value="experience_query">{t('ניסיון תעסוקתי','Work experience')}</option>
-        <option value="company">{t('חברה','Employer')}</option>
-        <option value="previous_role">{t('תפקיד קודם','Previous role')}</option>
-        <option value="skill">{t('כישור','Skill')}</option>
-        <option value="query">{t('שם או פרטי קשר','Name or contact details')}</option>
-      </select>
-      <button className="gradientButton" type="submit">{t('חפש','Search')}</button>
-      <button type="button" onClick={()=>onCandidateSearch({term:candidateTerm,scope:candidateScope,openFilters:true})}>
-        {t('מסננים','Filters')}
-      </button>
-    </form>}
     {error&&<p role="status" className="message">{error}</p>}
     {show&&<form className="detailPanel orgInlineForm" onSubmit={async event=>{
       event.preventDefault();const data=new FormData(event.currentTarget);
@@ -210,14 +191,6 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
       <label>{t('מועד','Due date')}<input name="due" type="date"/></label>
       <button disabled={busy}>{t('שמירה','Save')}</button><button type="button" onClick={()=>setShow(false)}>{t('ביטול','Cancel')}</button>
     </form>}
-    {!interviewsOnly&&<div className="recruitmentQueueCards" aria-label={t('תורי עבודה','Work queues')}>
-      {tabs.filter(item=>item.id!=='attention'&&item.id!=='interviews').map(item=><button type="button" key={item.id}
-        aria-pressed={activeTab===item.id} aria-controls="recruitment-work-items" onClick={()=>chooseTab(item.id)}>
-        <UiIcon name={item.icon} size={19}/>
-        <strong>{loading||(isFollowupBucket(item.id)&&!followupReady&&!followup?.data)?'…':item.count??'—'}</strong>
-        <span>{item.label}</span>
-      </button>)}
-    </div>}
     <section className="orgTablePanel recruitmentQueue" id="recruitment-work-items" aria-busy={showingFollowup?!followupReady:loading}>
       {(!interviewsOnly&&activeTab!=='attention'&&activeTab!=='interviews')&&<h2 className="recruitmentQueueTitle">{tabs.find(item=>item.id===activeTab)?.label}</h2>}
       <div className="orgViewTabs">{tabs.filter(item=>interviewsOnly||item.id==='attention'||item.id==='interviews').map(item=><button key={item.id} aria-pressed={activeTab===item.id} onClick={()=>chooseTab(item.id)}>
@@ -282,6 +255,33 @@ export default function OrganizationDaily({org,userId,lang,applications,onNaviga
         {activeTab==='client_feedback'&&<button className="queueMore" onClick={()=>onNavigate('notifications')}>{t('לכל ההתראות','All notifications')}</button>}
       </>}
     </section>
+    {!interviewsOnly&&<div className="recruitmentQueueCards" aria-label={t('תורי עבודה','Work queues')}>
+      {tabs.filter(item=>item.id!=='attention'&&item.id!=='interviews').map(item=><button type="button" key={item.id}
+        aria-pressed={activeTab===item.id} aria-controls="recruitment-work-items" onClick={()=>chooseTab(item.id)}>
+        <UiIcon name={item.icon} size={19}/>
+        <strong>{loading||(isFollowupBucket(item.id)&&!followupReady&&!followup?.data)?'…':item.count??'—'}</strong>
+        <span>{item.label}</span>
+      </button>)}
+    </div>}
+    {!interviewsOnly&&onCandidateSearch&&<form role="search" className="orgCandidateQuickSearch"
+      aria-label={t('חיפוש במאגר מועמדים','Search candidate pool')}
+      onSubmit={event=>{event.preventDefault();onCandidateSearch({term:candidateTerm,scope:candidateScope,openFilters:false});}}>
+      <input type="search" dir="auto" maxLength={120} value={candidateTerm}
+        aria-label={t('מונח לחיפוש מועמדים','Candidate search term')}
+        placeholder={t('חיפוש במאגר הארגון','Search organization pool')} onChange={event=>setCandidateTerm(event.target.value)}/>
+      <select value={candidateScope} onChange={event=>setCandidateScope(event.target.value as CandidateSearchScope)}
+        aria-label={t('חיפוש לפי','Search by')}>
+        <option value="experience_query">{t('ניסיון תעסוקתי','Work experience')}</option>
+        <option value="company">{t('חברה','Employer')}</option>
+        <option value="previous_role">{t('תפקיד קודם','Previous role')}</option>
+        <option value="skill">{t('כישור','Skill')}</option>
+        <option value="query">{t('שם או פרטי קשר','Name or contact details')}</option>
+      </select>
+      <button className="gradientButton" type="submit">{t('חפש','Search')}</button>
+      <button type="button" onClick={()=>onCandidateSearch({term:candidateTerm,scope:candidateScope,openFilters:true})}>
+        {t('מסננים','Filters')}
+      </button>
+    </form>}
     {!interviewsOnly&&<nav className="orgQuickLinks" aria-label={t('גישה מהירה','Quick access')}>
       {agency?<><button onClick={()=>onNavigate('org-candidates')}>{t('מאגר מועמדים','Candidate pool')}</button>
         {cap.can('jobs.manage')&&<button onClick={()=>onNavigate('org-clients')}>{t('ניהול לקוחות','Manage clients')}</button>}</>:

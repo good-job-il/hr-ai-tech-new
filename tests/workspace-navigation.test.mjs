@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {workspaceViewAllowed as allowed, resolveWorkspaceView as resolve, workspaceNavigationVisible as visible} from '../lib/workspace-navigation.mjs';
+import {workspaceViewAllowed as allowed, resolveWorkspaceView as resolve, workspaceNavigationVisible as visible, workspaceViewNeedsSignIn as needsSignIn} from '../lib/workspace-navigation.mjs';
 import {publicAccountNavigation} from '../lib/public-account-navigation.mjs';
 import {availableHelp} from '../lib/help-knowledge.mjs';
 
@@ -127,4 +127,20 @@ test('Existing role-scoped help destinations agree with navigation permissions',
     if(entry.view==='language') continue;
     assert.equal(allowed(entry.view,context),true,`${help.audience}: ${entry.id}`);
   }
+});
+
+
+test('Known private links can prompt for sign-in without granting access to the destination',()=>{
+  for(const view of ['mine','team','org-work','org-clients','admin-billing','account-profile']){
+    assert.equal(needsSignIn(view),true,view);
+    assert.equal(resolve(view,{signedIn:false,ready:true}),'jobs',view);
+  }
+  for(const view of ['jobs','catalog','employer-search','employer-pricing','join','org-unknown']){
+    assert.equal(needsSignIn(view),false,view);
+  }
+  assert.equal(resolve('org-clients',agency),'org-clients');
+  assert.equal(resolve('org-clients',employerManager),'org-work');
+  assert.equal(resolve('org-clients',candidate),'dashboard');
+  assert.equal(resolve('org-clients',client),'account-profile');
+  assert.equal(resolve('org-clients',admin),'admin');
 });
