@@ -67,7 +67,7 @@ async function searchPool(user: UserClient, userId: string, secret: string | und
   const [result,capabilities] = await Promise.all([
     user.rpc('search_good_job_workspace_pool', {
       org:goodJobOrganization,
-      filters:{company,company_scope:'previous',city,job_title:jobTitle,pool:'all',created_after:createdAfter,...resultFilters},
+      filters:{company,company_scope:'previous',city,job_title:jobTitle,pool:'all',...resultFilters,...(createdAfter ? {created_after:createdAfter} : {})},
       page:page-1,
     }),
     user.rpc('my_capabilities',{org:goodJobOrganization}),
