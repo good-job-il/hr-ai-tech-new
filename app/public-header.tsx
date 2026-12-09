@@ -8,12 +8,11 @@ import UiIcon from './ui-icon';
 import './site-navigation.css';
 type PublicView = 'jobs' | 'catalog' | 'companies' | 'employers' | 'employer-search' | 'employer-pricing';
 
-export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,accountView='dashboard',variant='default',view='jobs',onEmployerCandidates,onOpenHiringWorkspace}:{
+export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,accountView='dashboard',variant='default',view='jobs',onOpenHiringWorkspace}:{
  variant?:'default'|'tech';
  view?:PublicView;
  accountView?:'dashboard'|'team'|'admin'|'client';
  lang:'he'|'en';signedIn:boolean;onTab:(tab:string)=>void;onAuth:()=>void;onLanguage:()=>void;
- onEmployerCandidates?:()=>void;
  onOpenHiringWorkspace?:()=>void;
 }){
  const he=lang==='he',actions=publicAccountNavigation(accountView);
@@ -48,10 +47,6 @@ export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,acco
      <li><a href="/?view=employers" aria-current={view==='employers'?'page':undefined}>{he?'סקירה למעסיקים':'Employer overview'}</a></li>
      <li><a href="/?view=employer-search" aria-current={view==='employer-search'?'page':undefined}>{he?'חיפוש מועמדים':'Candidate search'}</a></li>
      <li><a href="/employers/pricing" aria-current={view==='employer-pricing'?'page':undefined}>{he?'מחירים ותוכניות':'Plans and pricing'}</a></li>
-     {onEmployerCandidates&&<li><button type="button" onClick={()=>{
-      if(employerMenu.current)employerMenu.current.open=false;
-      onEmployerCandidates();
-     }}>{he?'מאגר הארגון':'Organization pool'}</button></li>}
     </ul>
    </details>
   </nav>
