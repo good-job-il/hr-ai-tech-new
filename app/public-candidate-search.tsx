@@ -66,7 +66,7 @@ function ProfileDetailSection({title,values,empty}:{title:string;values:string[]
   </section>;
 }
 
-function AnonymousProfileDetails({row,title,field,lang}:{row:AnonymousProfile;title:string;field?:string;lang:Language}){
+function AnonymousProfileDetails({row,title,field,lang,heading=true}:{row:AnonymousProfile;title:string;field?:string;lang:Language;heading?:boolean}){
   const he=lang==='he';
   const experienceBand=row.experience_band && bands[row.experience_band]?.[lang];
   const experience=(row.experience_codes??[]).flatMap(code=>experienceTypes[code]?.[lang]??[]);
@@ -77,8 +77,8 @@ function AnonymousProfileDetails({row,title,field,lang}:{row:AnonymousProfile;ti
   const workplaces=(row.workplace_codes??[]).flatMap(code=>workplaceTypes[code]?.[lang]??[]);
   const empty=he?'אין מידע זמין להצגה':'No information available to display';
   return <div className="anonymousResumeContents">
-    <h3>{title}</h3>
-    {field&&<p>{field}</p>}
+    {heading&&<h3>{title}</h3>}
+    {heading&&field&&<p>{field}</p>}
     <ProfileDetailSection title={he?'ניסיון תעסוקתי':'Work experience'} values={experienceBand?[experienceBand,...experience]:experience} empty={empty}/>
     <ProfileDetailSection title={he?'תפקידים קודמים':'Previous roles'} values={previous} empty={empty}/>
     <ProfileDetailSection title={he?'סוגי מקומות עבודה':'Types of workplaces'} values={workplaces} empty={empty}/>
@@ -201,6 +201,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
   const searchVersion = useRef(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing' | 'incompatible'>('idle');
   const [publishedOnly, setPublishedOnly] = useState(false);
+  const [detailed, setDetailed] = useState(false);
   const filterCount = [region, experience, skill, employer, educationCode, residenceCity.trim()].filter(Boolean).length + Number(matchMode !== 'all');
   const cityMode = residenceSearch && !publishedOnly && residenceCity.trim().length > 0;
   const busy = status === 'loading' || residenceStatus === 'loading';
@@ -409,6 +410,16 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
     {afterFilters}
+    {results && !results.grouped && (results.rows.length > 0 || !!results.roleMatches?.rows.length) &&
+      <div className="employerResultsControls">
+        <label className="publicCandidateField">
+          {he ? 'תצוגה' : 'View'}
+          <select value={detailed ? 'detailed' : 'compact'} onChange={event => setDetailed(event.target.value === 'detailed')}>
+            <option value="compact">{he ? 'קומפקטית' : 'Compact'}</option>
+            <option value="detailed">{he ? 'מפורטת' : 'Detailed'}</option>
+          </select>
+        </label>
+      </div>}
     {residenceSearch && residenceStatus !== 'idle' && <p role="status">
       {residenceStatus === 'loading'
         ? (he ? 'מחפשים במאגר הארגון…' : 'Searching the organization pool…')
@@ -419,6 +430,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       <p>{[query.trim(), residenceCity.trim()].filter(Boolean).join(" · ")}</p>
       <div className="anonymousRoleResultBar">
         <strong>{number.format(residencePage.total)} {he ? 'תוצאות' : 'results'}</strong>
+        {residencePage.rows.length > 0 && <span>
+          {number.format((residencePage.page - 1) * residencePageSize + 1)}–{number.format((residencePage.page - 1) * residencePageSize + residencePage.rows.length)}
+        </span>}
       </div>
       {residencePage.rows.length > 0 ? <ul className="publicCandidateResults">
         {residencePage.rows.map(({experience_band}, index) => {
@@ -471,6 +485,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
                 <AnonymousResumeDialog lang={lang} label={he ? 'צפייה בפרופיל אנונימי' : 'View anonymous profile'}>
                   <AnonymousProfileDetails row={row} title={title} field={field&&withoutNiqqud(field[lang])} lang={lang}/>
                 </AnonymousResumeDialog>
+                {detailed && <div className="employerProfileExpanded">
+                  <AnonymousProfileDetails row={row} title={title} lang={lang} heading={false}/>
+                </div>}
               </li>;
             })}</ul>
             {results.roleMatches.total > 20 && <nav className="publicCandidatePagination" aria-label={he ? 'עמודי פרופילים אנונימיים' : 'Anonymous profile pages'}>
@@ -485,8 +502,10 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       {results?.grouped && !employer && <p className="publicCandidateFeedback">{he ?
         'חיפוש לפי חברה קודמת מציג קבוצות של שלושה מועמדים תואמים לפחות.' :
         'Previous employer search shows groups of at least three matching candidates.'}</p>}
-      {results && (results.page > 1 || results.hasMore) &&
-        <p className="publicCandidateFeedback" tabIndex={-1} ref={pageHeading}>{he ? 'עמוד' : 'Page'} {results.page}</p>}
+      {results && rows?.length ? <p className="publicCandidateFeedback" tabIndex={-1} ref={pageHeading}>
+        {results.grouped ? (he ? 'קבוצות שמוצגות' : 'Showing groups') : (he ? 'קורות חיים שמוצגים' : 'Showing resumes')}{' '}
+        {number.format((results.page - 1) * 20 + 1)}–{number.format((results.page - 1) * 20 + rows.length)}
+      </p> : null}
       {rows && (rows.length ? <ul className="publicCandidateResults">
         {rows.map((row, index) => {
           const title = roles.find(role => role.id === row.role_code);
@@ -497,9 +516,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
             <h3>{withoutNiqqud(title[lang])}</h3>
             <p>{[region[lang], row.experience_band !== 'undisclosed' ? band?.[lang] : null].filter(Boolean).join(' · ')}</p>
             {row.education_code && education[row.education_code] && <p>{education[row.education_code][lang]}</p>}
-            <div className="publicCvChips">{row.skill_codes.filter(code => skills[code]).map(code =>
+            {detailed && <div className="publicCvChips">{row.skill_codes.filter(code => skills[code]).map(code =>
               <span key={code}>{skills[code][lang]}</span>
-            )}</div>
+            )}</div>}
             {row.document_key && <PublicResumeButton lang={lang} documentKey={row.document_key}/>}
           </li>;
         })}
