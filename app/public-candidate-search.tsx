@@ -119,9 +119,9 @@ function AnonymousProfileDetails({row,title,field,lang,heading=true}:{row:Anonym
   </div>;
 }
 
-function EmployerResultCard({lang,title,kind,subtitle,rows,empty,action}:{
+function EmployerResultCard({lang,title,kind,subtitle,rows,empty,action,profile}:{
   lang:Language;title:string;kind?:string;subtitle?:string;
-  rows?:{title:string;values:string[]}[];empty?:string;action?:ReactNode;
+  rows?:{title:string;values:string[]}[];empty?:string;action?:ReactNode;profile?:AnonymousProfile;
 }){
   const details=rows?.filter(row=>row.values.length>0);
   return <li className="employerResultItem">
@@ -130,7 +130,10 @@ function EmployerResultCard({lang,title,kind,subtitle,rows,empty,action}:{
         <AnonymousPortrait lang={lang}/>
         <div>
           {kind&&<span className="employerResultKind">{kind}</span>}
-          <h3>{title}</h3>
+          {profile ? <AnonymousResumeDialog lang={lang} label={title} className="employerResultTitleButton"
+            dialogTitle={lang==='he'?'פרופיל מקצועי אנונימי':'Anonymous professional profile'} headingTrigger>
+            <AnonymousProfileDetails row={profile} title={title} lang={lang}/>
+          </AnonymousResumeDialog> : <h3>{title}</h3>}
           {subtitle&&<p>{subtitle}</p>}
         </div>
       </div>
@@ -399,7 +402,9 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
     <UiIcon name="settings" size={18}/>{he ? 'מסננים' : 'Filters'}{filterCount > 0 && <span>{filterCount}</span>}
   </button>;
   const profileRows = results?.roleMatches?.rows ?? [];
-  const viewPicker = results && !results.grouped && (results.rows.length > 0 || profileRows.length > 0) ?
+  const hasOrganizationCards = Boolean(residencePage?.rows.length);
+  const hasSearchCards = results && !results.grouped && (results.rows.length > 0 || profileRows.length > 0);
+  const viewPicker = hasOrganizationCards || hasSearchCards ?
     <label className="publicCandidateField employerViewPicker">
       {he ? 'תצוגה' : 'View'}
       <select value={detailed ? 'detailed' : 'compact'} onChange={event => setDetailed(event.target.value === 'detailed')}>
@@ -514,7 +519,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       }}>{withoutNiqqud(role[lang])}</button>)}
     </div>
     {afterFilters}
-    {!standalone&&viewPicker&&<div className="employerResultsControls">{viewPicker}</div>}
+    {!standalone&&!hasOrganizationCards&&viewPicker&&<div className="employerResultsControls">{viewPicker}</div>}
     {residenceSearch && residenceStatus !== 'idle' && <p role="status">
       {residenceStatus === 'loading'
         ? (he ? 'מחפשים במאגר הארגון…' : 'Searching the organization pool…')
@@ -524,20 +529,28 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
       <h3>{he ? 'תוצאות אנונימיות ממאגר הארגון' : 'Anonymous results from the organization pool'}</h3>
       <p>{[query.trim(), residenceCity.trim(), poolEmployer.trim()].filter(Boolean).join(" · ")}</p>
       <div className="anonymousRoleResultBar">
-        <strong>{number.format(residencePage.total)} {he ? 'תוצאות' : 'results'}</strong>
-        {residencePage.rows.length > 0 && <span>
+        <strong>{number.format(residencePage.total)} {he
+          ? (residencePage.total === 1 ? 'תוצאה' : 'תוצאות')
+          : (residencePage.total === 1 ? 'result' : 'results')}</strong>
+        {residencePage.total > residencePageSize && residencePage.rows.length > 0 && <span>
           {number.format((residencePage.page - 1) * residencePageSize + 1)}–{number.format((residencePage.page - 1) * residencePageSize + residencePage.rows.length)}
         </span>}
+        {viewPicker}
       </div>
       {residencePage.rows.length > 0 ? <ul className="publicCandidateResults">
         {residencePage.rows.map((row,index) => {
           const position = (residencePage.page - 1) * residencePageSize + index + 1;
           const kind = he ? 'פרופיל אנונימי' : 'Anonymous profile';
           const role = anonymousRoleLabel(row.role_code,lang);
+          const sections = profileSections(row,lang);
+          const hasDetails = sections.some(section => section.values.length > 0);
+          const compactSummary = sections.flatMap(section => section.values).find(value => value !== role);
           return <EmployerResultCard key={position} lang={lang}
             title={role || kind} kind={role ? kind : undefined}
-            rows={profileSections(row,lang)}
-            empty={he ? 'אין פירוט מקצועי זמין להצגה לפרופיל הזה.' : 'Professional history is unavailable for this profile.'}/>;
+            profile={hasDetails ? row : undefined}
+            subtitle={!detailed ? compactSummary : undefined}
+            rows={detailed ? sections : undefined}
+            empty={!hasDetails ? (he ? 'אין פירוט מקצועי זמין להצגה לפרופיל הזה.' : 'Professional history is unavailable for this profile.') : undefined}/>;
         })}
       </ul> : <p>{he ? 'לא נמצאו מועמדים שמתאימים לחיפוש.' : 'No candidates match your search.'}</p>}
       {residencePage.total > residencePageSize && <nav className="publicCandidatePagination"

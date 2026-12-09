@@ -34,19 +34,21 @@ export function ResumeContents({value, lang}: {value: AnonymousResume; lang: Lan
   </div>;
 }
 
-export function AnonymousResumeDialog({lang, label, className, children, onOpen, showIcon = true}: {
+export function AnonymousResumeDialog({lang, label, className, children, onOpen, showIcon = true, headingTrigger = false, dialogTitle}: {
   lang: Language; label: string; className?: string; children: ReactNode; onOpen?: () => void; showIcon?: boolean;
+  headingTrigger?: boolean; dialogTitle?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const he = lang === 'he';
+  const trigger = <button type="button" className={className ?? 'outlineButton'} aria-haspopup="dialog" onClick={() => {
+    dialog.current?.showModal();
+    onOpen?.();
+  }}>{label}{showIcon && <UiIcon name="arrow-forward" size={16}/>}</button>;
   return <>
-    <button type="button" className={className ?? 'outlineButton'} onClick={() => {
-      dialog.current?.showModal();
-      onOpen?.();
-    }}>{label}{showIcon && <UiIcon name="arrow-forward" size={16}/>}</button>
+    {headingTrigger ? <h3>{trigger}</h3> : trigger}
     <dialog ref={dialog} className="anonymousResumeDialog" aria-labelledby={title} dir={he ? 'rtl' : 'ltr'}>
-      <div className="anonymousResumeDialogHeader"><h2 id={title}>{he ? 'קורות חיים אנונימיים' : 'Anonymous resume'}</h2>
+      <div className="anonymousResumeDialogHeader"><h2 id={title}>{dialogTitle ?? (he ? 'קורות חיים אנונימיים' : 'Anonymous resume')}</h2>
         <button type="button" onClick={() => dialog.current?.close()}>
           {he ? 'סגירה' : 'Close'}
         </button>
