@@ -41,3 +41,43 @@
 | [מנהל/ת חשבונות](https://www.nisha.co.il/job/11863/) | Источник сообщает о закрытии | — |
 | [עוזר/ת חשב למחלקת הכספים](https://www.nisha.co.il/job/11942/) | בני ברק | — |
 | [עוזר/ת חשב/חשב/ת](https://www.nisha.co.il/job/11941/) | רחובות | — |
+
+## Проверка оставшихся вакансий без формата занятости
+
+Проверена [вакансия №11863](https://www.nisha.co.il/job/11863/): сайт источника переадресует на уведомление о закрытии. В записи установлен статус закрытой вакансии. Она исключена из публичного каталога, запись и история сохранены.
+
+После её закрытия проверены ссылки 315 внешних вакансий и исходные тексты пяти вакансий организации с неуказанным форматом занятости. Получены тексты 233 соответствующих внешних объявлений, включая публикации на официальных досках Greenhouse и страницы Elbit, отрисованные в браузере. Остальные ссылки не дали проверяемого текста конкретной вакансии. Для 29 вакансий подтверждена и заполнена полная занятость: 26 monday.com, две Nisha, одна Manpower. В остальных случаях поле оставлено неопределённым. В тексте вакансии Maccabi указаны разные условия для наёмной работы и самостоятельной практики, которые нельзя точно представить одним значением формата.
+
+В проверенных объявлениях не подтверждены месячные суммы или достаточные данные для расчёта месячной суммы. Размер выплат на питание, годовые суммы без подтверждённого месячного условия, общие обзоры зарплат и расписания смен не использовались как месячная зарплата. После обновления остаются 286 внешних и пять собственных публичных вакансий без структурированного формата занятости.
+
+Источники, из которых подтверждена полная занятость:
+
+- [AI Software Engineer Team Lead – RevAI (BigBrain)](https://monday.com/careers/1dfcd997-9afd-41e2-bce3-94dba5a74abd)
+- [מנהל/ת חשבונות לקוחות לחברת הפצה באיירפורט סיטי](https://www.manpower.co.il/job/244921)
+- [Applied AI Engineer – Sidekick](https://monday.com/careers/ee992d8d-635c-4ee7-ac06-7b945d4da54a)
+- [Customer Success Manager - Israel Market](https://monday.com/careers/71b6d5a7-0d18-4de1-87a9-05d049b0cbc6)
+- [Deployment Strategist](https://monday.com/careers/a2419fe8-1b49-4659-b8d9-cdb2ab724130)
+- [מנהל/ת חשבונות עד מאזן](https://www.nisha.co.il/job/12926/)
+- [DevOps Tech Lead (BigBrain)](https://monday.com/careers/6b945ea6-f095-42b4-a83d-b9b5f407feae)
+- [מנהלת חשבונות – פונקציה יחידה](https://www.nisha.co.il/job/12301/)
+- [Director of Global IT](https://monday.com/careers/526bbd9d-2c2a-454a-821c-9fe1c7826f45)
+- [Enterprise Account Executive](https://monday.com/careers/7ee5ff16-c36f-4653-87e7-859f87173e60)
+- [Equity manager](https://monday.com/careers/7dfc9f36-1eab-42aa-b9c8-56e1d7b7bbb6)
+- [Head of Data Science](https://monday.com/careers/e1d11734-5707-43ef-b0d2-b682a273791c)
+- [Lead Product Designer - AI Workflows](https://monday.com/careers/fee48786-19a6-452e-afef-9301f26bf4f2)
+- [Lead Product Designer - CRM](https://monday.com/careers/fd555fbd-9527-43cf-affb-cb053ce2fc25)
+- [MM Account Executive - Israel Market](https://monday.com/careers/d8e1cd08-bd82-4045-a8c0-a64a30f771e2)
+- [Personal Assistant - CEO's office](https://monday.com/careers/510f75b9-2775-4b53-89c6-7316c2fded75)
+- [Product Design Lead (render.ai)](https://monday.com/careers/c001d437-7f8e-4c97-a64a-016d639084b7)
+- [Renewal Manager](https://monday.com/careers/558c0289-be2f-4bd5-b6d5-71f09bc7c394)
+- [Sales Development Representative - Israel Market](https://monday.com/careers/21230208-e381-45f0-bbca-50b351c6e8ba)
+- [Senior AI Software Engineer - AI Engineering](https://monday.com/careers/356f3223-798f-4f54-84a5-bac75f869ef7)
+- [Senior AI Software Engineer - Internal AI](https://monday.com/careers/9b0ac730-cce6-402d-bf3d-3713bcaf9488)
+- [Senior AI Software Engineer- People & Interactions](https://monday.com/careers/5ecc498e-a92f-46fe-ab8c-5669c64f5ff2)
+- [Senior AI Software Engineer- Work Experience](https://monday.com/careers/70a5729c-99c1-4285-8f78-ec9395c39b63)
+- [Senior Marketing Analytics](https://monday.com/careers/26d533de-1cd7-403d-a1ec-7424252b025f)
+- [Senior Platform Engineer (Infra Platform)](https://monday.com/careers/11914b7f-cc0f-4290-a1b5-c25f4e52ab80)
+- [Senior Product Manager – CRM Sales](https://monday.com/careers/d2048fbf-6fdf-43a6-adbf-66586f6eeaf2)
+- [Senior Product Manager BigBrain AI Foundations](https://monday.com/careers/37e52aff-e766-4cd0-b220-8c87a04ca8a9)
+- [Senior Software Engineer, Funnel Fighters](https://monday.com/careers/4543af91-161f-4302-a0a4-97ffd020cc1b)
+- [Technical Support Engineer](https://monday.com/careers/23ffcb8e-5ca5-48f5-8cb4-6a21baf27c66)
