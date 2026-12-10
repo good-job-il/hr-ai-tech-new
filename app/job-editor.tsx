@@ -88,7 +88,7 @@ export default function JobEditor({org,userId,lang,editing,busy,onSave,onCancel}
   const modeLabels:Record<string,string>={onsite:t('במשרד','Onsite'),hybrid:t('היברידי','Hybrid'),remote:t('מרחוק','Remote')};
   const sections=[['responsibilities',t('תחומי אחריות','Responsibilities')],['requirements',t('דרישות התפקיד','Requirements')],['benefits',t('תנאים והטבות','Benefits')]] as const;
   const title=<label className={inline?'jobEditorWide':undefined}>{t('שם התפקיד','Job title')}<input name="title" defaultValue={editing?.title??draft.title} required maxLength={120}/></label>;
-  const location=<label>{t('מיקום','Location')}<input name="location" defaultValue={editing?.location??draft.location} required maxLength={120}/></label>;
+  const location=<label>{t('עיר או יישוב העבודה','Work city or locality')}<input name="location" defaultValue={editing?.location??draft.location} required maxLength={120}/><small>{t('לעבודה בכמה סניפים, ציינו את הערים.','For jobs at multiple branches, enter the cities.')}</small></label>;
   const description=<label>{t('תיאור התפקיד','Job description')}<textarea name="description" defaultValue={editing?.description??draft.description} required maxLength={12000}/></label>;
   const client=org.kind==='agency'&&<JobClientSelect org={org.id} lang={lang} value={editing?.client_id??draft.client}/>;
   const category=<label>{t('תחום המשרה','Job field')}<input name="category" defaultValue={editing?.category??draft.category} placeholder={editing&&!editing.category?organizationJobField(editing,lang):undefined} maxLength={120}/></label>;
