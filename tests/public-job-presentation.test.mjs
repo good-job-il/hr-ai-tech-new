@@ -25,6 +25,9 @@ test('monthly average and base pay preserve their meaning',()=>{
   const example={description:'שכר: 40 ₪ לשעה + בונוסים בכפוף לעמידה ביעדים; שכר חודשי ממוצע למשרה מלאה כ־8,000 ₪.'};
   assert.deepEqual(publicMonthlySalary(example),{kind:'average',min:8000,max:8000});
   assert.deepEqual(publicMonthlySalary({salary_min:10000,salary_max:12000}),{kind:'stated',min:10000,max:12000});
+  assert.deepEqual(publicMonthlySalary({salary_min:8000,salary_max:8000,_original:{benefits:'שכר ממוצע עם שעות נוספות: 11,000–12,000 ₪ ברוטו בחודש'}}),{kind:'averageWithOvertime',min:11000,max:12000});
+  assert.deepEqual(publicMonthlySalary({benefits:'Average monthly pay: ILS 10,000–12,000'}),{kind:'average',min:10000,max:12000});
+  assert.equal(publicMonthlySalary({description:'שכר ממוצע עם שעות נוספות: 80 ₪ לשעה'}),null);
   assert.equal(publicMonthlySalary({description:'שכר בסיס: 37.87 ₪ לשעה + בונוסים לפי יעדים.'}),null);
   const clean=publicJobBody(example.description,'he');
   assert.doesNotMatch(clean,/40 ₪ לשעה/);
