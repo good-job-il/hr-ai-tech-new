@@ -15,6 +15,10 @@ test('the public location contains known localities or the published region',()=
   assert.equal(publicJobLocation({location:'איירפורט סיטי'},'en'),'Airport City');
   assert.equal(publicJobLocation({location:'Airport City'},'he'),'איירפורט סיטי');
   assert.equal(publicJobLocation({location:'גזית 7, פתח תקווה'},'he'),'פתח תקווה');
+  assert.equal(publicJobLocation({location:'מודיעין'},'he'),'מודיעין-מכבים-רעות');
+  assert.equal(publicJobLocation({location:'מודיעין עילית'},'he'),'מודיעין עילית');
+  assert.equal(publicJobLocation({location:'Modiin'},'en'),"Modi'in-Makkabbim-Re'ut");
+  assert.equal(publicJobBody('קריית גת — תמוז 16\nאילת — השרברב 10','he'),'קריית גת\nאילת');
 });
 
 test('monthly average and base pay preserve their meaning',()=>{
