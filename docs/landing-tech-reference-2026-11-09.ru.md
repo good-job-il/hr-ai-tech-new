@@ -11,6 +11,8 @@
 - Career center intro слева в Hebrew + четыре полноценные карточки: insights orange, interview green, matching violet, CV violet, описания/действия в существующий CareerCenter. Новый сервис AI не подключался.
 - Четыре metrics в исходной композиции; четыре исходных steps с person-plus/brain/send/rocket; gradientCTA и расширенный тёмный footer с brand description, пятью колонками, social silhouettes и переключением языка.
 
+11.12.2026, HR-128: кнопка регистрации в нижнем баннере главной расположена по центру под текстом на всех ширинах в RTL и LTR.
+
 ## Явные ограничения содержимого рисунка
 
 Рисунок содержит неподтверждённые 15 000+, 1 200+, 8 500+,98%, тысячные отзывы и score95%. Требования PDF стр.5 запрещают выдуманные цифры/score и выдачу rules за подключённый AI. Реальный jobCount показан как доступные вакансии; остальные метрики — «—» с доступной подписью «Figure not published yet». В декоративном progress ring — CV, не выдуманный score. Вместо thousands-success в hero/CTA — нейтральный текст. Career tools и AI benefit обозначены Coming soon; eyebrow не заявляет активный AI. Это документированные содержательные отличия от рисунка, не произвольная замена visual structure.
