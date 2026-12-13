@@ -15,7 +15,7 @@
 .activityContext{display:flex;gap:5px 22px;flex-wrap:wrap;color:#4c4666;font-size:14px;line-height:1.45}.activityContext small{font-size:12px;color:#858098}.activityContext>span+span{border-inline-start:1px solid #d7cfe9;padding-inline-start:16px}.activityEventMeta{display:flex;flex-direction:row;gap:12px;align-items:flex-start;align-self:start;white-space:nowrap;font-size:13px;line-height:1.6;color:#292447;padding-top:1px}.activityEventMeta>span{border-inline-start:1px solid #c6bedb;padding-inline-start:12px}.activityEventMeta time{color:inherit}
 .activityDocument{display:inline-flex;align-items:center;gap:10px;border:1px solid #d9ceef;background:#faf8ff;color:#7030ff;font-size:14px;border-radius:7px;padding:4px 13px;min-height:30px;margin-top:5px}.activityEmpty{padding:38px 16px;text-align:center;color:#65627c}.activityEmpty h4{color:#272348;font-size:18px}.activityNoteForm{border:1px solid #ddd2f5;background:#fcfbff;border-radius:9px;padding:16px;margin-bottom:16px}.activityNoteForm label{display:grid;gap:8px}.activityNoteForm textarea{min-height:110px}.activityNoteForm small{display:block;margin:8px 0 12px;color:#65607e}.activityNoteForm>div{display:flex;gap:10px}.activityPagination{display:flex;justify-content:center;align-items:center;gap:16px;margin:16px 0 4px}
 .orgPoolLayout.historyMode{display:block}.historyWorkspace [hidden]{display:none!important}.candidateInspector.historyInspector{width:100%;max-width:none;position:relative;top:auto;max-height:none;overflow:visible;padding:0 24px 12px;border:1px solid #dfd8f2;border-radius:8px;box-shadow:0 2px 5px #4b2d8e0a;background:#fff}.historyInspector>.inspectorClose{display:none}.candidateHistoryBack{display:inline-flex;background:none;border:0;padding:0;font-size:14px;color:#6b32eb;margin:0 0 12px}
-.candidateHistoryIdentity{display:flex;align-items:center;gap:18px;min-height:108px;padding-block:14px}.candidateHistoryAvatar{flex:0 0 70px;width:70px;height:70px;display:grid;place-items:center;border-radius:50%;background:#e7dfff;color:#161341;font-size:30px;font-weight:750}.candidateHistoryName{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.candidateHistoryIdentity .candidateHistoryName h2{margin:0;font-size:30px;line-height:1.2;font-weight:800}.candidateHistoryIdentity p{margin:5px 0 0;font-size:18px;color:#272047}.candidateHistoryPool{background:#efebfc;border-radius:8px;padding:3px 10px;color:#494265;font-size:12px;line-height:1.4;white-space:nowrap}
+.candidateHistoryIdentity{display:flex;align-items:center;gap:18px;min-height:108px;padding-block:14px}.candidateHistoryAvatar{flex:0 0 70px;width:70px;height:70px;display:grid;place-items:center;border-radius:50%;background:#e7dfff;color:#161341;font-size:30px;font-weight:750}.candidateHistoryName{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.candidateHistoryIdentity .candidateHistoryName h2{margin:0;font-size:30px;line-height:1.2;font-weight:800}.candidateHistoryIdentity p{margin:5px 0 0;font-size:18px;color:#272047}
 .historyInspector>.orgViewTabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:10px;margin:0 -24px;padding-inline:24px;border-block:1px solid #e4dcf6;min-height:48px}.historyInspector>.orgViewTabs button{flex-shrink:0;font-size:16px;padding:10px 16px;min-height:47px;color:#221c46;border-bottom-width:3px}.historyInspector>.orgViewTabs button[aria-pressed=true]{font-weight:750;color:#7430ff;background:none;border-bottom-color:#7430ff}
 .historyInspector .candidateHistoryIdentity{justify-content:flex-start;padding-inline-start:0;text-align:start}.candidateHistoryName{justify-content:flex-start}
 .activityStatusFlow{display:flex;gap:16px;align-items:center;direction:ltr;justify-content:flex-end;font-size:14px;margin:4px 0}.candidateActivity:dir(ltr) .activityStatusFlow{justify-content:flex-start}.activityStatusFlow bdi{padding:2px 15px;background:#efebfa;color:#242041;border-radius:8px}.activityStatusFlow bdi:last-child{background:#fff0ce;color:#3f3013;font-weight:650}
@@ -181,3 +181,27 @@ body main:has(.historyWorkspace) .workspaceTopbar .candidateCardBreadcrumb {
     inset-inline-start: -14px;
   }
 }
+
+.candidateCardNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-block-end: 12px;
+}
+.candidateCardNav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+}
+.candidateCardNav .candidateCardBack {
+  background: transparent;
+  border-color: transparent;
+  color: var(--brand-ink);
+}
+.candidateCardBack:dir(ltr) svg,
+.candidateCardNav button:not(.candidateCardBack):dir(rtl) svg { transform: scaleX(-1); }
+.candidateHistoryIdentityText { min-inline-size: 0; }

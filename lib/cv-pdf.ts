@@ -42,7 +42,7 @@ export async function readCvFields(file:File,signal:AbortSignal,onProgress:(page
       text+=pageText+'\n';page.cleanup();
       if(text.length>200000)throw Error('CV_TEXT_LIMIT');
     }
-    check();return {fields:parseCvText(text) as Record<string,string>,usedOcr};
+    check();return {fields:parseCvText(text) as Record<string,string>,usedOcr,text};
   }finally{
     signal.removeEventListener('abort',abort);
     await worker?.terminate().catch(()=>{});await loading.destroy().catch(()=>{});

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
-import {strFromU8,unzipSync} from 'fflate';
+import {strFromU8,strToU8,unzipSync,zipSync} from 'fflate';
 import {inspectCiviPackage} from '../lib/civi-single-package.mjs';
 import {brandCiviCv,civiDigest} from '../lib/civi-document-formats.mjs';
+import {brandCandidateCv} from '../lib/candidate-cv-brand.mjs';
 import {actAs,testDatabase} from './support/database.mjs';
 
 test('checks a one-candidate package and retains editable text in a branded Word copy',async()=>{
@@ -34,6 +35,15 @@ test('checks a one-candidate package and retains editable text in a branded Word
   assert.match(doc,/w:pgBorders/);
   assert.match(strFromU8(parts['word/_rels/document.xml.rels']),/https:\/\/www\.hr-ai\.tech\//);
   assert.deepEqual(brandCiviCv(generated,'docx',logo).length>0,true);
+  const originalWithLogo = zipSync({
+    ...parts,
+    'word/media/source-employer-logo.png': strToU8('test fixture'),
+  });
+  for (const output of [brandCiviCv(originalWithLogo,'docx',logo),brandCandidateCv(['QA CV','Inventory control'],logo)]) {
+    const files = unzipSync(output);
+    assert.deepEqual(Object.keys(files).filter(path=>path.startsWith('word/media/')),['word/media/hr-ai.png']);
+    assert.deepEqual(Buffer.from(files['word/media/hr-ai.png']),logo);
+  }
 });
 
 test('same package creates one scoped card, historical events and file links once',async()=>{

@@ -88,9 +88,19 @@ export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes
   const t=(he:string,en:string)=>lang==='he'?he:en;
   return <div className="candidatePoolRowActions">
     <button type="button" onClick={()=>onPreview(candidate)}>{t('תצוגה מהירה','Quick preview')}</button>
-    <button type="button" onClick={()=>onAction('save',candidate)}>{t('שמירה לרשימה','Save to list')}</button>
-    {canWrite&&<button type="button" onClick={()=>onAction('note',candidate)}>{t('הערה פנימית','Internal note')}{notes?(' · '+notes):''}</button>}
-    {canReview&&<button type="button" onClick={()=>onAction('review',candidate)}>{t('העברה לבדיקה','Request review')}</button>}
+    <details className="candidatePoolMoreActions">
+      <summary>{t('פעולות נוספות','More actions')}<UiIcon name="chevron-down" size={14}/></summary>
+      <div onClick={event=>{
+        if(event.target instanceof Element && event.target.closest('button')){
+          const details=event.currentTarget.closest('details');
+          if(details){details.open=false;details.querySelector('summary')?.focus();}
+        }
+      }}>
+        <button type="button" onClick={()=>onAction('save',candidate)}>{t('שמירה לרשימה','Save to list')}</button>
+        {canWrite&&<button type="button" onClick={()=>onAction('note',candidate)}>{t('הערה פנימית','Internal note')}{notes?(' · '+notes):''}</button>}
+        {canReview&&<button type="button" onClick={()=>onAction('review',candidate)}>{t('העברה לבדיקה','Request review')}</button>}
+      </div>
+    </details>
   </div>;
 }
 

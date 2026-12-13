@@ -40,3 +40,25 @@
  .orgCandidates .candidatePoolSearchTable{display:none}
  .candidatePoolAction button,.candidatePoolRowActions button{min-block-size:44px}
 }
+
+.candidatePoolRowActions { align-items: flex-start; gap: 6px; }
+.candidatePoolRowActions > button { color: var(--brand-ink); white-space: nowrap; }
+.candidatePoolMoreActions { min-inline-size: 0; }
+.candidatePoolMoreActions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-block-size: 38px;
+  padding-inline: 10px;
+  border: 1px solid var(--line, #ded7ee);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.candidatePoolMoreActions summary::-webkit-details-marker { display: none; }
+.candidatePoolMoreActions[open] summary svg { transform: rotate(180deg); }
+.candidatePoolMoreActions > div { display: grid; gap: 4px; padding-block-start: 4px; }
+.candidatePoolMoreActions > div button { text-align: start; }
+@media (max-width: 760px) {
+  .candidatePoolMoreActions summary { min-block-size: 44px; }
+}

@@ -1,4 +1,4 @@
-export async function organizationDocumentText(file: Blob): Promise<string> {
+export async function organizationDocumentText(file: Blob, {omitLegacyBrand = false} = {}): Promise<string> {
   if (file.type === 'text/plain') {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
@@ -17,7 +17,12 @@ export async function organizationDocumentText(file: Blob): Promise<string> {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new Error('DOCUMENT_PREVIEW_UNAVAILABLE');
   const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-  return Array.from(doc.getElementsByTagNameNS(word, 'p'), paragraph =>
+  const paragraphs=Array.from(doc.getElementsByTagNameNS(word, 'p'));
+  const relationship='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const legacyBrand=omitLegacyBrand?Array.from(doc.getElementsByTagNameNS(word, 'hyperlink'))
+    .find(link=>link.getAttributeNS(relationship,'id')==='brandLink'&&link.textContent?.trim()==='hr-ai.tech')
+    ?.closest('w\\:tbl'):undefined;
+  return Array.from(paragraphs.filter(paragraph=>!legacyBrand?.contains(paragraph)), paragraph =>
     Array.from(paragraph.getElementsByTagNameNS(word, '*'), node => {
       if (node.localName === 't') return node.textContent ?? '';
       if (node.localName === 'tab') return '\t';

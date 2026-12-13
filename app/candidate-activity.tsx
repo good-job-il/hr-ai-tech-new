@@ -13,17 +13,17 @@ export type ActivityData={rows:ActivityRow[];count:number;page_size:number;jobs:
 const labels:Record<string,[string,string]>={note:['נוספה הערה פנימית','Internal note added'],referral:['שיוך למשרה','Assigned to a job'],status:['עודכן סטטוס','Status updated'],document:['נוסף מסמך','Document added'],interview:['נקבע ראיון','Interview scheduled'],feedback:['משוב לקוח','Client feedback'],whatsapp_draft:['טיוטת WhatsApp — לא נשלחה','WhatsApp draft — not sent'],whatsapp_sending:['WhatsApp — שליחה בתהליך','WhatsApp — sending'],whatsapp_sent:['הודעת WhatsApp — נשלחה לשירות','WhatsApp — accepted by provider'],whatsapp_delivered:['הודעת WhatsApp — נמסרה','WhatsApp — delivered'],whatsapp_read:['הודעת WhatsApp — נקראה','WhatsApp — read'],whatsapp_failed:['הודעת WhatsApp — השליחה נכשלה','WhatsApp — failed'],whatsapp_unknown:['הודעת WhatsApp — תוצאה לא ידועה','WhatsApp — outcome unknown'],whatsapp_received:['התקבלה הודעת WhatsApp','WhatsApp message received']};
 const statusLabels:Record<string,[string,string]>={submitted:['הוגש','Submitted'],reviewing:['בטיפול','In review'],interview:['ראיון','Interview'],offer:['הצעה','Offer'],hired:['גויס','Hired'],rejected:['נדחה','Rejected'],withdrawn:['בוטל','Withdrawn']};
 export function activityTitle(row:Pick<ActivityRow,'kind'|'title'>,he:boolean){return (labels[row.kind]??candidateStaffEventLabels[row.kind])?.[he?0:1]??row.title??row.kind.replace(/^civi:/,'')}
-export function CandidateHistoryIdentity({name,visibility,lang,profile,coordinator}:{name:string;visibility:string;lang:'he'|'en';profile:CandidateCardContext|null;coordinator:string}){
+export function CandidateHistoryIdentity({name,lang,profile,coordinator}:{name:string;lang:'he'|'en';profile:CandidateCardContext|null;coordinator:string}){
  const t=(he:string,en:string)=>lang==='he'?he:en;
  return <header className="candidateHistoryIdentity">
   <span className="candidateHistoryAvatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('')}</span>
-  <div>
-   <div className="candidateHistoryName"><h2 dir="auto">{name}</h2><span className="candidateHistoryPool">{visibility==='shared'?t('מאגר משותף','Shared pool'):t('מאגר אישי','Personal pool')}</span></div>
+  <div className="candidateHistoryIdentityText">
+   <div className="candidateHistoryName"><h2 dir="auto">{name}</h2></div>
    {profile?.headline&&<p dir="auto">{profile.headline}</p>}
    <dl className="candidateIdentityDetails">
-    <div><dt>{t('רישיון נהיגה','Driving license')}</dt><dd><bdi>{profile?.driving_license?.trim()||t('לא צוין','Not specified')}</bdi></dd></div>
-    <div><dt>{t('זמינות','Availability')}</dt><dd><bdi>{profile?.availability?.trim()||t('לא צוינה','Not specified')}</bdi></dd></div>
     <div><dt>{t('רכז מטפל','Assigned recruiter')}</dt><dd><bdi>{coordinator}</bdi></dd></div>
+    <div><dt>{t('זמינות','Availability')}</dt><dd><bdi>{profile?.availability?.trim()||t('לא צוינה','Not specified')}</bdi></dd></div>
+    <div><dt>{t('רישיון נהיגה','Driving license')}</dt><dd><bdi>{profile?.driving_license?.trim()||t('לא צוין','Not specified')}</bdi></dd></div>
    </dl>
   </div>
  </header>;
