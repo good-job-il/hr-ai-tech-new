@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {employerPoolResultFilters,sourcePeriodStart,savedEmployerPoolFilters,resolveSavedPoolFilters,validPoolBaseline} from '../lib/employer-pool-results.mjs';
+import {employerPoolResultFilters,sourcePeriodStart,savedEmployerPoolFilters,resolveSavedPoolFilters,validPoolBaseline,previousEmployerKeyword} from '../lib/employer-pool-results.mjs';
 
 test('server filters use source dates in the local calendar and the selected page size', ()=>{
   const now=new Date('2026-12-09T22:30:00Z');
@@ -38,4 +38,10 @@ test('new-only cutoff accepts authenticated database timestamps and rejects othe
   assert.equal(validPoolBaseline('2026-12-09T12:20:10.123Z'),true);
   assert.equal(validPoolBaseline('2026-12-09'),false);
   assert.equal(validPoolBaseline('9999-99-99T99:00:00Z'),false);
+});
+
+test('Free text accepts partial and non-catalogued employer names without SQL wildcards',()=>{
+  assert.equal(previousEmployerKeyword('  קוראל   סמארט '),'קוראל סמארט');
+  assert.equal(previousEmployerKeyword('NORTH Logistics'),'NORTH Logistics');
+  for (const input of ['%','a','123','North%','North_','North\\West',null]) assert.equal(previousEmployerKeyword(input),'');
 });

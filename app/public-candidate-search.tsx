@@ -7,7 +7,7 @@ import {emptyResume, resumeSectionLimits, type AnonymousResume, type ResumeDocum
 import {regions} from '../lib/job-regions.mjs';
 import {withoutNiqqud} from '../lib/hebrew-text.mjs';
 import {db} from '../lib/supabase';
-import {employerPoolPageSizes,employerPoolPeriods,savedEmployerPoolFilters,employmentScopes} from '../lib/employer-pool-results.mjs';
+import {employerPoolPageSizes,employerPoolPeriods,savedEmployerPoolFilters,employmentScopes,previousEmployerKeyword} from '../lib/employer-pool-results.mjs';
 import {authorizedEmployerSearch} from '../lib/authorized-employer-search';
 import CandidateSavedFilters, {SaveCandidateSearchForm,type SavedSearchOwner} from './candidate-saved-filters';
 import {candidateSearchStatuses,candidateStatusLabel,useCandidateStatusNames} from './candidate-search-status';
@@ -379,9 +379,11 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
           .filter(code => matchMode === 'any' || groups.every(group => group.codes.includes(code)))
           .map(code => code.slice(5)).slice(0, 24)
       : [];
-    if (!fromPagination && standalone && privatePool && roleCodes.length && matchMode==='all') {
-      const jobTitle = groups.map(group=>group.word==='נהגים'?'נהג':group.word).join(' ');
-      void loadOrganizationPage({city:'',company:'',jobTitle},optionsForRole(jobTitle));
+    if (!fromPagination && standalone && privatePool && matchMode==='all') {
+      const jobTitle = roleCodes.length ? groups.map(group=>group.word==='נהגים'?'נהג':group.word).join(' ') : '';
+      const company = !jobTitle && !region && !experience && !skill && !employer && !educationCode
+        ? previousEmployerKeyword(value) : '';
+      if (jobTitle || company) void loadOrganizationPage({city:'',company,jobTitle},optionsForRole(jobTitle));
     }
     const unavailableRolePage = {page:{rows:[],total:0},error:true};
     const roleSearch = roleCodes.length ? db!.rpc('organization_anonymous_role_page', {role_codes:roleCodes,page_number:rolePage})
@@ -517,7 +519,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
           <label className="publicCandidateField">
             {he ? 'תפקיד או מילות מפתח' : 'Role or keywords'}
             <input type="search" dir={he ? 'rtl' : 'ltr'} maxLength={120}
-              placeholder={he ? 'למשל, ניתוח נתונים, Excel' : 'e.g. Data analysis, Excel'}
+              placeholder={privatePool ? (he ? 'תפקיד, מילת מפתח או שם מעסיק קודם' : 'Role, keyword or previous employer') : (he ? 'למשל, ניתוח נתונים, Excel' : 'e.g. Data analysis, Excel')}
               value={query} onChange={event => { setQuery(event.target.value); clearResults(); clearResidenceResults(); }}/>
           </label>
           {!standalone&&filtersButton}
@@ -807,7 +809,7 @@ export function PublicCandidateSearch({lang, organizationSearch = false, residen
             {row.document_key && <PublicResumeButton lang={lang} documentKey={row.document_key}/>}
           </li>;
         })}
-      </ul> : !results?.roleMatches?.total && <div className="publicCandidateFeedback">
+      </ul> : !results?.roleMatches?.total && !residencePage && residenceStatus!=='loading' && <div className="publicCandidateFeedback">
         <p>{he ? 'לא נמצאו קורות חיים שפורסמו לחיפוש הזה.' : 'No published resumes match this search.'}</p>
         <button type="button" className="outlineButton" onClick={() => setFiltersOpen(true)}>{he ? 'עריכת מסננים' : 'Edit filters'}</button>
         {filterCount > 0 && <button type="button" className="outlineButton" onClick={resetFilters}>{he ? 'ניקוי מסננים' : 'Clear filters'}</button>}

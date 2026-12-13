@@ -89,6 +89,7 @@ test('only authorized origin-team members can discover the approved private impo
     assert.equal(await add(['Existing-Ltd','Employer QA','employer qa']),1);
     assert.equal(await add(['Employer QA']),0);
     assert.equal((await workspace(org,{company:'Employer QA',company_scope:'previous'})).count,1);
+    assert.equal((await workspace(org,{company:'ployer q',company_scope:'previous'})).count,1);
     assert.equal((await workspace(org,{company:'Employer QA',company_scope:'current'})).count,0);
     assert.equal((await workspace(org,{company:'Existing Ltd'})).count,1);
     for(const user of [viewer,agencyUser,suspended]){
@@ -105,6 +106,7 @@ test('only authorized origin-team members can discover the approved private impo
       if (tenant) assert.equal((await workspace(tenant)).count, 0);
       await assert.rejects(workspace(org), /Not permitted/);
       await assert.rejects(workspace(org,{previous_role:'supervisor'}), /Not permitted/);
+      await assert.rejects(workspace(org,{company:'Employer QA',company_scope:'previous'}), /Not permitted/);
       assert.deepEqual((await db.query('select id from public.candidates where id=$1', [shared])).rows, []);
       const card = await db.query('select public.read_organization_candidate($1) as card', [shared]);
       assert.equal(card.rows[0].card, null);

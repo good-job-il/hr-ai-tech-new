@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';const CvAutofill=dynamic(()=>import('./cv-autofill'),{ssr:false});import CvDocumentViewer from './cv-document-viewer';import {readCv} from '../lib/cv-client';import {db} from '../lib/supabase';import {cvFileDigest,parseCvText} from '../lib/cv-autofill.mjs';import {useCapabilities} from '../lib/workspace-permissions';
+import {useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';const CvAutofill=dynamic(()=>import('./cv-autofill'),{ssr:false});import CvDocumentViewer from './cv-document-viewer';import {readCv} from '../lib/cv-client';import {db} from '../lib/supabase';import {cvEmployerNames,cvFileDigest,parseCvText} from '../lib/cv-autofill.mjs';import {useCapabilities} from '../lib/workspace-permissions';
 import {findCandidateCv,isCandidateAttachment,namedCandidateCv} from '../lib/candidate-overview-cv.mjs';
 import {latestRoleFromExperience} from '../lib/cv-latest-role.mjs';
 import {organizationDocumentFormat} from '../lib/organization-document-formats.mjs';
@@ -7,7 +7,7 @@ export type CandidateDocument={id:string;object_path:string;label:string;created
 export function CandidateDocumentView({document,lang}:{document:CandidateDocument;lang:'he'|'en'}){const [open,O]=useState(false);return <div><button onClick={()=>O(!open)}>{open?(lang==='he'?'סגירת צפייה':'Close viewer'):(lang==='he'?'צפייה במסמך':'View document')} · {document.label}</button>{open&&<CvDocumentViewer source={{kind:'organization',document:document.id}} label={document.label} lang={lang}/>}</div>}
 export default function CandidateDocuments({org,candidate,identity,userId,lang,onFilled,initiallyOpen=false}:{org:string;candidate:string;identity:{full_name:string;email?:string|null;phone?:string|null};userId:string;lang:'he'|'en';onFilled?:()=>void;initiallyOpen?:boolean}){
  const tr=(a:string,b:string)=>lang==='he'?a:b,cap=useCapabilities(org),context=org+':'+candidate+':'+userId,active=useRef(context);active.current=context;
- const [cvFile,CF]=useState<{file:File;context:string;documentId?:string}|null>(null),[cvCurrent,CC]=useState<Record<string,unknown>>({}),[open,O]=useState(initiallyOpen),[files,F]=useState<CandidateDocument[]>([]),[busy,B]=useState(false),[message,M]=useState('');
+ const [cvFile,CF]=useState<{file:File;context:string;documentId?:string;fillRole:boolean}|null>(null),[cvCurrent,CC]=useState<Record<string,unknown>>({}),[open,O]=useState(initiallyOpen),[files,F]=useState<CandidateDocument[]>([]),[busy,B]=useState(false),[message,M]=useState('');
  async function load(){const r=await db!.from('candidate_documents').select('id,object_path,label,created_at').eq('candidate_id',candidate).eq('organization_id',org).order('created_at',{ascending:false});if(active.current!==context)return;if(r.error)M(tr('טעינת המסמכים נכשלה','Unable to load documents'));else F(r.data??[])}
  useEffect(()=>{CF(null);CC({});F([]);M('');B(false);if(open)void load()},[context,open]);
  async function downloadDocument(file:CandidateDocument){
@@ -60,6 +60,19 @@ export default function CandidateDocuments({org,candidate,identity,userId,lang,o
    onFilled?.();
   }
  }
+ async function indexCvDocument(documentId:string,label:string,fields:Record<string,string>,fillRole:boolean){
+  const names=cvEmployerNames(fields.experience);
+  const isCv=names.length>0 && (namedCandidateCv(label) || !!await findCandidateCv([{id:documentId,label}],identity,async()=>fields,new AbortController().signal));
+  if(active.current!==context)return;
+  const tasks:Promise<unknown>[]=[];
+  if(fillRole)tasks.push(fillLatestRole(documentId,fields.experience));
+  if(isCv&&cap.can('cv.download'))tasks.push((async()=>{
+   const result=await db!.rpc('add_cv_employers',{document:documentId,names});
+   if(result.error)throw result.error;
+  })());
+  const outcomes=await Promise.allSettled(tasks);
+  if(outcomes.some(outcome=>outcome.status==='rejected'))throw Error('CV_INDEX_FAILED');
+ }
  async function upload(file:File){
   const format=organizationDocumentFormat(file.name);
   if(!format||!file.size||file.size>5242880){M(tr('נדרש PDF, DOCX או TXT עד 5MB','PDF, DOCX or TXT up to 5MB required'));return}
@@ -86,18 +99,18 @@ export default function CandidateDocuments({org,candidate,identity,userId,lang,o
    const fillRole=Boolean(document)&&!record.data.latest_role_title?.trim()&&!record.data.latest_role_details?.trim();
    const typedFile=file.type===format.mime?file:new File([file],file.name,{type:format.mime});
    if(format.extension!=='pdf'){
-    if(fillRole){
+    if(document&&!isCandidateAttachment(file.name)){
      const text=await (await import('../lib/organization-document-preview')).organizationDocumentText(typedFile);
-     await fillLatestRole(document!.id,parseCvText(text).experience);
+     await indexCvDocument(document.id,file.name,parseCvText(text),fillRole);
     }
     if(active.current===context)M(tr('המסמך נשמר.','Document saved.'));
     return;
    }
    CC(record.data);
-   CF({file:typedFile,context,documentId:fillRole?document!.id:undefined});
+   CF({file:typedFile,context,documentId:document?.id,fillRole});
    M(tr('המסמך נשמר. קורא פרטים למילוי השדות הריקים.','Document saved. Reading details to fill empty fields.'));
   }catch{if(active.current===context)M(saved
-   ? tr('המסמך נשמר. לא ניתן היה לחלץ את התפקיד האחרון.','Document saved. Unable to extract the most recent role.')
+   ? tr('המסמך נשמר. חלק מפרטי הניסיון לא נוספו לחיפוש.','Document saved. Some work history could not be added to search.')
    : tr('לא ניתן להשלים את העלאת המסמך ושיוכו.','Unable to complete the upload and attachment.'))}
   finally{if(active.current===context)B(false)}
  }
@@ -116,8 +129,8 @@ export default function CandidateDocuments({org,candidate,identity,userId,lang,o
   {cap.can('candidates.write')&&<label>{tr('העלאת PDF, DOCX או TXT עד 5MB','Upload PDF, DOCX or TXT up to 5MB')}<input type="file" accept=".pdf,.docx,.txt" disabled={busy} onChange={e=>{const input=e.currentTarget,file=input.files?.[0];input.value='';if(file)void upload(file)}}/></label>}
   {cvFile?.context===context&&<CvAutofill key={context} file={cvFile.file} current={cvCurrent} scope="organization" lang={lang} onClose={()=>CF(null)} onRead={fields=>{
    const documentId=cvFile.documentId;
-   if(documentId)void fillLatestRole(documentId,fields.experience).catch(()=>{
-    if(active.current===context)M(tr('המסמך נשמר. לא ניתן היה לשמור את התפקיד האחרון.','Document saved. Unable to save the most recent role.'));
+   if(documentId&&!isCandidateAttachment(cvFile.file.name))void indexCvDocument(documentId,cvFile.file.name,fields,cvFile.fillRole).catch(()=>{
+    if(active.current===context)M(tr('המסמך נשמר. חלק מפרטי הניסיון לא נוספו לחיפוש.','Document saved. Some work history could not be added to search.'));
    });
   }} onApply={async details=>{
    if(active.current!==context)throw Error('CV_CONTEXT_CHANGED');
