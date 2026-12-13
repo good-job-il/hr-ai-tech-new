@@ -9,7 +9,7 @@ import {WebsiteIntakeList} from './organization-website-intake';
 import {candidatePoolScope} from '../lib/candidate-pool-scope.mjs';
 import CandidateActivity,{CandidateHistoryIdentity} from './candidate-activity';
 import CandidateJobAssignment from './candidate-job-assignment';
-import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';
+import {defaultCandidatePoolSort,type HiringTarget,type RecruitmentListMemory} from '../lib/recruitment-context';
 import type {OrganizationJob} from './models';
 import {useListScroll} from '../lib/use-list-scroll';
 import {requestCandidatePool} from '../lib/candidate-pool-request.mjs';
@@ -19,7 +19,7 @@ type Candidate=PoolCandidate;
 export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=[],memory}:{org:{id:string;kind:string};userId:string;lang:'he'|'en';onPipeline:(target?:HiringTarget)=>void;jobs?:OrganizationJob[];memory?:RecruitmentListMemory}){
  const stored=memory?.candidates;
  const localScroll=useRef({page:0,box:0});
- const he=lang==='he',t=(a:string,b:string)=>he?a:b,cap=useCapabilities(org.id);const [requestedSort,SORT]=useState<PoolSort>(stored?.sort??{key:'created_at',direction:'desc'}),[columns,COLS]=useState<CandidateColumn[]>(defaultCandidateColumns),[rows,R]=useState<Candidate[]>([]),[count,C]=useState<number|null>(null),[query,Q]=useState(stored?.query??''),[search,S]=useState(stored?.query??''),[pool,P]=useState(stored?.pool??'all'),[advanced,ADV]=useState<Record<string,string>>(stored?.advanced??{}),[page,G]=useState(stored?.page??0),[selected,X]=useState<Candidate|null>(null),[panel,F]=useState(''),[tab,T]=useState('overview'),[section,V]=useState(stored?.section??'pool'),[advancedOpen,setAdvancedOpen]=useState(stored?.advancedOpen??false),[error,E]=useState(''),[busy,B]=useState(false),[loading,L]=useState(false),[members,M]=useState<{user_id:string;display_name:string;role:string;status:string}[]>([]),[pair,PAIR]=useState<{source:string;target:string}>(),[mergeRows,MR]=useState<Candidate[]>([]);const sequence=useRef(0),activeRequest=useRef<AbortController|null>(null);const [requestInfo,RI]=useState<{ms:number;status:number;code?:string}>({ms:0,status:0});
+ const he=lang==='he',t=(a:string,b:string)=>he?a:b,cap=useCapabilities(org.id);const [requestedSort,SORT]=useState<PoolSort>(stored?.sort??defaultCandidatePoolSort),[columns,COLS]=useState<CandidateColumn[]>(defaultCandidateColumns),[rows,R]=useState<Candidate[]>([]),[count,C]=useState<number|null>(null),[query,Q]=useState(stored?.query??''),[search,S]=useState(stored?.query??''),[pool,P]=useState(stored?.pool??'all'),[advanced,ADV]=useState<Record<string,string>>(stored?.advanced??{}),[page,G]=useState(stored?.page??0),[selected,X]=useState<Candidate|null>(null),[panel,F]=useState(''),[tab,T]=useState('overview'),[section,V]=useState(stored?.section??'pool'),[advancedOpen,setAdvancedOpen]=useState(stored?.advancedOpen??false),[error,E]=useState(''),[busy,B]=useState(false),[loading,L]=useState(false),[members,M]=useState<{user_id:string;display_name:string;role:string;status:string}[]>([]),[pair,PAIR]=useState<{source:string;target:string}>(),[mergeRows,MR]=useState<Candidate[]>([]);const sequence=useRef(0),activeRequest=useRef<AbortController|null>(null);const [requestInfo,RI]=useState<{ms:number;status:number;code?:string}>({ms:0,status:0});
  const [pageSize,setPageSize]=useState<20|50>(stored?.pageSize??20);
  const [display,setDisplay]=useState<'compact'|'detailed'>(stored?.display??'compact');
  const [poolAction,setPoolAction]=useState<{type:PoolAction;candidate:Candidate}|null>(null);
@@ -152,7 +152,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    <div className="orgTableScroll candidatePoolSearchTable" hidden={display==='detailed'} ref={tableScroll}>
      <table><thead><tr>{columns.map(key=><th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
        <button className="candidateSortButton" onClick={()=>{
-         const direction=sort.key===key?(sort.direction==='asc'?'desc':'asc'):key==='created_at'?'desc':'asc';
+         const direction=sort.key===key?(sort.direction==='asc'?'desc':'asc'):key==='created_at'?defaultCandidatePoolSort.direction:'asc';
          SORT({key,direction});
          G(0);
        }}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>

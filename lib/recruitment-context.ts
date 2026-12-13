@@ -6,6 +6,7 @@ export type CandidateListState = {
   section:string; advancedOpen:boolean;
   pageSize?:20|50; display?:'compact'|'detailed'; savedSearchesOpen?:boolean;
 };
+export const defaultCandidatePoolSort = {key:'created_at',direction:'desc'} as const;
 export type CandidateSearchScope = 'query'|'experience_query'|'company'|'previous_role'|'skill';
 export type CandidateSearchEntry = {term:string;scope:CandidateSearchScope;openFilters:boolean};
 export function candidateSearchList(entry:CandidateSearchEntry,previous?:CandidateListState):CandidateListState {
@@ -15,7 +16,7 @@ export function candidateSearchList(entry:CandidateSearchEntry,previous?:Candida
     advanced:term&&entry.scope!=='query'?{[entry.scope]:term}:{},
     pool:'all',
     page:0,
-    sort:previous?.sort.key==='relevance'?{key:'name',direction:'asc'}:previous?.sort??{key:'name',direction:'asc'},
+    sort:previous?.sort.key==='relevance'?{key:'name',direction:'asc'}:previous?.sort??defaultCandidatePoolSort,
     section:'pool',
     advancedOpen:entry.openFilters,
     ...(previous?.pageSize?{pageSize:previous.pageSize}:{}),...(previous?.display?{display:previous.display}:{}),

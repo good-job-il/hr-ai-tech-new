@@ -11,6 +11,7 @@ test('Dashboard search starts at page one and uses the selected filter in the cu
   });
   assert.deepEqual(candidateSearchList({term:' Acme ',scope:'company',openFilters:true}).advanced,{company:'Acme'});
   assert.equal(candidateSearchList({term:' example@example.invalid ',scope:'query',openFilters:true}).query,'example@example.invalid');
+  assert.deepEqual(candidateSearchList({term:'',scope:'query',openFilters:false}).sort,{key:'created_at',direction:'desc'});
   assert.equal(candidateSearchList({term:' ',scope:'skill',openFilters:true}).advancedOpen,true);
   assert.deepEqual(candidateSearchList({term:' ',scope:'skill',openFilters:true}).advanced,{});
 });
