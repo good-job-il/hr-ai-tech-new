@@ -19,7 +19,7 @@ type Candidate=PoolCandidate;
 export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=[],memory}:{org:{id:string;kind:string};userId:string;lang:'he'|'en';onPipeline:(target?:HiringTarget)=>void;jobs?:OrganizationJob[];memory?:RecruitmentListMemory}){
  const stored=memory?.candidates;
  const localScroll=useRef({page:0,box:0});
- const he=lang==='he',t=(a:string,b:string)=>he?a:b,cap=useCapabilities(org.id);const [requestedSort,SORT]=useState<PoolSort>(stored?.sort??{key:'name',direction:'asc'}),[columns,COLS]=useState<CandidateColumn[]>(defaultCandidateColumns),[rows,R]=useState<Candidate[]>([]),[count,C]=useState<number|null>(null),[query,Q]=useState(stored?.query??''),[search,S]=useState(stored?.query??''),[pool,P]=useState(stored?.pool??'all'),[advanced,ADV]=useState<Record<string,string>>(stored?.advanced??{}),[page,G]=useState(stored?.page??0),[selected,X]=useState<Candidate|null>(null),[panel,F]=useState(''),[tab,T]=useState('overview'),[section,V]=useState(stored?.section??'pool'),[advancedOpen,setAdvancedOpen]=useState(stored?.advancedOpen??false),[error,E]=useState(''),[busy,B]=useState(false),[loading,L]=useState(false),[members,M]=useState<{user_id:string;display_name:string;role:string;status:string}[]>([]),[pair,PAIR]=useState<{source:string;target:string}>(),[mergeRows,MR]=useState<Candidate[]>([]);const sequence=useRef(0),activeRequest=useRef<AbortController|null>(null);const [requestInfo,RI]=useState<{ms:number;status:number;code?:string}>({ms:0,status:0});
+ const he=lang==='he',t=(a:string,b:string)=>he?a:b,cap=useCapabilities(org.id);const [requestedSort,SORT]=useState<PoolSort>(stored?.sort??{key:'created_at',direction:'desc'}),[columns,COLS]=useState<CandidateColumn[]>(defaultCandidateColumns),[rows,R]=useState<Candidate[]>([]),[count,C]=useState<number|null>(null),[query,Q]=useState(stored?.query??''),[search,S]=useState(stored?.query??''),[pool,P]=useState(stored?.pool??'all'),[advanced,ADV]=useState<Record<string,string>>(stored?.advanced??{}),[page,G]=useState(stored?.page??0),[selected,X]=useState<Candidate|null>(null),[panel,F]=useState(''),[tab,T]=useState('overview'),[section,V]=useState(stored?.section??'pool'),[advancedOpen,setAdvancedOpen]=useState(stored?.advancedOpen??false),[error,E]=useState(''),[busy,B]=useState(false),[loading,L]=useState(false),[members,M]=useState<{user_id:string;display_name:string;role:string;status:string}[]>([]),[pair,PAIR]=useState<{source:string;target:string}>(),[mergeRows,MR]=useState<Candidate[]>([]);const sequence=useRef(0),activeRequest=useRef<AbortController|null>(null);const [requestInfo,RI]=useState<{ms:number;status:number;code?:string}>({ms:0,status:0});
  const [pageSize,setPageSize]=useState<20|50>(stored?.pageSize??20);
  const [display,setDisplay]=useState<'compact'|'detailed'>(stored?.display??'compact');
  const [poolAction,setPoolAction]=useState<{type:PoolAction;candidate:Candidate}|null>(null);
@@ -151,7 +151,11 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    </div>
    <div className="orgTableScroll candidatePoolSearchTable" hidden={display==='detailed'} ref={tableScroll}>
      <table><thead><tr>{columns.map(key=><th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
-       <button className="candidateSortButton" onClick={()=>{SORT({key,direction:sort.key===key&&sort.direction==='asc'?'desc':'asc'});G(0)}}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>
+       <button className="candidateSortButton" onClick={()=>{
+         const direction=sort.key===key?(sort.direction==='asc'?'desc':'asc'):key==='created_at'?'desc':'asc';
+         SORT({key,direction});
+         G(0);
+       }}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>
      </th>)}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
        {rowsAreCurrent&&rows.map(candidate=><tr key={candidate.id}>
          {columns.map(key=><td key={key}>{key==='name'?<>
