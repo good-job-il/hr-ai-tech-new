@@ -116,10 +116,6 @@ body .landingTech.landingPrecision .careerOrb:dir(ltr) .careerChip{display:grid;
  body .landingTech.landingPrecision .steps .referenceGlyph{margin:0 auto calc(8*var(--u))}
  body .landingTech.landingPrecision .steps h3{font-size:calc(12*var(--u));line-height:calc(19*var(--u));font-weight:750;margin:0 0 calc(6*var(--u))}
  body .landingTech.landingPrecision .steps p{font-size:calc(9*var(--u));line-height:calc(16*var(--u));margin:0;color:#878096}
- body .landingTech.landingPrecision .joinBanner{box-sizing:border-box;height:calc(102*var(--u));min-height:0;margin:calc(21*var(--u)) 0 0;padding:0 calc(40*var(--u));border-radius:calc(14*var(--u));gap:calc(25*var(--u));display:flex;align-items:center;justify-content:space-between}
- body .landingTech.landingPrecision .joinBanner h2{font-size:calc(29*var(--u));line-height:calc(39*var(--u));font-weight:800;margin:0 0 calc(3*var(--u));white-space:nowrap}
- body .landingTech.landingPrecision .joinBanner p{font-size:calc(11*var(--u));line-height:calc(17*var(--u));margin:0}
- body .landingTech.landingPrecision .joinBanner .outlineButton{height:calc(45*var(--u));min-height:0;min-width:calc(163*var(--u));padding:0 calc(14*var(--u));font-size:calc(9*var(--u));gap:calc(6*var(--u))}
  body .landingTech.landingPrecision .publicFooter{box-sizing:border-box;height:calc(206*var(--u));min-height:0;padding:calc(17*var(--u)) max(calc(32*var(--u)),calc((100% - 798*var(--u))/2)) 0;margin:0}
  body .landingTech.landingPrecision .footerTop{box-sizing:border-box;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:calc(30*var(--u));height:calc(147*var(--u));padding:0 0 calc(18*var(--u));margin:0}
  body .landingTech.landingPrecision .footerBrand{grid-column:auto;padding-inline-start:calc(8*var(--u))}
