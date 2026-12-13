@@ -5,6 +5,7 @@ import type {Application,OrganizationJob} from './models';
 import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';
 import {useListScroll} from '../lib/use-list-scroll';
 import RecruitmentBoard from './recruitment-board';
+import JobBoardMailAddresses from './job-board-mail-addresses';
 import OrganizationReports from './organization-reports';
 import TestApplicationDelete from './test-application-delete';
 import OrganizationJobSharing from './organization-job-sharing';
@@ -128,6 +129,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
           <div className="organizationJobActions">
             {!editing&&onCandidateSearch&&<button type="button" onClick={()=>onCandidateSearch(job)}>{t('חיפוש מועמדים למשרה','Find candidates for this job')}</button>}
             {onSaveEdit&&!editing&&<button type="button" onClick={()=>{setTab('details');setEditingId(job.id)}}>{t('עריכת משרה','Edit job')}</button>}
+            {onSaveEdit&&!editing&&job.status==='open'&&<JobBoardMailAddresses key={'mail:'+job.id} jobId={job.id} lang={lang}/>}
             {!editing&&job.is_public===true&&job.status==='open'&&<OrganizationJobSharing key={job.id} job={job} lang={lang}/>}
             {!editing&&job.is_public===false&&<TestApplicationDelete
               key={job.id} id={job.id} kind="job" lang={lang} onDeleted={()=>{
