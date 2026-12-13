@@ -2,6 +2,9 @@
 
 import {useEffect,useState} from 'react';
 import {db} from '../lib/supabase';
+import {readCv} from '../lib/cv-client';
+import type {CandidateCardContext} from '../lib/candidate-card-context';
+import {findCandidateCv} from '../lib/candidate-overview-cv.mjs';
 import type {HiringTarget} from '../lib/recruitment-context';
 import {activityTitle,type ActivityRow} from './candidate-activity';
 import type {PoolCandidate} from './candidate-pool-presentation';
@@ -22,18 +25,17 @@ type Overview = {
   cv:{id:string;label:string}|null; referral:Referral|null; next_action:NextAction|null;
   recent:Pick<ActivityRow,'id'|'kind'|'title'|'occurred_at'|'job_label'>[];
 };
-type CandidateContext = {
-  city?:string; experience_years?:number|null; latest_role_title?:string; latest_role_details?:string;
-};
 type Props = {
-  org:string; candidate:PoolCandidate; lang:'he'|'en';
+  org:string; candidate:PoolCandidate; profile:CandidateCardContext|null; lang:'he'|'en';
   onDocuments:()=>void; onHistory:()=>void; onOpen:(target:HiringTarget)=>void;
 };
 
-export default function CandidateOverview({org,candidate,lang,onDocuments,onHistory,onOpen}:Props){
+export default function CandidateOverview({org,candidate,profile,lang,onDocuments,onHistory,onOpen}:Props){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [data,setData]=useState<Overview|null>(null);
-  const [profile,setProfile]=useState<CandidateContext|null>(null);
+  const [locatedCv,setLocatedCv]=useState<{id:string;label:string}|null>(null);
+  const [checkingCv,setCheckingCv]=useState(false);
+  const [cvCheckFailed,setCvCheckFailed]=useState(false);
   const [failed,setFailed]=useState(false);
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>{
@@ -41,11 +43,6 @@ export default function CandidateOverview({org,candidate,lang,onDocuments,onHist
     async function load(){
       setFailed(false);
       if(!db){setFailed(true);return;}
-      const readProfile=async()=>{
-        const result=await db!.rpc('read_organization_candidate',{candidate:candidate.id}).abortSignal(controller.signal);
-        if(!controller.signal.aborted&&!result.error&&result.data?.organization_id===org)setProfile(result.data);
-      };
-      void readProfile().catch(()=>{});
       try{
         const result=await db.rpc('candidate_card_overview',{org,candidate:candidate.id}).abortSignal(controller.signal);
         if(controller.signal.aborted)return;
@@ -57,13 +54,54 @@ export default function CandidateOverview({org,candidate,lang,onDocuments,onHist
     return()=>controller.abort();
   },[org,candidate.id,attempt]);
 
+  const loaded=!!data;
+  const namedCv=data?.cv?.id;
+  const {id,full_name,email,phone}=candidate;
+  useEffect(()=>{
+    if(!loaded||namedCv||!db)return;
+    const controller=new AbortController();
+    const signal=controller.signal;
+    const pageSize=24;
+    async function checkDocuments(){
+      setCheckingCv(true);
+      setCvCheckFailed(false);
+      try{
+        for(let start=0;!signal.aborted;start+=pageSize){
+          const result=await db!.from('candidate_documents').select('id,label')
+            .eq('organization_id',org).eq('candidate_id',id)
+            .order('created_at',{ascending:false}).order('id',{ascending:false})
+            .range(start,start+pageSize-1).abortSignal(signal);
+          if(signal.aborted)return;
+          if(result.error)throw result.error;
+          const document=await findCandidateCv(result.data??[],{full_name,email,phone},async(document:string,signal:AbortSignal)=>{
+            const blob=await readCv({kind:'organization',document},signal);
+            if(signal.aborted)return {};
+            if(blob.type==='application/pdf'){
+              const {readCvFields}=await import('../lib/cv-pdf');
+              return (await readCvFields(new File([blob],'candidate-document.pdf',{type:blob.type}),signal,()=>{})).fields;
+            }
+            const [{organizationDocumentText},{parseCvText}]=await Promise.all([
+              import('../lib/organization-document-preview'),import('../lib/cv-autofill.mjs'),
+            ]);
+            return parseCvText(await organizationDocumentText(blob));
+          },signal);
+          if(signal.aborted)return;
+          if(document||!result.data||result.data.length<pageSize){setLocatedCv(document);return;}
+        }
+      }catch{if(!signal.aborted)setCvCheckFailed(true);}
+      finally{if(!signal.aborted)setCheckingCv(false);}
+    }
+    void checkDocuments();
+    return()=>controller.abort();
+  },[loaded,namedCv,org,id,full_name,email,phone,attempt]);
+
   const locale=lang==='he'?'he-IL':'en-GB';
   const date=(value:string,withTime=false)=>new Intl.DateTimeFormat(locale,{
     dateStyle:'medium',...(withTime?{timeStyle:'short'}:{}),timeZone:'Asia/Jerusalem',
   }).format(new Date(value.length===10?value+'T12:00:00Z':value));
   const next=data?.next_action;
   const referral=data?.referral;
-  const cv=data?.cv;
+  const cv=data?.cv??locatedCv;
   const years=profile?.experience_years??candidate.experience_years;
   const context=[
     profile?.city||candidate.city,
@@ -120,8 +158,17 @@ export default function CandidateOverview({org,candidate,lang,onDocuments,onHist
               {profile.latest_role_title&&<strong dir="auto">{profile.latest_role_title}</strong>}
               {profile.latest_role_details&&<p className="prewrap" dir="auto">{profile.latest_role_details}</p>}
             </div>}
-            {cv?<CvDocumentViewer source={{kind:'organization',document:cv.id}} label={cv.label} lang={lang}/>:
-              <p className="muted">{t('אין קובץ שמסומן כקורות חיים.','No document is labeled as a CV.')}</p>}
+            {cv?<CvDocumentViewer key={cv.id} source={{kind:'organization',document:cv.id}} label={cv.label} lang={lang}/>:
+              checkingCv?<p role="status">{t('בודק את קובצי המועמד לאיתור קורות חיים…','Identifying the CV among candidate documents…')}</p>:
+              cvCheckFailed?<p role="status">{t('לא ניתן לבדוק את המסמכים כרגע.','Unable to check the documents right now.')}</p>:
+              <p className="muted">{t('לא זוהה קובץ קורות חיים. אפשר לבדוק את המסמכים בכרטיס.','No CV was identified. Check the candidate’s documents.')}</p>}
+            <details className="candidateOverviewSkills">
+              <summary>{t('רישיונות וכישורים','Licenses and skills')}</summary>
+              <dl>
+                <div><dt>{t('רישיון נהיגה','Driving license')}</dt><dd dir="auto">{profile?.driving_license?.trim()||t('לא צוין','Not specified')}</dd></div>
+                <div><dt>{t('כישורים','Skills')}</dt><dd className="prewrap" dir="auto">{profile?.skills?.trim()||t('טרם הוזנו כישורים','No skills recorded')}</dd></div>
+              </dl>
+            </details>
           </div>
         </section>
       </div>

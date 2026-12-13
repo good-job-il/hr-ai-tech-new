@@ -14,6 +14,8 @@ test('candidate overview returns the actual CV, last sent referral and next open
     const org=(await pg.query("select create_organization('QA Overview','agency') id")).rows[0].id;
     await pg.exec('reset role');
     await pg.query("insert into candidates(id,organization_id,owner_id,full_name,email,visibility) values($1,$2,$3,'נועם לביא','qa-noam@example.invalid','shared'),($4,$2,$3,'Another QA candidate','qa-different@example.invalid','shared')",[candidate,org,owner,other]);
+    await pg.query("insert into account_settings(user_id,full_name) values($1,'מיה ארז') on conflict(user_id) do update set full_name=excluded.full_name",[owner]);
+    await pg.query("update candidates set driving_license='C1',availability='זמינות מיידית',skills='חלוקה והפצה' where id=$1",[candidate]);
     await pg.query("insert into agency_clients(id,organization_id,name) values($1,$2,'אופק לוגיסטיקה')",[client,org]);
     await pg.query("insert into jobs(id,organization_id,client_id,title,location,type,description,is_public) values($1,$2,$3,'נהג חלוקה','חיפה','full-time','QA vacancy',false),($4,$2,$3,'Old job','חיפה','full-time','QA vacancy',false)",[job,org,client,closedJob]);
     await pg.query("insert into candidate_placements(id,organization_id,candidate_id,job_id,created_by,status) values($1,$2,$3,$4,$5,'reviewing'),($6,$2,$3,$7,$5,'hired')",[placement,org,candidate,job,owner,closed,closedJob]);
@@ -26,6 +28,11 @@ test('candidate overview returns the actual CV, last sent referral and next open
       ($7,$2,$8,'CV other candidate','qaother.pdf',$4,'2026-12-12')`,[cv,org,candidate,owner,license,branded,otherCv,other]);
     const record=async id=>(await pg.query('select candidate_card_overview($1,$2) data',[org,id])).rows[0].data;
     await actAs(pg,owner);
+    const exact=(await pg.query('select read_organization_candidate($1) data',[candidate])).rows[0].data;
+    assert.equal(exact.coordinator_name,'מיה ארז');
+    assert.equal(exact.driving_license,'C1');
+    assert.equal(exact.availability,'זמינות מיידית');
+    assert.equal(exact.skills,'חלוקה והפצה');
     const overview=await record(candidate);
     assert.deepEqual(overview.cv,{id:cv,label:'קורות חיים מקוריים'});
     assert.equal(overview.referral.source,'native');
@@ -49,5 +56,6 @@ test('candidate overview returns the actual CV, last sent referral and next open
     assert.equal((await record(candidate)).referral.source,'civi');
     await actAs(pg,outsider);
     await assert.rejects(record(candidate),{code:'42501'});
+    assert.equal((await pg.query('select read_organization_candidate($1) data',[candidate])).rows[0].data,null);
   }finally{await pg.close()}
 });
