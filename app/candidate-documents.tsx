@@ -4,9 +4,9 @@ import {latestRoleFromExperience} from '../lib/cv-latest-role.mjs';
 import {organizationDocumentFormat} from '../lib/organization-document-formats.mjs';
 export type CandidateDocument={id:string;object_path:string;label:string;created_at:string};
 export function CandidateDocumentView({document,lang}:{document:CandidateDocument;lang:'he'|'en'}){const [open,O]=useState(false);return <div><button onClick={()=>O(!open)}>{open?(lang==='he'?'סגירת צפייה':'Close viewer'):(lang==='he'?'צפייה במסמך':'View document')} · {document.label}</button>{open&&<CvDocumentViewer source={{kind:'organization',document:document.id}} label={document.label} lang={lang}/>}</div>}
-export default function CandidateDocuments({org,candidate,userId,lang,onFilled}:{org:string;candidate:string;userId:string;lang:'he'|'en';onFilled?:()=>void}){
+export default function CandidateDocuments({org,candidate,userId,lang,onFilled,initiallyOpen=false}:{org:string;candidate:string;userId:string;lang:'he'|'en';onFilled?:()=>void;initiallyOpen?:boolean}){
  const tr=(a:string,b:string)=>lang==='he'?a:b,cap=useCapabilities(org),context=org+':'+candidate+':'+userId,active=useRef(context);active.current=context;
- const [cvFile,CF]=useState<{file:File;context:string;documentId?:string}|null>(null),[cvCurrent,CC]=useState<Record<string,unknown>>({}),[open,O]=useState(false),[files,F]=useState<CandidateDocument[]>([]),[busy,B]=useState(false),[message,M]=useState('');
+ const [cvFile,CF]=useState<{file:File;context:string;documentId?:string}|null>(null),[cvCurrent,CC]=useState<Record<string,unknown>>({}),[open,O]=useState(initiallyOpen),[files,F]=useState<CandidateDocument[]>([]),[busy,B]=useState(false),[message,M]=useState('');
  async function load(){const r=await db!.from('candidate_documents').select('id,object_path,label,created_at').eq('candidate_id',candidate).eq('organization_id',org).order('created_at',{ascending:false});if(active.current!==context)return;if(r.error)M(tr('טעינת המסמכים נכשלה','Unable to load documents'));else F(r.data??[])}
  useEffect(()=>{CF(null);CC({});F([]);M('');B(false);if(open)void load()},[context,open]);
  async function saveEmployers(document:CandidateDocument){
