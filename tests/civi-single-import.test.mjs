@@ -31,9 +31,16 @@ test('checks a one-candidate package and retains editable text in a branded Word
   const parts = unzipSync(generated);
   const doc = strFromU8(parts['word/document.xml']);
   assert.match(doc,/ניסיון מקצועי &amp; פרטים/);
-  assert.match(doc,/מגלים כישרון בין השורות/);
+  assert.doesNotMatch(doc,/מגלים כישרון בין השורות/);
+  assert.match(doc,/<w:footerReference w:type="default" r:id="brandFooter"\/>/);
+  assert.doesNotMatch(doc,/<w:titlePg/);
+  const footer = strFromU8(parts['word/footer1.xml']);
+  assert.match(footer,/<w:bidiVisual w:val="0"\/>/);
+  assert.match(footer,/<w:jc w:val="right"\/>[\s\S]*?<w:rtl\/>[\s\S]*?מגלים כישרון בין השורות/);
+  assert.ok(footer.indexOf('r:embed="brandImage"')<footer.indexOf('מגלים כישרון בין השורות'));
   assert.match(doc,/w:pgBorders/);
-  assert.match(strFromU8(parts['word/_rels/document.xml.rels']),/https:\/\/www\.hr-ai\.tech\//);
+  assert.match(strFromU8(parts['word/_rels/document.xml.rels']),/Type="[^"]+\/footer" Target="footer1.xml"/);
+  assert.match(strFromU8(parts['word/_rels/footer1.xml.rels']),/https:\/\/www\.hr-ai\.tech\//);
   assert.deepEqual(brandCiviCv(generated,'docx',logo).length>0,true);
   const originalWithLogo = zipSync({
     ...parts,

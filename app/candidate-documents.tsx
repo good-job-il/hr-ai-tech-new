@@ -35,7 +35,7 @@ export default function CandidateDocuments({org,candidate,identity,userId,lang,o
     if(!logo.ok)throw Error('CV_BRAND_UNAVAILABLE');
     const bytes=brandCandidateCv(result.text.split(/\r?\n/),new Uint8Array(await logo.arrayBuffer()));
     output=new Blob([Uint8Array.from(bytes)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
-    filename=tr('קורות חיים ממותגים - HR-AI.docx','HR-AI branded CV.docx');
+    filename=tr('קורות חיים - HR-AI.docx','HR-AI CV.docx');
    }
    if(active.current!==context)return;
    const objectUrl=URL.createObjectURL(output);
@@ -108,7 +108,7 @@ export default function CandidateDocuments({org,candidate,identity,userId,lang,o
    <small>{new Date(file.created_at).toLocaleDateString(lang)}</small>
    {cap.can('cv.download')&&<button type="button" disabled={busy} onClick={()=>void downloadDocument(file)}>
     {isCandidateAttachment(file.label)?tr('הורדת מסמך','Download document')
-     :namedCandidateCv(file.label)?tr('הורדת קורות חיים ממותגים','Download branded CV')
+     :namedCandidateCv(file.label)?tr('הורדת קורות חיים','Download CV')
      :tr('בדיקה והורדה','Check and download')}
    </button>}
   </article>)}
