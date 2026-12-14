@@ -62,3 +62,16 @@
 @media (max-width: 760px) {
   .candidatePoolMoreActions summary { min-block-size: 44px; }
 }
+
+.candidateBulkActions,.candidateBulkActions label,.candidateMobileSelect{display:flex;align-items:center;gap:.65rem}
+.candidateBulkActions{flex-wrap:wrap;padding:.8rem 1rem;border-bottom:1px solid var(--border,#e7e2f0)}
+.candidateBulkActions label,.candidateMobileSelect{cursor:pointer}
+input.candidateSelectBox{width:1.05rem;height:1.05rem;flex:none;margin:0;accent-color:#6d36d7}
+button.candidateDeleteButton{color:#9e2b43;border-color:#e8bcc7}
+button.candidateDeleteButton:hover:not(:disabled){background:#fff2f5}
+.candidateDeleteDialog{width:min(92vw,32rem);max-height:85vh;max-height:85dvh;padding:1.3rem;border:1px solid #ddd5e8;border-radius:1rem;color:var(--brand-ink,#1d1740);background:#fff}
+.candidateDeleteDialog::backdrop{background:#16112970}
+.candidateDeleteDialog ul{max-height:30vh;overflow:auto;padding-inline-start:1.3rem}
+.candidateDeleteDialog .orgToolbar{justify-content:flex-end;margin-block-start:1rem}
+
+@media(max-width:640px){.candidateCardHeader>.candidateDeleteButton{align-self:flex-start}}

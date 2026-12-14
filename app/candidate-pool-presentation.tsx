@@ -81,9 +81,9 @@ export function CandidateMatch({candidate,filters}:{candidate:PoolCandidate;filt
   return evidence&&<p className="candidatePoolEvidence" dir="auto">{evidence.before}<mark>{evidence.match}</mark>{evidence.after}</p>;
 }
 
-export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes,onAction,onPreview}:{
+export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes,onAction,onPreview,onDelete}:{
   candidate:PoolCandidate;lang:Lang;canWrite:boolean;canReview:boolean;notes?:number;
-  onAction:(type:PoolAction,candidate:PoolCandidate)=>void;onPreview:(candidate:PoolCandidate)=>void;
+  onAction:(type:PoolAction,candidate:PoolCandidate)=>void;onPreview:(candidate:PoolCandidate)=>void;onDelete?:()=>void;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   return <div className="candidatePoolRowActions">
@@ -99,6 +99,7 @@ export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes
         <button type="button" onClick={()=>onAction('save',candidate)}>{t('שמירה לרשימה','Save to list')}</button>
         {canWrite&&<button type="button" onClick={()=>onAction('note',candidate)}>{t('הערה פנימית','Internal note')}{notes?(' · '+notes):''}</button>}
         {canReview&&<button type="button" onClick={()=>onAction('review',candidate)}>{t('העברה לבדיקה','Request review')}</button>}
+        {onDelete&&<button type="button" className="candidateDeleteButton" onClick={onDelete}>{t('מחיקת מועמד','Delete candidate')}</button>}
       </div>
     </details>
   </div>;

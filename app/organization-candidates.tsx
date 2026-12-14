@@ -2,6 +2,7 @@
 import {sourcePeriodStart} from '../lib/employer-pool-results.mjs';
 import CandidateNextAction from './candidate-next-action';
 import CandidateOverview from './candidate-overview';
+import CandidateArchive,{CandidateDeleteDialog,type ArchiveSelection} from './candidate-archive';
 import {useCandidateCardContext} from '../lib/candidate-card-context';
 import {CandidatePoolQueue,PoolActionForm,type PoolAction} from './candidate-pool-actions';
 import {CandidateMatch,CandidatePoolDetail,CandidatePoolRowActions,CandidatePoolToolbar,type PoolCandidate,type PoolSort} from './candidate-pool-presentation';
@@ -24,6 +25,13 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  const [display,setDisplay]=useState<'compact'|'detailed'>(stored?.display??'compact');
  const [poolAction,setPoolAction]=useState<{type:PoolAction;candidate:Candidate}|null>(null);
  const [actionMessage,setActionMessage]=useState('');
+ const canArchive=cap.can('organization.manage');
+ const [bulkSelection,setBulkSelection]=useState<{key:string;ids:Set<string>}>({key:'',ids:new Set()});
+ const [archivePrompt,setArchivePrompt]=useState<ArchiveSelection[]|null>(null);
+ const [archiveBusy,setArchiveBusy]=useState(false);
+ const [archiveError,setArchiveError]=useState('');
+ const [archiveNotice,setArchiveNotice]=useState('');
+ useEffect(()=>{setBulkSelection({key:'',ids:new Set()});setArchivePrompt(null);setArchiveNotice('')},[org.id,userId]);
  const [noteCounts,setNoteCounts]=useState<Record<string,number>>({});
  const nextPage=useRef<number|null>(null);
  const hasJobRole=Boolean(advanced.job_title?.trim());
@@ -31,6 +39,8 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  const requestKey=JSON.stringify([org.id,userId,page,pool,search,advanced,sort.key,sort.direction,lang,pageSize]);
  const [loadedKey,setLoadedKey]=useState('');
  const rowsAreCurrent=loadedKey===requestKey&&query===search;
+ const selectionKey=JSON.stringify([requestKey,query]);
+ const picked=rowsAreCurrent&&bulkSelection.key===selectionKey?rows.filter(row=>bulkSelection.ids.has(row.id)):[];
  useEffect(()=>{if(query===search)return;const timer=setTimeout(()=>{S(query);G(0)},250);return()=>clearTimeout(timer)},[query,search]);
  useEffect(()=>{if(memory)memory.candidates={query,pool,advanced,page,sort,section,advancedOpen,pageSize,display}},[memory,query,pool,advanced,page,sort,section,advancedOpen,pageSize,display]);
  async function load(){const version=++sequence.current;activeRequest.current?.abort();const controller=new AbortController();activeRequest.current=controller;const started=performance.now();L(true);E('');const r=await requestCandidatePool(db!,{org:org.id,filters:{...advanced,query:search,pool:candidatePoolScope(org.kind,pool),sort_by:sort.key,sort_direction:sort.direction,ui_lang:lang,page_size:String(pageSize)},page},controller.signal);if(version!==sequence.current||controller.signal.aborted)return;RI({ms:Math.round(performance.now()-started),status:r.status,code:r.error?.code});L(false);if(r.error){
@@ -86,10 +96,50 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  function showAction(type:PoolAction,candidate:Candidate){
    setActionMessage('');setPoolAction({type,candidate});
  }
+ function choose(candidate:Candidate,checked:boolean){
+   if(!rowsAreCurrent||archiveBusy)return;
+   setBulkSelection(current=>{
+     const ids=new Set(current.key===selectionKey?current.ids:[]);
+     if(checked)ids.add(candidate.id);else ids.delete(candidate.id);
+     return {key:selectionKey,ids};
+   });
+ }
+ function beginArchive(candidates:ArchiveSelection[]){
+   if(!canArchive||archiveBusy||!candidates.length)return;
+   setArchiveNotice('');
+   setArchiveError('');
+   setArchivePrompt(candidates);
+ }
+ async function moveToArchive(){
+   if(!canArchive||archiveBusy||!archivePrompt)return;
+   setArchiveBusy(true);
+   setArchiveError('');
+   try{
+     const response=await db!.rpc('set_organization_candidate_archived',{
+       org:org.id,candidate_ids:archivePrompt.map(candidate=>candidate.id),archive:true,
+     });
+     if(response.error)throw response.error;
+     setArchiveNotice(t('הכרטיסים שנבחרו נמצאים בארכיון.','The selected candidates are in the archive.'));
+     setArchivePrompt(null);
+     setBulkSelection({key:'',ids:new Set()});
+     if(selected&&archivePrompt.some(candidate=>candidate.id===selected.id)){X(null);F('');}
+     const visibleArchived=rows.filter(row=>archivePrompt.some(candidate=>candidate.id===row.id)).length;
+     if(page>0&&visibleArchived===rows.length)G(page-1);
+     else await load();
+   }catch{
+     setArchiveError(t('הפעולה לא הושלמה. בדקו את הבחירה ונסו שוב.','The action could not be completed. Review the selection and try again.'));
+   }finally{setArchiveBusy(false);}
+ }
+ function selectionBox(candidate:Candidate){
+   return <input type="checkbox" className="candidateSelectBox" checked={picked.some(row=>row.id===candidate.id)}
+     disabled={archiveBusy} aria-label={t('בחירת מועמד','Select candidate')+' '+candidate.full_name}
+     onChange={event=>choose(candidate,event.target.checked)}/>;
+ }
  function rowActions(candidate:Candidate){
    return <CandidatePoolRowActions candidate={candidate} lang={lang} notes={noteCounts[candidate.id]}
      canWrite={cap.can('candidates.write')} canReview={cap.can('candidates.write')&&(cap.can('candidates.all')||cap.can('candidates.team'))}
-     onAction={showAction} onPreview={value=>openCard(value,'professional')}/>;
+     onAction={showAction} onPreview={value=>openCard(value,'professional')}
+     onDelete={canArchive?()=>beginArchive([candidate]):undefined}/>;
  }
  useEffect(()=>{
    if(!rows.length)return;
@@ -106,10 +156,11 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    (selected?.owner_id===userId?t('אני','Me'):t('חבר צוות','Team member'));
  const selectedCanEdit=!!selected&&cap.can('candidates.write')&&(cap.can('candidates.all')||selected.owner_id===userId);
  return <section className={cardOpen?"orgCandidates historyWorkspace":"orgCandidates"} aria-busy={loading||(!error&&!rowsAreCurrent)} data-pool-request-ms={requestInfo.ms} data-pool-status={requestInfo.status} data-pool-error-code={requestInfo.code}>{cardOpen&&<nav className="candidateCardNav" aria-label={t('ניווט בכרטיס מועמד','Candidate card navigation')}><button type="button" className="candidateCardBack" onClick={()=>{X(null);F('')}}><UiIcon name="arrow-forward" size={16}/>{t('חזרה למאגר המועמדים','Back to candidate pool')}</button>{section==='pool'&&selectedIndex>=0&&<button type="button" disabled={loading||!rowsAreCurrent||(selectedIndex===rows.length-1&&(page+1)*pageSize>=(count??0))} onClick={openNext}>{t('למועמד הבא','Next candidate')}<UiIcon name="arrow-forward" size={16}/></button>}</nav>}<div className="orgPageHeading" hidden={cardOpen}><div><span className="eyebrow">{t('מאגר הארגון','Organization pool')}</span><h1>{t('מועמדים','Candidates')}</h1><p>{count===null?t('טוען את המאגר…','Loading pool…'):`${count.toLocaleString(he?'he-IL':'en-US')} ${count===1?t('רשומה נגישה בתוצאות','accessible record in results'):t('רשומות נגישות בתוצאות','accessible records in results')}`}</p></div><div className="orgToolbar">{cap.can('candidates.write')&&<><button className="gradientButton" onClick={()=>{F('new');X(null)}}>+ {t('הוספת מועמד','Add candidate')}</button></>}<CandidateColumnSettings org={org.id} userId={userId} lang={lang} onChange={COLS}/></div></div>
+ {archiveNotice&&<p role="status" className="message">{archiveNotice}</p>}
  {!cardOpen&&<div className="orgPoolNavigation">
   <div className="orgViewTabs" aria-label={t('תצוגות מאגר','Pool views')}>
    {[['pool',t('כל המאגר','Candidate pool')],['saved',t('מועמדים שמורים','Saved candidates')]].map(([key,label])=>
-    <button key={key} type="button" aria-pressed={section===key} onClick={()=>{V(key);F('');X(null)}}>{label}</button>)}
+    <button key={key} type="button" aria-pressed={section===key} onClick={()=>{V(key);F('');X(null);setBulkSelection({key:'',ids:new Set()})}}>{label}</button>)}
   </div>
   <details open={['reviews','website','access'].includes(section)||undefined}>
    <summary>{t('לטיפול','Needs attention')}</summary>
@@ -118,12 +169,13 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      <button key={key} type="button" aria-pressed={section===key} onClick={()=>{V(key);F('');X(null)}}>{label}</button>)}
    </div>
   </details>
-  {(cap.can('candidates.write')||cap.can('candidates.export')||cap.can('reports.read'))&&<details open={section==='duplicates'||panel==='import'||undefined}>
+  {(cap.can('candidates.write')||cap.can('candidates.export')||cap.can('reports.read'))&&<details open={section==='duplicates'||section==='archive'||panel==='import'||undefined}>
    <summary>{t('ניהול המאגר','Manage pool')}</summary>
    <div className="orgToolbar">
     {cap.can('candidates.write')&&<button type="button" onClick={()=>{V('pool');F('import');X(null)}}>{t('ייבוא ומעבר','Import and migrate')}</button>}
     <CandidateExport org={org.id} lang={lang}/>
     {cap.can('reports.read')&&<button type="button" aria-pressed={section==='duplicates'} onClick={()=>{V('duplicates');F('');X(null)}}>{t('כפילויות ומיזוגים','Duplicates & merges')}</button>}
+    {canArchive&&<button type="button" aria-pressed={section==='archive'} onClick={()=>{V('archive');F('');X(null);setBulkSelection({key:'',ids:new Set()})}}>{t('ארכיון מועמדים','Candidate archive')}</button>}
    </div>
   </details>}
  </div>}{error&&<div><p role="status" className="message">{error}</p><button disabled={loading} onClick={()=>void load()}>{t('ניסיון חוזר','Retry')}</button></div>}
@@ -141,16 +193,23 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      onSize={size=>{setPageSize(size);G(0)}} onDisplay={setDisplay}
      onSort={value=>{SORT(value);G(0)}} onDate={applyDate}/>
    {actionMessage&&<p role="status">{actionMessage}</p>}
+   {canArchive&&rowsAreCurrent&&rows.length>0&&<div className="candidateBulkActions" aria-label={t('פעולות מרובות במועמדים','Bulk candidate actions')}>
+     <label><input type="checkbox" className="candidateSelectBox" checked={picked.length===rows.length} disabled={archiveBusy}
+       onChange={event=>setBulkSelection({key:selectionKey,ids:new Set(event.target.checked?rows.map(row=>row.id):[])})}/>{t('בחירת כל המועמדים בעמוד','Select all candidates on this page')}</label>
+     {picked.length>0&&<><span role="status">{t('נבחרו','Selected')} {picked.length}</span>
+       <button type="button" className="candidateDeleteButton" disabled={archiveBusy} onClick={()=>beginArchive(picked)}>{t('מחיקת נבחרים','Delete selected')}</button></>}
+   </div>}
    {poolAction&&<PoolActionForm key={poolAction.type+poolAction.candidate.id} action={poolAction.type}
      candidate={poolAction.candidate} org={org.id} user={userId} lang={lang} jobs={jobs} people={members}
      onCancel={()=>setPoolAction(null)} onDone={label=>{setActionMessage(label);setPoolAction(null)}}/>}
    <div className={display==='detailed'?'candidatePoolDetailed':'candidatePoolDetailed candidatePoolSearchMobile'}>
      {rowsAreCurrent&&rows.map(candidate=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} compact={display==='compact'} onOpen={()=>openCard(candidate)}>
+       {canArchive&&<label className="candidateMobileSelect">{selectionBox(candidate)}{t('בחירה','Select')}</label>}
        {rowActions(candidate)}
      </CandidatePoolDetail>)}
    </div>
    <div className="orgTableScroll candidatePoolSearchTable" hidden={display==='detailed'} ref={tableScroll}>
-     <table><thead><tr>{columns.map(key=><th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
+     <table><thead><tr>{canArchive&&<th scope="col">{t('בחירה','Select')}</th>}{columns.map(key=><th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
        <button className="candidateSortButton" onClick={()=>{
          const direction=sort.key===key?(sort.direction==='asc'?'desc':'asc'):key==='created_at'?defaultCandidatePoolSort.direction:'asc';
          SORT({key,direction});
@@ -158,6 +217,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
        }}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>
      </th>)}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
        {rowsAreCurrent&&rows.map(candidate=><tr key={candidate.id}>
+         {canArchive&&<td>{selectionBox(candidate)}</td>}
          {columns.map(key=><td key={key}>{key==='name'?<>
            <button className="candidateNameButton" onClick={()=>openCard(candidate)}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
            <CandidateMatch candidate={candidate} filters={advanced}/>
@@ -180,13 +240,16 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    </div>
  </div>
  {(selected||panel)&&<aside className={'candidateInspector '+(cardOpen?'historyInspector':'')} aria-label={t('כרטיס מועמד ופעולות','Candidate details and actions')}><button className="inspectorClose" onClick={()=>{X(null);F('')}}>{t('סגירה','Close')} ×</button>
- {selected&&<><div className="candidateCardHeader"><CandidateHistoryIdentity key={selected.id} profile={cardProfile} coordinator={coordinator} name={selected.full_name} lang={lang}/>{tab==='history'?<div className="candidateCardActions" ref={setNoteActionTarget}/>:tab!=='process'&&cap.can('candidates.write')&&<div className="candidateCardActions"><button className="gradientButton" onClick={()=>{setOpenAssignment(true);T('process')}}>{t('שיוך למשרה','Assign to job')}</button></div>}</div><div className="orgViewTabs">{[['overview',t('סקירה','Overview')],['professional',t('פרטים ופרופיל','Details & profile')],['correspondence',t('התכתבויות','Correspondence')],['documents',t('מסמכים','Documents')],['history',t('היסטוריה ופעילות','History & activity')],['process',t('תהליך גיוס','Recruitment')]].map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>{setOpenAssignment(false);T(key)}}>{label}</button>)}</div>{tab==='overview'&&<CandidateOverview key={org.id+':'+userId+':'+selected.id} org={org.id} candidate={selected} profile={cardProfile} lang={lang} onDocuments={()=>T('documents')} onHistory={()=>T('history')} onOpen={onPipeline}/>}{tab==='professional'&&<><CandidateNextAction key={'next-action:'+selected.id} org={org.id} candidate={selected.id} jobs={jobs} lang={lang} onOpen={onPipeline}/><dl><dt>{t('דוא״ל','Email')}</dt><dd><bdi>{selected.email}</bdi></dd><dt>{t('טלפון','Phone')}</dt><dd><bdi>{selected.phone||t('לא הוזן','Not provided')}</bdi></dd><dt>{t('נוסף למאגר','Added to pool')}</dt><dd>{new Date(selected.created_at).toLocaleDateString(he?'he-IL':'en-US')}</dd></dl>{selectedCanEdit&&<CandidateEditor key={'editor:'+selected.id} candidate={selected} agency={org.kind==='agency'} lang={lang} onSaved={refreshCard}/>}<details><summary>{t('ניהול אחריות למועמד','Candidate ownership')}</summary>{cap.can('candidates.all')?<CandidateTransfer org={org.id} candidate={selected.id} owner={selected.owner_id} lang={lang} onSaved={refreshCard}/>:<p>{t('נדרשת הרשאה לניהול אחריות.','Ownership management permission required.')}</p>}</details><CandidateProfessional key={selected.id} id={selected.id} org={org.id} lang={lang} canEdit={selectedCanEdit} canRenameStatus={cap.can('organization.manage')} onSaved={refreshCard}/></>}{tab==='history'&&<CandidateActivity key={org.id+':'+selected.id} candidate={selected.id} org={org.id} lang={lang} noteActionTarget={noteActionTarget} onDocuments={()=>T('documents')}/>}{tab==='correspondence'&&<CandidateCorrespondence key={selected.id} candidate={selected.id} lang={lang} onPipeline={()=>onPipeline()}/ >}{tab==='documents'&&<CandidateDocuments initiallyOpen org={org.id} candidate={selected.id} identity={selected} userId={userId} lang={lang} onFilled={refreshCard}/ >}{tab==='process'&&<>{cap.can('candidates.write')&&<CandidateJobAssignment key={selected.id} orgId={org.id} userId={userId} candidateId={selected.id} jobs={jobs} agency={org.kind==='agency'} lang={lang} onOpen={onPipeline} initiallyOpen={openAssignment}/>}<button onClick={()=>onPipeline()}>{t('פתיחת סביבת הגיוס','Open recruitment workspace')}</button></>}</>}
+ {selected&&<><div className="candidateCardHeader"><CandidateHistoryIdentity key={selected.id} profile={cardProfile} coordinator={coordinator} name={selected.full_name} lang={lang}/>{canArchive&&<button type="button" className="candidateDeleteButton" onClick={()=>beginArchive([selected])}>{t('מחיקת מועמד','Delete candidate')}</button>}{tab==='history'?<div className="candidateCardActions" ref={setNoteActionTarget}/>:tab!=='process'&&cap.can('candidates.write')&&<div className="candidateCardActions"><button className="gradientButton" onClick={()=>{setOpenAssignment(true);T('process')}}>{t('שיוך למשרה','Assign to job')}</button></div>}</div><div className="orgViewTabs">{[['overview',t('סקירה','Overview')],['professional',t('פרטים ופרופיל','Details & profile')],['correspondence',t('התכתבויות','Correspondence')],['documents',t('מסמכים','Documents')],['history',t('היסטוריה ופעילות','History & activity')],['process',t('תהליך גיוס','Recruitment')]].map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>{setOpenAssignment(false);T(key)}}>{label}</button>)}</div>{tab==='overview'&&<CandidateOverview key={org.id+':'+userId+':'+selected.id} org={org.id} candidate={selected} profile={cardProfile} lang={lang} onDocuments={()=>T('documents')} onHistory={()=>T('history')} onOpen={onPipeline}/>}{tab==='professional'&&<><CandidateNextAction key={'next-action:'+selected.id} org={org.id} candidate={selected.id} jobs={jobs} lang={lang} onOpen={onPipeline}/><dl><dt>{t('דוא״ל','Email')}</dt><dd><bdi>{selected.email}</bdi></dd><dt>{t('טלפון','Phone')}</dt><dd><bdi>{selected.phone||t('לא הוזן','Not provided')}</bdi></dd><dt>{t('נוסף למאגר','Added to pool')}</dt><dd>{new Date(selected.created_at).toLocaleDateString(he?'he-IL':'en-US')}</dd></dl>{selectedCanEdit&&<CandidateEditor key={'editor:'+selected.id} candidate={selected} agency={org.kind==='agency'} lang={lang} onSaved={refreshCard}/>}<details><summary>{t('ניהול אחריות למועמד','Candidate ownership')}</summary>{cap.can('candidates.all')?<CandidateTransfer org={org.id} candidate={selected.id} owner={selected.owner_id} lang={lang} onSaved={refreshCard}/>:<p>{t('נדרשת הרשאה לניהול אחריות.','Ownership management permission required.')}</p>}</details><CandidateProfessional key={selected.id} id={selected.id} org={org.id} lang={lang} canEdit={selectedCanEdit} canRenameStatus={cap.can('organization.manage')} onSaved={refreshCard}/></>}{tab==='history'&&<CandidateActivity key={org.id+':'+selected.id} candidate={selected.id} org={org.id} lang={lang} noteActionTarget={noteActionTarget} onDocuments={()=>T('documents')}/>}{tab==='correspondence'&&<CandidateCorrespondence key={selected.id} candidate={selected.id} lang={lang} onPipeline={()=>onPipeline()}/ >}{tab==='documents'&&<CandidateDocuments initiallyOpen org={org.id} candidate={selected.id} identity={selected} userId={userId} lang={lang} onFilled={refreshCard}/ >}{tab==='process'&&<>{cap.can('candidates.write')&&<CandidateJobAssignment key={selected.id} orgId={org.id} userId={userId} candidateId={selected.id} jobs={jobs} agency={org.kind==='agency'} lang={lang} onOpen={onPipeline} initiallyOpen={openAssignment}/>}<button onClick={()=>onPipeline()}>{t('פתיחת סביבת הגיוס','Open recruitment workspace')}</button></>}</>}
  {panel==='import'&&cap.can('candidates.write')&&<OrganizationMigration key={org.id+':'+userId} org={org} userId={userId} lang={lang} onSaved={()=>void load()}/>}
  {panel==='new'&&<form onSubmit={async e=>{e.preventDefault();B(true);E('');const f=new FormData(e.currentTarget);const id=crypto.randomUUID();const r=await db!.from('candidates').insert({id,organization_id:org.id,owner_id:userId,full_name:String(f.get('name')).trim(),email:String(f.get('email')).trim(),phone:String(f.get('phone')).trim(),visibility:String(f.get('pool'))});B(false);if(r.error)E(r.error.code==='23505'?t('המועמד כבר קיים בארגון. ניתן לבקש גישה.','Candidate exists in this organization. You can request access.'):t('הוספת המועמד נכשלה. בדוק פרטים והרשאה.','Unable to add candidate. Check fields and permission.'));else{F('');const card=await db!.rpc('read_organization_candidate',{candidate:id});await load();if(card.error||!card.data){E(t('המועמד נשמר. לא ניתן לפתוח את הכרטיס.','Candidate saved. The card could not be opened.'));return;}X(card.data);T('overview')}}}><h2>{t('הוספת מועמד','Add candidate')}</h2><label>{t('שם מלא','Full name')}<input name="name" required maxLength={160}/></label><label>{t('דוא״ל','Email')}<input type="email" name="email" maxLength={254}/></label><label>{t('טלפון','Phone')}<input type="tel" name="phone" maxLength={40}/></label><label>{t('מאגר','Pool')}<select name="pool" defaultValue={org.kind==='agency'?'personal':'shared'}><option value="shared">{t('משותף','Shared')}</option>{org.kind==='agency'&&<option value="personal">{t('אישי','Personal')}</option>}</select></label><button className="gradientButton" disabled={busy}>{t('שמירה','Save')}</button></form>}
  </aside>}</div></>}
  {section==='duplicates'&&<><CandidateDuplicates org={org.id} lang={lang} onCompare={async p=>{PAIR(p);const records=await Promise.all([p.source,p.target].map(candidate=>db!.rpc('read_organization_candidate',{candidate})));if(records.some(record=>record.error||record.data?.organization_id!==org.id))E(t('טעינת הרשומות להשוואה נכשלה','Unable to load comparison records'));else MR(records.map(record=>record.data))}}/>{cap.can('candidates.merge')&&<details open={!!pair}><summary>{t('השוואה, מיזוג ושחזור','Compare, merge and restore')}</summary><CandidateMerge initialPair={pair} org={org.id} candidates={[...new Map([...rows,...mergeRows].map(c=>[c.id,c])).values()]} lang={lang} onSaved={()=>void load()}/></details>}</>}
  {section==='website'&&!cardOpen&&<WebsiteIntakeList key={org.id} org={org.id} lang={lang} onOpen={row=>{X(row);F('');T('overview');setOpenAssignment(false);window.scrollTo(0,0)}}/>}
  {!cardOpen&&(section==='saved'||section==='reviews')&&<CandidatePoolQueue key={section} kind={section} org={org.id} user={userId} lang={lang} jobs={jobs} onOpen={id=>void openExact(id)}/>}
+ {section==='archive'&&!cardOpen&&canArchive&&<CandidateArchive key={org.id+':'+userId} org={org.id} lang={lang} onRestored={()=>void load()}/>}
+ {archivePrompt&&canArchive&&<CandidateDeleteDialog candidates={archivePrompt} lang={lang} busy={archiveBusy} error={archiveError}
+   onCancel={()=>setArchivePrompt(null)} onConfirm={()=>void moveToArchive()}/>}
  {section==='access'&&<AccessRequests org={org.id} lang={lang} canWrite={cap.can('candidates.write')} canManage={cap.can('candidates.all')}/ >}
  </section>
 }
