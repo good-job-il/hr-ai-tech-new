@@ -153,3 +153,7 @@ body .organizationJobHeader>.organizationJobActions {display:flex;flex:0 0 auto;
 }
 .organizationJobSharing .detailPanel { margin-block: 0.25rem; }
 .organizationJobSharing .organizationInlineActions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.retainedWorkspaceView[hidden]{display:none!important}
+.organizationHiringClient{margin:0 0 4px;font-size:.875rem;color:#525d78}
+.candidateOverviewShortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px}

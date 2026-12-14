@@ -26,11 +26,11 @@ type Overview = {
   recent:Pick<ActivityRow,'id'|'kind'|'title'|'occurred_at'|'job_label'>[];
 };
 type Props = {
-  org:string; candidate:PoolCandidate; profile:CandidateCardContext|null; lang:'he'|'en';
+  org:string; candidate:PoolCandidate; profile:CandidateCardContext|null; lang:'he'|'en'; revision?:number;
   onDocuments:()=>void; onHistory:()=>void; onOpen:(target:HiringTarget)=>void;
 };
 
-export default function CandidateOverview({org,candidate,profile,lang,onDocuments,onHistory,onOpen}:Props){
+export default function CandidateOverview({org,candidate,profile,lang,onDocuments,onHistory,onOpen,revision=0}:Props){
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [data,setData]=useState<Overview|null>(null);
   const [locatedCv,setLocatedCv]=useState<{id:string;label:string}|null>(null);
@@ -52,7 +52,7 @@ export default function CandidateOverview({org,candidate,profile,lang,onDocument
     }
     void load();
     return()=>controller.abort();
-  },[org,candidate.id,attempt]);
+  },[org,candidate.id,attempt,revision]);
 
   const loaded=!!data;
   const namedCv=data?.cv?.id;

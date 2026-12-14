@@ -1,4 +1,4 @@
-export type HiringTarget = {jobId:string; recordId?:string; manual?:boolean};
+export type HiringTarget = {jobId:string; recordId?:string; manual?:boolean; client?:{id:string;name:string}; returnTo?:'clients'|'candidates'|'work'|'interviews'};
 export type ListScroll = {page:number; box:number};
 export type CandidateListState = {
   query:string; pool:string; advanced:Record<string,string>; page:number;
@@ -22,7 +22,7 @@ export function candidateSearchList(entry:CandidateSearchEntry,previous?:Candida
     ...(previous?.pageSize?{pageSize:previous.pageSize}:{}),...(previous?.display?{display:previous.display}:{}),
   };
 }
-export type JobListState = {query:string; status:string; visibility:string; selected:string; tab:string};
+export type JobListState = {query:string; status:string; visibility:string; selected:string; tab:string; clientFilter?:string};
 export type ApplicantSort = 'match'|'newest'|'oldest';
 export type BoardListState = {query:string; stage:string; view:string; rankByMatch:boolean; sortOrder?:ApplicantSort; columns?:import('../app/recruitment-team-views').RecruitmentColumn[]};
 export type RecruitmentListMemory = {

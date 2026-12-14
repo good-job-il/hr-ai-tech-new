@@ -7,6 +7,7 @@ test('follow-up queues count and page only accessible due actions, using the Jer
   const db=await testDatabase();
   const [org,otherOrg,owner,staff,viewer,outsider,applicant,candidate,job,otherJob,application,assignment,withdrawn,foreign,hidden,future,empty]=Array.from({length:17},randomUUID);
   const queue=async(bucket='summary',page=0)=>(await db.query('select public.recruitment_followup_queue($1,$2,$3) as queue',[org,bucket,page])).rows[0].queue;
+  const scoped=async(bucket,personal,page=0)=>(await db.query('select public.recruitment_followup_queue($1,$2,$3,$4) as queue',[org,bucket,page,personal])).rows[0].queue;
   const date="(now() at time zone 'Asia/Jerusalem')::date";
   try{
     await db.query("insert into auth.users(id,email) select u,u::text||'@example.invalid' from unnest($1::uuid[]) u",[[owner,staff,viewer,outsider,applicant]]);
@@ -54,10 +55,15 @@ test('follow-up queues count and page only accessible due actions, using the Jer
     assert.deepEqual((await queue('waiting_feedback')).items.map(i=>i.record_id),[assignment]);
     await actAs(db,owner);
     assert.equal((await queue('today')).today,2);
+    assert.deepEqual((await scoped('priority',true)).items.map(row=>[row.record_id,row.queue_name]),[[hidden,'today']]);
+    const teamPriority=await scoped('priority',false,1);
+    assert.equal(teamPriority.items[0].record_id,assignment);
+    assert.deepEqual(teamPriority.items.map(row=>row.queue_name),['overdue','today','today','missing','waiting_feedback']);
     await actAs(db,viewer);
     assert.deepEqual(await queue('today'),{today:0,overdue:0,missing:0,task_reminders:0,waiting_feedback:0,page:0,items:[]});
     await actAs(db,outsider);
     await assert.rejects(queue('overdue'),{code:'42501'});
+    await assert.rejects(scoped('priority',false),{code:'42501'});
     await actAs(db,applicant);
     await assert.rejects(queue('today'),{code:'42501'});
     await db.exec('reset role');

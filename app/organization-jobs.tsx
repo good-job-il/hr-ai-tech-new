@@ -3,6 +3,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {Application,OrganizationJob} from './models';
 import type {HiringTarget,RecruitmentListMemory} from '../lib/recruitment-context';
+import {db} from '../lib/supabase';
 import {useListScroll} from '../lib/use-list-scroll';
 import RecruitmentBoard from './recruitment-board';
 import OrganizationReports from './organization-reports';
@@ -13,10 +14,10 @@ import UiIcon from './ui-icon';
 import {organizationJobField,structureOrganizationJob} from '../lib/organization-job-content.mjs';
 import './organization-workspace-design.css';
 
-export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,lang,busy,onRefresh,onAdd,onSaveEdit,initialJob='',target,memory,onReturn,onCandidateSearch}:{
+export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,lang,busy,onRefresh,onAdd,onSaveEdit,initialJob='',target,memory,onReturn,onCandidateSearch,onCandidateOverview,active=true}:{
   jobs:OrganizationJob[];apps:Application[];orgId:string;orgKind:string;userId:string;role:string;lang:'he'|'en';busy:boolean;
   onRefresh:()=>Promise<void>;onAdd?:()=>void;onSaveEdit?:(id:string,values:JobEditorValues)=>Promise<boolean>;initialJob?:string;
-  target?:HiringTarget;memory:RecruitmentListMemory;onReturn?:()=>void;onCandidateSearch?:(job:OrganizationJob)=>void;
+  target?:HiringTarget;memory:RecruitmentListMemory;onReturn?:(origin:NonNullable<HiringTarget['returnTo']>)=>void;active?:boolean;onCandidateSearch?:(job:OrganizationJob)=>void;onCandidateOverview?:(id:string,job:OrganizationJob,clientName?:string)=>void;
 }) {
   const t=(he:string,en:string)=>lang==='he'?he:en;
   const [selected,setSelected]=useState(target?.jobId||(memory.jobs?memory.jobs.selected:initialJob));
@@ -25,10 +26,12 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
   const [tab,setTab]=useState(target?'candidates':memory.jobs?.tab??'candidates');
   const [activeTarget,setActiveTarget]=useState(target);
   const [editingId,setEditingId]=useState('');
+  const [boardJob,setBoardJob]=useState('');
+  useEffect(()=>{if(tab==='candidates')setBoardJob(selected)},[tab,selected]);
   const [cleanupNotice,setCleanupNotice]=useState('');
   const restoreFocus=useRef('');
   const heading=useRef<HTMLHeadingElement>(null);
-  const list=useListScroll<HTMLElement>(memory.jobScroll,!selected&&jobs.length>0,'y');
+  const list=useListScroll<HTMLElement>(memory.jobScroll,active&&!selected&&jobs.length>0,'y');
 
   useEffect(()=>{
     if(target){
@@ -41,6 +44,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
   useEffect(()=>{memory.jobs={query,status,visibility,selected,tab};},[memory,query,status,visibility,selected,tab]);
 
   useLayoutEffect(()=>{
+    if(!active)return;
     if(selected){
       window.scrollTo({top:0,behavior:'instant'});
       heading.current?.focus({preventScroll:true});
@@ -48,7 +52,7 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
       list.current?.querySelector<HTMLButtonElement>('[data-job-row="'+CSS.escape(restoreFocus.current)+'"]')?.focus({preventScroll:true});
       restoreFocus.current='';
     }
-  },[selected,list]);
+  },[active,selected,list]);
 
   const filtered=useMemo(()=>{
     const term=query.trim().toLocaleLowerCase();
@@ -59,6 +63,18 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
     );
   },[jobs,query,status,visibility,lang]);
   const job=jobs.find(job=>job.id===selected);
+  const clientId=job?.client_id??'';
+  const [client,setClient]=useState<{id:string;name:string}|null>(null);
+  const clientContext=clientId&&activeTarget?.client?.id===clientId?activeTarget.client:client?.id===clientId?client:null;
+  useEffect(()=>{
+    if(!active||!clientId||orgKind!=='agency'||activeTarget?.client?.id===clientId||!db)return;
+    const request=new AbortController();
+    void db.from('agency_clients').select('id,name').eq('id',clientId).eq('organization_id',orgId).abortSignal(request.signal).maybeSingle().then(result=>{
+      if(!request.signal.aborted&&!result.error)setClient(result.data);
+    });
+    return()=>request.abort();
+  },[active,clientId,orgId,orgKind,activeTarget?.client?.id]);
+  const returnTo=activeTarget?.returnTo;
   const details=useMemo(()=>job?structureOrganizationJob(job):null,[job]);
   const editing=!!job&&editingId===job.id&&tab==='details'&&!!onSaveEdit;
   const jobApps=job?apps.filter(entry=>entry.job?.id===job.id):[];
@@ -118,12 +134,12 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
     </section>:<div className="orgJobMain organizationJobDetail">
       <div className="organizationJobBack">
         <button type="button" disabled={editing&&busy} onClick={backToList}><UiIcon name="arrow-forward" size={18}/>{t('חזרה לרשימת המשרות','Back to job list')}</button>
-        {onReturn&&<button type="button" disabled={editing&&busy} onClick={onReturn}>{t('חזרה למאגר המועמדים','Back to candidate list')}</button>}
+        {onReturn&&returnTo&&<button type="button" disabled={editing&&busy} onClick={()=>onReturn(returnTo)}>{({clients:t('חזרה ללקוח','Back to client'),candidates:t('חזרה למאגר המועמדים','Back to candidate pool'),work:t('חזרה לעבודה שלי','Back to my work'),interviews:t('חזרה לראיונות ולמשימות','Back to interviews and tasks')})[returnTo]}</button>}
       </div>
       {job?<div className="organizationJobCard">
         <header className="organizationJobHeader">
           <span className="organizationJobRowIcon"><UiIcon name="jobs" size={26}/></span>
-          <div><h1 ref={heading} tabIndex={-1} dir="auto">{job.title}</h1><div className="organizationJobHeaderMeta">
+          <div>{clientContext&&<p className="organizationHiringClient">{t('לקוח','Client')} · <bdi>{clientContext.name}</bdi></p>}<h1 ref={heading} tabIndex={-1} dir="auto">{job.title}</h1><div className="organizationJobHeaderMeta">
             {job.location&&<span dir="auto">{job.location}</span>}<span className="badge" data-job-status={job.status==='closed'?'closed':'open'}>{statusLabel(job)}</span>          </div></div>
           <div className="organizationJobActions">
             {!editing&&onCandidateSearch&&<button type="button" onClick={()=>onCandidateSearch(job)}>{t('חיפוש מועמדים למשרה','Find candidates for this job')}</button>}
@@ -153,9 +169,9 @@ export default function OrganizationJobs({jobs,apps,orgId,orgKind,userId,role,la
             {details.responsibilities&&<><h3>{t('תחומי אחריות','Responsibilities')}</h3><p className="prewrap" dir="auto">{details.responsibilities}</p></>}
             {details.requirements&&<><h3>{t('דרישות','Requirements')}</h3><p className="prewrap" dir="auto">{details.requirements}</p></>}
             {details.benefits&&<><h3>{t('תנאים והטבות','Benefits')}</h3><p className="prewrap" dir="auto">{details.benefits}</p></>}</section>
-          :tab==='activity'?<OrganizationReports key={job.id} initialJob={job.id} org={{id:orgId,name:''}} jobs={[job]} apps={jobApps} lang={lang}/>
-          :<RecruitmentBoard key={job.id} compact initialJob={job.id} target={activeTarget?.jobId===job.id?activeTarget:undefined} memory={memory.boards}
-            jobs={[job]} apps={jobApps} orgId={orgId} userId={userId} role={role} lang={lang} onRefresh={onRefresh}/>}
+          :tab==='activity'?<OrganizationReports key={job.id} initialJob={job.id} org={{id:orgId,name:''}} jobs={[job]} apps={jobApps} lang={lang}/>:null}
+          {(tab==='candidates'||boardJob===job.id)&&<div className="retainedWorkspaceView" hidden={tab!=='candidates'}><RecruitmentBoard key={job.id} compact initialJob={job.id} target={activeTarget?.jobId===job.id?activeTarget:undefined} memory={memory.boards}
+            jobs={[job]} apps={jobApps} visible={active&&tab==='candidates'} clientName={clientContext?.name} onCandidateOverview={onCandidateOverview?id=>onCandidateOverview(id,job,clientContext?.name):undefined} orgId={orgId} userId={userId} role={role} lang={lang} onRefresh={onRefresh}/></div>}
         </div>
       </div>:<p className="organizationJobEmpty" role="status">{jobs.length?t('המשרה אינה זמינה בסביבת עבודה זו.','This job is unavailable in this workspace.'):t('אין משרה זמינה להצגה.','No job is available to display.')}</p>}
     </div>}
