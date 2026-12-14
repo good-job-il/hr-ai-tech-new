@@ -51,5 +51,5 @@ test('referral draft escapes user input and links to the protected presentation 
   assert.equal(draft.subject.includes('\n'),false);
   assert.match(draft.html,/&lt;script&gt;unsafe/);
   assert.ok(draft.html.includes('https://www.hr-ai.tech/client-portal?presentation='+id));
-  assert.ok(draft.html.includes('<a href="https://www.hr-ai.tech/">https://www.hr-ai.tech/</a>'));
+  assert.ok(draft.html.includes('<a href="https://www.hr-ai.tech/" dir="ltr">https://www.hr-ai.tech/</a>'));
 });
