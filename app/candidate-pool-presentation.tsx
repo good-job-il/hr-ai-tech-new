@@ -81,27 +81,28 @@ export function CandidateMatch({candidate,filters}:{candidate:PoolCandidate;filt
   return evidence&&<p className="candidatePoolEvidence" dir="auto">{evidence.before}<mark>{evidence.match}</mark>{evidence.after}</p>;
 }
 
-export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes,onAction,onPreview,onDelete}:{
-  candidate:PoolCandidate;lang:Lang;canWrite:boolean;canReview:boolean;notes?:number;
+export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes,onAction,onPreview,onDelete,contextual=false}:{
+  candidate:PoolCandidate;lang:Lang;canWrite:boolean;canReview:boolean;notes?:number;contextual?:boolean;
   onAction:(type:PoolAction,candidate:PoolCandidate)=>void;onPreview:(candidate:PoolCandidate)=>void;onDelete?:()=>void;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
-  return <div className="candidatePoolRowActions">
+  const actions=<>
+    <button type="button" onClick={()=>onAction('save',candidate)}>{t('שמירה לרשימה','Save to list')}</button>
+    {canWrite&&<button type="button" onClick={()=>onAction('note',candidate)}>{t('הערה פנימית','Internal note')}{notes?(' · '+notes):''}</button>}
+    {canReview&&<button type="button" onClick={()=>onAction('review',candidate)}>{t('העברה לבדיקה','Request review')}</button>}
+    {onDelete&&<button type="button" className="candidateDeleteButton" onClick={onDelete}>{t('מחיקת מועמד','Delete candidate')}</button>}
+  </>;
+  return <div className={contextual?'candidatePoolRowActions candidatePoolContextualActions':'candidatePoolRowActions'}>
     <button type="button" onClick={()=>onPreview(candidate)}>{t('תצוגה מהירה','Quick preview')}</button>
-    <details className="candidatePoolMoreActions">
+    {contextual?actions:<details className="candidatePoolMoreActions">
       <summary>{t('פעולות נוספות','More actions')}<UiIcon name="chevron-down" size={14}/></summary>
       <div onClick={event=>{
         if(event.target instanceof Element && event.target.closest('button')){
           const details=event.currentTarget.closest('details');
           if(details){details.open=false;details.querySelector('summary')?.focus();}
         }
-      }}>
-        <button type="button" onClick={()=>onAction('save',candidate)}>{t('שמירה לרשימה','Save to list')}</button>
-        {canWrite&&<button type="button" onClick={()=>onAction('note',candidate)}>{t('הערה פנימית','Internal note')}{notes?(' · '+notes):''}</button>}
-        {canReview&&<button type="button" onClick={()=>onAction('review',candidate)}>{t('העברה לבדיקה','Request review')}</button>}
-        {onDelete&&<button type="button" className="candidateDeleteButton" onClick={onDelete}>{t('מחיקת מועמד','Delete candidate')}</button>}
-      </div>
-    </details>
+      }}>{actions}</div>
+    </details>}
   </div>;
 }
 

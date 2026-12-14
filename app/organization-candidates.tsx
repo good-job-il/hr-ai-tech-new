@@ -27,6 +27,21 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  const [actionMessage,setActionMessage]=useState('');
  const canArchive=cap.can('organization.manage');
  const [bulkSelection,setBulkSelection]=useState<{key:string;ids:Set<string>}>({key:'',ids:new Set()});
+ const selectionDrag=useRef<{key:string;from:number;checked:boolean;active:boolean;dragged:boolean}|null>(null);
+ useEffect(()=>{
+   const clear=()=>{selectionDrag.current=null};
+   const finish=()=>{if(selectionDrag.current)selectionDrag.current.active=false};
+   window.addEventListener('pointerdown',clear,true);
+   window.addEventListener('pointerup',finish);
+   window.addEventListener('pointercancel',clear);
+   window.addEventListener('blur',clear);
+   return ()=>{
+     window.removeEventListener('pointerdown',clear,true);
+     window.removeEventListener('pointerup',finish);
+     window.removeEventListener('pointercancel',clear);
+     window.removeEventListener('blur',clear);
+   };
+ },[]);
  const [archivePrompt,setArchivePrompt]=useState<ArchiveSelection[]|null>(null);
  const [archiveBusy,setArchiveBusy]=useState(false);
  const [archiveError,setArchiveError]=useState('');
@@ -40,6 +55,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  const [loadedKey,setLoadedKey]=useState('');
  const rowsAreCurrent=loadedKey===requestKey&&query===search;
  const selectionKey=JSON.stringify([requestKey,query]);
+ useEffect(()=>{setBulkSelection(current=>current.key===selectionKey?current:{key:selectionKey,ids:new Set()})},[selectionKey]);
  const picked=rowsAreCurrent&&bulkSelection.key===selectionKey?rows.filter(row=>bulkSelection.ids.has(row.id)):[];
  useEffect(()=>{if(query===search)return;const timer=setTimeout(()=>{S(query);G(0)},250);return()=>clearTimeout(timer)},[query,search]);
  useEffect(()=>{if(memory)memory.candidates={query,pool,advanced,page,sort,section,advancedOpen,pageSize,display}},[memory,query,pool,advanced,page,sort,section,advancedOpen,pageSize,display]);
@@ -96,11 +112,13 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  function showAction(type:PoolAction,candidate:Candidate){
    setActionMessage('');setPoolAction({type,candidate});
  }
- function choose(candidate:Candidate,checked:boolean){
+ function choose(candidates:Candidate[],checked:boolean){
    if(!rowsAreCurrent||archiveBusy)return;
    setBulkSelection(current=>{
      const ids=new Set(current.key===selectionKey?current.ids:[]);
-     if(checked)ids.add(candidate.id);else ids.delete(candidate.id);
+     for(const candidate of candidates){
+       if(checked)ids.add(candidate.id);else ids.delete(candidate.id);
+     }
      return {key:selectionKey,ids};
    });
  }
@@ -130,13 +148,33 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      setArchiveError(t('הפעולה לא הושלמה. בדקו את הבחירה ונסו שוב.','The action could not be completed. Review the selection and try again.'));
    }finally{setArchiveBusy(false);}
  }
- function selectionBox(candidate:Candidate){
-   return <input type="checkbox" className="candidateSelectBox" checked={picked.some(row=>row.id===candidate.id)}
+ function isPicked(candidate:Candidate){
+   return picked.some(row=>row.id===candidate.id);
+ }
+ function selectionBox(candidate:Candidate,index:number){
+   const checked=isPicked(candidate);
+   return <input type="checkbox" className="candidateSelectBox" checked={checked}
      disabled={archiveBusy} aria-label={t('בחירת מועמד','Select candidate')+' '+candidate.full_name}
-     onChange={event=>choose(candidate,event.target.checked)}/>;
+     onPointerDown={event=>{
+       selectionDrag.current=event.pointerType==='mouse'&&event.button===0
+         ?{key:selectionKey,from:index,checked:!checked,active:true,dragged:false}:null;
+     }}
+     onPointerEnter={event=>{
+       const drag=selectionDrag.current;
+       if(!drag?.active||drag.key!==selectionKey||event.pointerType!=='mouse'||event.buttons!==1||drag.from===index)return;
+       choose(rows.slice(Math.min(drag.from,index),Math.max(drag.from,index)+1),drag.checked);
+       drag.from=index;
+       drag.dragged=true;
+     }}
+     onClick={event=>{
+       if(event.detail>0&&selectionDrag.current?.dragged)event.preventDefault();
+       selectionDrag.current=null;
+     }}
+     onChange={event=>choose([candidate],event.target.checked)}/>;
  }
  function rowActions(candidate:Candidate){
    return <CandidatePoolRowActions candidate={candidate} lang={lang} notes={noteCounts[candidate.id]}
+     contextual={picked.length===1&&isPicked(candidate)}
      canWrite={cap.can('candidates.write')} canReview={cap.can('candidates.write')&&(cap.can('candidates.all')||cap.can('candidates.team'))}
      onAction={showAction} onPreview={value=>openCard(value,'professional')}
      onDelete={canArchive?()=>beginArchive([candidate]):undefined}/>;
@@ -195,16 +233,20 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    {actionMessage&&<p role="status">{actionMessage}</p>}
    {canArchive&&rowsAreCurrent&&rows.length>0&&<div className="candidateBulkActions" aria-label={t('פעולות מרובות במועמדים','Bulk candidate actions')}>
      <label><input type="checkbox" className="candidateSelectBox" checked={picked.length===rows.length} disabled={archiveBusy}
-       onChange={event=>setBulkSelection({key:selectionKey,ids:new Set(event.target.checked?rows.map(row=>row.id):[])})}/>{t('בחירת כל המועמדים בעמוד','Select all candidates on this page')}</label>
-     {picked.length>0&&<><span role="status">{t('נבחרו','Selected')} {picked.length}</span>
-       <button type="button" className="candidateDeleteButton" disabled={archiveBusy} onClick={()=>beginArchive(picked)}>{t('מחיקת נבחרים','Delete selected')}</button></>}
+       ref={input=>{if(input)input.indeterminate=picked.length>0&&picked.length<rows.length}}
+       onChange={event=>choose(rows,event.target.checked)}/>{t('בחירת כל המועמדים בעמוד','Select all candidates on this page')}</label>
+     {picked.length>1&&<div className="candidateBulkSelection">
+       <strong role="status">{t('נבחרו','Selected')} {picked.length}</strong>
+       <button type="button" disabled={archiveBusy} onClick={()=>choose(rows,false)}>{t('ניקוי בחירה','Clear selection')}</button>
+       <button type="button" className="candidateDeleteButton" disabled={archiveBusy} onClick={()=>beginArchive(picked)}>{t('מחיקת נבחרים','Delete selected')}</button>
+     </div>}
    </div>}
    {poolAction&&<PoolActionForm key={poolAction.type+poolAction.candidate.id} action={poolAction.type}
      candidate={poolAction.candidate} org={org.id} user={userId} lang={lang} jobs={jobs} people={members}
      onCancel={()=>setPoolAction(null)} onDone={label=>{setActionMessage(label);setPoolAction(null)}}/>}
    <div className={display==='detailed'?'candidatePoolDetailed':'candidatePoolDetailed candidatePoolSearchMobile'}>
-     {rowsAreCurrent&&rows.map(candidate=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} compact={display==='compact'} onOpen={()=>openCard(candidate)}>
-       {canArchive&&<label className="candidateMobileSelect">{selectionBox(candidate)}{t('בחירה','Select')}</label>}
+     {rowsAreCurrent&&rows.map((candidate,index)=><CandidatePoolDetail key={candidate.id} candidate={candidate} lang={lang} filters={advanced} compact={display==='compact'} onOpen={()=>openCard(candidate)}>
+       {canArchive&&<label className="candidateMobileSelect">{selectionBox(candidate,index)}{t('בחירה','Select')}</label>}
        {rowActions(candidate)}
      </CandidatePoolDetail>)}
    </div>
@@ -216,8 +258,8 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
          G(0);
        }}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>
      </th>)}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
-       {rowsAreCurrent&&rows.map(candidate=><tr key={candidate.id}>
-         {canArchive&&<td>{selectionBox(candidate)}</td>}
+       {rowsAreCurrent&&rows.map((candidate,index)=><tr key={candidate.id} data-picked={isPicked(candidate)||undefined}>
+         {canArchive&&<td>{selectionBox(candidate,index)}</td>}
          {columns.map(key=><td key={key}>{key==='name'?<>
            <button className="candidateNameButton" onClick={()=>openCard(candidate)}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
            <CandidateMatch candidate={candidate} filters={advanced}/>
