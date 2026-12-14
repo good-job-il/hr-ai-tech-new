@@ -1,5 +1,6 @@
 'use client';
 
+import {useId,useRef} from 'react';
 import {candidateColumns,type CandidateColumn,type CandidatePoolSort} from './candidate-column-settings';
 import type {PoolAction} from './candidate-pool-actions';
 import UiIcon from './ui-icon';
@@ -86,23 +87,44 @@ export function CandidatePoolRowActions({candidate,lang,canWrite,canReview,notes
   onAction:(type:PoolAction,candidate:PoolCandidate)=>void;onPreview:(candidate:PoolCandidate)=>void;onDelete?:()=>void;
 }){
   const t=(he:string,en:string)=>lang==='he'?he:en;
-  const actions=<>
-    <button type="button" onClick={()=>onAction('save',candidate)}>{t('שמירה לרשימה','Save to list')}</button>
-    {canWrite&&<button type="button" onClick={()=>onAction('note',candidate)}>{t('הערה פנימית','Internal note')}{notes?(' · '+notes):''}</button>}
-    {canReview&&<button type="button" onClick={()=>onAction('review',candidate)}>{t('העברה לבדיקה','Request review')}</button>}
-    {onDelete&&<button type="button" className="candidateDeleteButton" onClick={onDelete}>{t('מחיקת מועמד','Delete candidate')}</button>}
-  </>;
-  return <div className={contextual?'candidatePoolRowActions candidatePoolContextualActions':'candidatePoolRowActions'}>
-    <button type="button" onClick={()=>onPreview(candidate)}>{t('תצוגה מהירה','Quick preview')}</button>
-    {contextual?actions:<details className="candidatePoolMoreActions">
-      <summary>{t('פעולות נוספות','More actions')}<UiIcon name="chevron-down" size={14}/></summary>
-      <div onClick={event=>{
-        if(event.target instanceof Element && event.target.closest('button')){
-          const details=event.currentTarget.closest('details');
-          if(details){details.open=false;details.querySelector('summary')?.focus();}
-        }
-      }}>{actions}</div>
-    </details>}
+  const menuId=useId();
+  const menu=useRef<HTMLDivElement>(null);
+  const menuTrigger=useRef<HTMLButtonElement>(null);
+  const preview={label:t('תצוגה מהירה','Quick preview'),icon:'search',run:()=>onPreview(candidate)};
+  const save={label:t('שמירה לרשימה','Save to list'),icon:'saved',run:()=>onAction('save',candidate)};
+  const note=canWrite?{label:t('הערה פנימית','Internal note')+(notes?(' · '+notes):''),icon:'chat',run:()=>onAction('note',candidate)}:null;
+  const review=canReview?{label:t('העברה לבדיקה','Request review'),icon:'send',run:()=>onAction('review',candidate)}:null;
+  const remove=onDelete?{label:t('העברה לארכיון','Move to archive'),icon:'archive',run:onDelete}:null;
+  const primary=contextual?[preview,save,note,review]:[preview];
+  const secondary=contextual?[remove]:[save,note,review,remove];
+  const more=t('פעולות נוספות','More actions');
+  return <div className={'candidatePoolRowActions'+(contextual?' candidatePoolContextualActions':'')}>
+    {primary.map(action=>action&&<button key={action.icon} type="button" className="candidatePoolIconButton"
+      aria-label={action.label} data-tooltip={action.label} onClick={action.run}><UiIcon name={action.icon} size={17}/></button>)}
+    {secondary.some(Boolean)&&<>
+      <button ref={menuTrigger} type="button" className="candidatePoolIconButton" aria-label={more} data-tooltip={more}
+        popoverTarget={menuId} onClick={event=>{
+          const panel=menu.current;
+          if(!panel)return;
+          const rect=event.currentTarget.getBoundingClientRect();
+          const width=Math.min(220,window.innerWidth-16);
+          panel.style.width=width+'px';
+          const alignRight=getComputedStyle(event.currentTarget).direction==='rtl';
+          panel.style.left=Math.max(8,Math.min(window.innerWidth-width-8,alignRight?rect.right-width:rect.left))+'px';
+          const availableHeight=window.innerHeight;
+          const above=availableHeight-rect.bottom<220&&rect.top>220;
+          panel.style.top=above?'auto':Math.max(8,Math.min(rect.bottom+5,availableHeight-220))+'px';
+          panel.style.bottom=above?Math.max(8,availableHeight-rect.top+5)+'px':'auto';
+        }}><UiIcon name="more-horizontal" size={17}/></button>
+      <div id={menuId} ref={menu} className="candidatePoolActionMenu" popover="auto" role="group" aria-label={more}>
+        {secondary.map(action=>action&&<button key={action.icon} type="button"
+          className={action===remove?'candidateDeleteButton':undefined} onClick={()=>{
+            menu.current?.hidePopover();
+            menuTrigger.current?.focus();
+            action.run();
+          }}><UiIcon name={action.icon} size={17}/>{action.label}</button>)}
+      </div>
+    </>}
   </div>;
 }
 

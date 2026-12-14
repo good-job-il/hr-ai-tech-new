@@ -265,7 +265,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
          {columns.map(key=><td key={key}>{key==='name'?<>
            <button className="candidateNameButton" onClick={()=>openCard(candidate)}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
            <CandidateMatch candidate={candidate} filters={advanced}/>
-         </>:key==='phone'?<bdi>{candidate.phone||'—'}</bdi>:key==='email'?<bdi>{candidate.email||'—'}</bdi>:
+         </>:key==='phone'?<bdi className="candidatePoolPhone">{candidate.phone||'—'}</bdi>:key==='email'?<bdi className="candidatePoolEmail" title={candidate.email||undefined}>{candidate.email||'—'}</bdi>:
          key==='created_at'||key==='updated_at'?(candidate[key]?<time dateTime={candidate[key]}>{new Date(candidate[key]!).toLocaleDateString(he?'he-IL':'en-US')}</time>:'—'):
          key==='pool'?<span className="badge">{candidate.visibility==='shared'?t('משותף','Shared'):t('אישי','Personal')}</span>:
          candidate.owner_id===userId?t('אני','Me'):members.find(member=>member.user_id===candidate.owner_id)?.display_name??t('חבר צוות','Team member')}</td>)}

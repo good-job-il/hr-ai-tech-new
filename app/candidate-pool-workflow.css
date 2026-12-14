@@ -41,26 +41,29 @@
  .candidatePoolAction button,.candidatePoolRowActions button{min-block-size:44px}
 }
 
-.candidatePoolRowActions { align-items: flex-start; gap: 6px; }
-.candidatePoolRowActions > button { color: var(--brand-ink); white-space: nowrap; }
-.candidatePoolMoreActions { min-inline-size: 0; }
-.candidatePoolMoreActions summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-block-size: 38px;
-  padding-inline: 10px;
-  border: 1px solid var(--line, #ded7ee);
-  border-radius: 8px;
-  cursor: pointer;
+.orgCandidates .candidatePoolSearchTable tbody td{height:46px;padding:4px 8px;vertical-align:middle}
+.candidatePoolSearchTable .candidatePoolPhone{white-space:nowrap}
+.candidatePoolSearchTable .candidatePoolEmail{display:block;max-inline-size:15ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candidatePoolSearchTable .candidatePoolRowActions{flex-wrap:nowrap;min-inline-size:172px}
+.candidatePoolRowActions{align-items:center;gap:5px}
+.orgCandidates .candidatePoolRowActions .candidatePoolIconButton{
+  display:grid;place-items:center;position:relative;flex:none;inline-size:30px;min-block-size:30px;
+  padding:0;color:var(--brand-ink);border-radius:7px;
 }
-.candidatePoolMoreActions summary::-webkit-details-marker { display: none; }
-.candidatePoolMoreActions[open] summary svg { transform: rotate(180deg); }
-.candidatePoolMoreActions > div { display: grid; gap: 4px; padding-block-start: 4px; }
-.candidatePoolMoreActions > div button { text-align: start; }
-@media (max-width: 760px) {
-  .candidatePoolMoreActions summary { min-block-size: 44px; }
+.candidatePoolIconButton[data-tooltip]:is(:hover,:focus-visible)::after{
+  content:attr(data-tooltip);position:absolute;z-index:3;inset-block-start:calc(100% + 4px);
+  inset-inline-end:0;white-space:nowrap;padding:4px 7px;border-radius:5px;background:#211a3e;
+  color:white;font-size:11px;pointer-events:none;
+}
+.candidatePoolActionMenu{
+  position:fixed;inset:auto;margin:0;padding:5px;max-block-size:calc(100dvh - 16px);overflow:auto;border:1px solid var(--line,#ded7ee);
+  border-radius:9px;box-shadow:0 8px 24px #211a3e26;background:white;color:var(--brand-ink);
+}
+.candidatePoolActionMenu:popover-open{display:grid;gap:3px}
+.candidatePoolActionMenu button{display:flex;align-items:center;gap:8px;text-align:start;padding:5px 8px;width:100%}
+.candidatePoolActionMenu svg{flex:none}
+@media (pointer:coarse), (max-width:760px){
+  .orgCandidates .candidatePoolRowActions .candidatePoolIconButton{inline-size:44px;min-block-size:44px}
 }
 
 .candidateBulkActions,.candidateBulkActions label,.candidateMobileSelect{display:flex;align-items:center;gap:.65rem}
@@ -71,8 +74,6 @@
 .candidateBulkSelection strong{color:var(--brand-ink,#1d1740)}
 .candidateBulkActions label,.candidateMobileSelect{cursor:pointer}
 .orgTablePanel tr[data-picked=true]{background:#f6f2ff}
-.candidatePoolContextualActions{gap:5px}
-.candidatePoolContextualActions > button{white-space:normal}
 
 input.candidateSelectBox{width:1.05rem;height:1.05rem;flex:none;margin:0;accent-color:#6d36d7;cursor:pointer}
 button.candidateDeleteButton{color:#9e2b43;border-color:#e8bcc7}
