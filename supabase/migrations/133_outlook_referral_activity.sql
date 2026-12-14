@@ -59,18 +59,56 @@ revoke all on function public.candidate_activity_rows(uuid) from public,anon,aut
 
 
 -- Expose only the exact reviewed presentation the current sender is allowed to send.
+
+create table public.agency_referral_branding (
+  organization_id uuid primary key references public.organizations(id) on delete cascade,
+  logo_url text not null check(length(logo_url)<=1000 and logo_url ~ '^https://[^[:space:]]+$')
+);
+alter table public.agency_referral_branding enable row level security;
+revoke all on public.agency_referral_branding from public,anon,authenticated;
+
+create function public.agency_referral_settings(org uuid) returns jsonb
+language sql stable security definer set search_path='' as $body$
+ select jsonb_build_object('logo',coalesce(b.logo_url,''),'can_manage',public.org_capability(o.id,'organization.manage'))
+ from public.organizations o left join public.agency_referral_branding b on b.organization_id=o.id
+ where o.id=org and o.kind='agency' and public.is_member(o.id)
+$body$;
+revoke all on function public.agency_referral_settings(uuid) from public,anon;
+grant execute on function public.agency_referral_settings(uuid) to authenticated;
+
+create function public.save_agency_referral_logo(org uuid, logo text) returns void
+language plpgsql security definer set search_path='' as $body$
+begin
+ if not public.org_capability(org,'organization.manage') or not exists(select 1 from public.organizations where id=org and kind='agency')
+ then raise exception 'NOT_PERMITTED' using errcode='42501'; end if;
+ if coalesce(logo,'')='' then delete from public.agency_referral_branding where organization_id=org;
+ else insert into public.agency_referral_branding(organization_id,logo_url) values(org,logo)
+ on conflict(organization_id) do update set logo_url=excluded.logo_url; end if;
+end
+$body$;
+revoke all on function public.save_agency_referral_logo(uuid,text) from public,anon;
+grant execute on function public.save_agency_referral_logo(uuid,text) to authenticated;
+
 create function public.outlook_referral_context(presentation uuid)
 returns jsonb language sql stable security definer set search_path='' as $$
   select jsonb_build_object(
     'organization_id', p.organization_id, 'submission_id', s.id, 'privacy_version', pr.privacy_version,
     'summary', coalesce(pr.snapshot->>'summary',''), 'job_title', pr.snapshot->>'job_title',
-    'recipient', lower(trim(ac.contact_email)), 'is_test', o.is_test)
+    'recipient', lower(trim(ac.contact_email)), 'is_test', o.is_test,
+    'recipient_name',coalesce(ac.contact_name,''),'agency_name',o.name,'agency_logo',coalesce(brand.logo_url,''),
+    'recruiter_name',coalesce(profile.full_name,''),'recruiter_title',coalesce(profile.professional_title,''),
+    'recruiter_phone',coalesce(profile.contact_phone,''),'anonymous',coalesce((pr.snapshot->>'anonymous')::boolean,false),
+    'candidate_name',case when not coalesce((pr.snapshot->>'anonymous')::boolean,false) then pr.snapshot->>'full_name' end,
+    'candidate_headline',case when not coalesce((pr.snapshot->>'anonymous')::boolean,false) then pr.snapshot->>'headline' end,
+    'candidate_city',case when not coalesce((pr.snapshot->>'anonymous')::boolean,false) then pr.snapshot->>'city' end)
   from public.client_presentations pr
   join public.candidate_placements p on p.id=pr.placement_id
   join public.candidate_submissions s on s.id=pr.submission_id and s.placement_id=p.id
   join public.jobs j on j.id=p.job_id and j.client_id=pr.client_id
   join public.organizations o on o.id=p.organization_id
   join public.agency_clients ac on ac.id=pr.client_id and ac.organization_id=p.organization_id
+  left join public.account_settings profile on profile.user_id=auth.uid()
+  left join public.agency_referral_branding brand on brand.organization_id=o.id
   where pr.id=presentation and pr.revoked_at is null and pr.shared_by=auth.uid()
     and s.status='sent' and ac.active and public.can_manage_placement(p.id)
     and o.kind='agency'
@@ -83,6 +121,26 @@ returns jsonb language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.outlook_referral_context(uuid) from public,anon;
 grant execute on function public.outlook_referral_context(uuid) to authenticated;
+
+
+create function public.outlook_referral_opinion_allowed(presentation uuid, opinion text) returns boolean
+language plpgsql stable security definer set search_path='' as $body$
+declare context jsonb; person public.candidates; part text;
+begin
+  context:=public.outlook_referral_context(presentation);
+  if context is null or opinion is null or length(opinion)>4000 then return false; end if;
+  if not coalesce((context->>'anonymous')::boolean,false) then return true; end if;
+  if opinion ~ '[[:digit:]][[:digit:] .()+-]{6,}' or opinion ~ '[^[:space:]]+@[^[:space:]]+' then return false; end if;
+  select c.* into person from public.client_presentations pr join public.candidate_placements p on p.id=pr.placement_id
+  join public.candidates c on c.id=p.candidate_id where pr.id=presentation;
+  foreach part in array regexp_split_to_array(concat_ws(' ',person.full_name,person.city),'[[:space:]]+') loop
+    if length(part)>=2 and position(lower(part) in lower(opinion))>0 then return false; end if;
+  end loop;
+  return true;
+end
+$body$;
+revoke all on function public.outlook_referral_opinion_allowed(uuid,text) from public,anon;
+grant execute on function public.outlook_referral_opinion_allowed(uuid,text) to authenticated;
 
 create function public.outlook_replies_for_placement(placement uuid)
 returns table(id uuid, submission_id uuid, body text, received_at timestamptz)

@@ -1,3 +1,4 @@
+import {agencyReferralDraft} from '../lib/agency-referral-draft.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {actAs, testDatabase} from './support/database.mjs';
@@ -159,4 +160,20 @@ test('A matched reply appears under the correct job in internal activity only', 
   } finally {
     await pg.close();
   }
+});
+
+test('Civi-style draft uses the sending agency signature and withholds anonymous identity',()=>{
+  const context={job_title:'רכז תפעול',summary:'סיכום מקצועי לבדיקת גיוס',recipient_name:'נציג טסט',
+    agency_name:'השמה לדוגמה',agency_logo:'https://example.invalid/agency.png',
+    recruiter_name:'רכזת בדיקה',recruiter_title:'מנהלת גיוס',recruiter_phone:'03-5550100',
+    candidate_name:'מועמד פיקטיבי',candidate_city:'חולון',candidate_headline:'תפעול'};
+  const fields={lang:'he',presentation:referralId,screeningDate:'2026-12-14',opinion:'חוות דעת שאושרה'};
+  const named=agencyReferralDraft(context,fields);
+  for(const line of ['שלום נציג טסט','מועמד פיקטיבי','14/12/2026','חוות דעת שאושרה','מנהלת גיוס','השמה לדוגמה','03-5550100'])assert.ok(named.text.includes(line),line);
+  assert.match(named.html,/https:\/\/example\.invalid\/agency\.png/);
+  assert.ok(named.html.indexOf('agency.png')<named.html.indexOf('brand-hr-v1.png'));
+  const anonymous=agencyReferralDraft({...context,anonymous:true},fields);
+  assert.ok(anonymous.text.includes('מועמד אנונימי'));
+  assert.doesNotMatch(anonymous.html,/מועמד פיקטיבי|חולון/);
+  assert.throws(()=>agencyReferralDraft(context,{...fields,screeningDate:'2026-02-30'}));
 });
