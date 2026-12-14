@@ -25,3 +25,7 @@
 Инструмент: встроенный ImageGen, referenced_image_paths — выбранная иллюстрация 02-hr.png, transparent_background=false.
 
 > Extract the approved large HR icon in the upper-left of this reference into a clean square production asset. Preserve the glossy rounded-square purple-blue tile and connected sculpted HR letterforms exactly as approved. Output only this single HR square icon centered on a PURE WHITE (#ffffff) square background, tight 2% white margin. NO transparency, all pixels opaque. Absolutely clean smooth rounded tile edges: no stray colored pixels, no glow or external shadows, no speckles. No wordmark, no subtitle, no lower website header, no other content. Keep the soft glass highlights and exact purple-to-blue color scheme and HR shape. This is a faithful extraction, not a redesign.
+
+## Письмо с направлением кандидата — HR-49
+
+В конце HTML-шаблона размещена отдельная строка в стиле подвала CV. Слева монограмма HR, рядом кликабельный полный адрес https://www.hr-ai.tech/, справа слоган на языке письма. Для сохранения порядка и вертикального выравнивания в почтовых клиентах применяется таблица с встроенными стилями. При вставке как простой текст доступны слоган и URL.
