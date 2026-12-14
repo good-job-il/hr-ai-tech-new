@@ -67,6 +67,7 @@
 .candidateBulkActions,.candidateBulkSelection{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
 .candidateBulkActions{min-block-size:63px;justify-content:space-between;padding:.8rem 1rem;border-bottom:1px solid var(--border,#e7e2f0)}
 .candidateBulkActions:has(.candidateBulkSelection){background:#f6f2ff}
+.candidateBulkSelection[data-drag-placeholder=true]{visibility:hidden}
 .candidateBulkSelection strong{color:var(--brand-ink,#1d1740)}
 .candidateBulkActions label,.candidateMobileSelect{cursor:pointer}
 .orgTablePanel tr[data-picked=true]{background:#f6f2ff}

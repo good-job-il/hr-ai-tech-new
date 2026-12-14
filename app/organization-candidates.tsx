@@ -27,10 +27,11 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  const [actionMessage,setActionMessage]=useState('');
  const canArchive=cap.can('organization.manage');
  const [bulkSelection,setBulkSelection]=useState<{key:string;ids:Set<string>}>({key:'',ids:new Set()});
+ const [dragSelecting,setDragSelecting]=useState(false);
  const selectionDrag=useRef<{key:string;from:number;checked:boolean;active:boolean;dragged:boolean}|null>(null);
  useEffect(()=>{
-   const clear=()=>{selectionDrag.current=null};
-   const finish=()=>{if(selectionDrag.current)selectionDrag.current.active=false};
+   const clear=()=>{selectionDrag.current=null;setDragSelecting(false)};
+   const finish=()=>{if(selectionDrag.current)selectionDrag.current.active=false;setDragSelecting(false)};
    window.addEventListener('pointerdown',clear,true);
    window.addEventListener('pointerup',finish);
    window.addEventListener('pointercancel',clear);
@@ -162,6 +163,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      onPointerEnter={event=>{
        const drag=selectionDrag.current;
        if(!drag?.active||drag.key!==selectionKey||event.pointerType!=='mouse'||event.buttons!==1||drag.from===index)return;
+       if(!drag.dragged)setDragSelecting(true);
        choose(rows.slice(Math.min(drag.from,index),Math.max(drag.from,index)+1),drag.checked);
        drag.from=index;
        drag.dragged=true;
@@ -174,7 +176,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  }
  function rowActions(candidate:Candidate){
    return <CandidatePoolRowActions candidate={candidate} lang={lang} notes={noteCounts[candidate.id]}
-     contextual={picked.length===1&&isPicked(candidate)}
+     contextual={!dragSelecting&&picked.length===1&&isPicked(candidate)}
      canWrite={cap.can('candidates.write')} canReview={cap.can('candidates.write')&&(cap.can('candidates.all')||cap.can('candidates.team'))}
      onAction={showAction} onPreview={value=>openCard(value,'professional')}
      onDelete={canArchive?()=>beginArchive([candidate]):undefined}/>;
@@ -235,7 +237,7 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      <label><input type="checkbox" className="candidateSelectBox" checked={picked.length===rows.length} disabled={archiveBusy}
        ref={input=>{if(input)input.indeterminate=picked.length>0&&picked.length<rows.length}}
        onChange={event=>choose(rows,event.target.checked)}/>{t('בחירת כל המועמדים בעמוד','Select all candidates on this page')}</label>
-     {picked.length>1&&<div className="candidateBulkSelection">
+     {(picked.length>1||dragSelecting)&&<div className="candidateBulkSelection" data-drag-placeholder={picked.length<2||undefined}>
        <strong role="status">{t('נבחרו','Selected')} {picked.length}</strong>
        <button type="button" disabled={archiveBusy} onClick={()=>choose(rows,false)}>{t('ניקוי בחירה','Clear selection')}</button>
        <button type="button" className="candidateDeleteButton" disabled={archiveBusy} onClick={()=>beginArchive(picked)}>{t('מחיקת נבחרים','Delete selected')}</button>
