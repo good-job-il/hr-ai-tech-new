@@ -1,3 +1,4 @@
+import {guestReferralOrigin,referralTokenDigest} from '../lib/referral-guest-link.mjs';
 import {agencyReferralDraft} from '../lib/agency-referral-draft.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -149,7 +150,7 @@ test('A matched reply appears under the correct job in internal activity only', 
     assert.equal(activity.count,1);
     assert.equal(activity.rows[0].job_key,jobs[0].job);
     assert.equal(activity.rows[0].body,body);
-    const digest='a'.repeat(64), secondDigest='b'.repeat(64);
+    const token='A'.repeat(43), digest=referralTokenDigest(token), secondDigest='b'.repeat(64);
     assert.equal((await query('select issue_referral_guest_link($1,$2) issued',[jobs[0].presentation,digest])).issued,true);
     await assert.rejects(query('select read_referral_guest_link($1)',[digest]),/permission denied/);
     await pg.exec('reset role');
@@ -158,6 +159,11 @@ test('A matched reply appears under the correct job in internal activity only', 
     assert.equal(guest.name,'Fictitious candidate');
     assert.equal(guest.summary,'Synthetic summary');
     assert.ok(!('document_id' in guest)&&!('feedback' in guest)&&!('phone' in guest));
+    await pg.exec('set role anon');
+    assert.deepEqual((await query('select resolve_referral_guest_link($1) data',[token])).data,guest);
+    assert.equal((await query('select resolve_referral_guest_link($1) data',[digest])).data,null);
+    await assert.rejects(query('select read_referral_guest_link($1)',[digest]),/permission denied/);
+    await pg.exec('reset role');
     assert.equal((await query('select read_referral_guest_link($1) data',['c'.repeat(64)])).data,null);
     await query("update referral_guest_links set expires_at=now()-interval '1 second' where token_hash=$1",[digest]);
     assert.equal((await query('select read_referral_guest_link($1) data',[digest])).data,null);
@@ -202,4 +208,11 @@ test('Civi-style draft uses the sending agency signature and withholds anonymous
   assert.ok(anonymous.text.includes('מועמד אנונימי'));
   assert.doesNotMatch(anonymous.html,/מועמד פיקטיבי|חולון/);
   assert.throws(()=>agencyReferralDraft(context,{...fields,screeningDate:'2026-02-30'}));
+});
+
+test('guest links stay on the isolated Preview origin',()=>{
+  assert.equal(guestReferralOrigin({VERCEL_ENV:'preview',VERCEL_URL:'qa-example.vercel.app'}),'https://qa-example.vercel.app');
+  assert.equal(guestReferralOrigin({VERCEL_ENV:'preview',NEXT_PUBLIC_SITE_URL:'https://qa.example.invalid'}),'https://qa.example.invalid');
+  assert.equal(guestReferralOrigin({VERCEL_ENV:'preview',NEXT_PUBLIC_SITE_URL:'https://www.hr-ai.tech/'}),null);
+  assert.equal(guestReferralOrigin({VERCEL_ENV:'production'}),'https://www.hr-ai.tech');
 });

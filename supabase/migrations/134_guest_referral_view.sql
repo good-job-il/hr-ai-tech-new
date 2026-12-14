@@ -52,7 +52,14 @@ returns jsonb language sql stable security definer set search_path='' as $body$
  where l.token_hash=digest and l.expires_at>now()
 $body$;
 revoke all on function public.read_referral_guest_link(text) from public,anon,authenticated;
-grant execute on function public.read_referral_guest_link(text) to service_role;
+create function public.resolve_referral_guest_link(token text)
+returns jsonb language sql stable security definer set search_path='' as $body$
+  select case when token ~ '^[A-Za-z0-9_-]{43}$'
+    then public.read_referral_guest_link(encode(sha256(convert_to(token,'UTF8')),'hex'))
+  end
+$body$;
+revoke all on function public.resolve_referral_guest_link(text) from public;
+grant execute on function public.resolve_referral_guest_link(text) to anon,authenticated;
 
 -- An access change invalidates existing links even if the recipient is later reactivated.
 create function public.invalidate_client_referral_guest_links() returns trigger
