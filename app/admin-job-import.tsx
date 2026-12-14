@@ -51,6 +51,7 @@ export default function AdminJobImport({lang,onImported}:{lang:'he'|'en';onImpor
       const body=await response.json();
       if(!response.ok){
         setMessage(body.error==='invalid_url'?t('הזינו כתובת HTTPS של עמוד משרה או קריירה ציבורי.','Enter the HTTPS address of a public job or careers page.')
+          :body.error==='source_blocks_import'?t('AllJobs החזיר מסך אימות במקום משרות. לא היה אפשר לקרוא את העמוד.','AllJobs returned a verification page instead of jobs. The page could not be read.')
           :t('לא ניתן לקרוא את העמוד. נסו קישור ישיר למשרה בעמוד ציבורי.','Could not read the page. Try a direct public job link.'));
         return;
       }
