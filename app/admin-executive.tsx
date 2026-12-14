@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {db} from '../lib/supabase';import PlatformSupportWorkspace from './platform-support-workspace';
 import UiIcon from './ui-icon';import PlatformMetricDetail from './platform-metric-detail';
+import PlatformRegistrationMetrics from './platform-registration-metrics';
 import PlatformRegisteredAccounts from './platform-registered-accounts';
 import PlatformApplications from './platform-applications';
 type Org={id:string;name:string;kind:string;created_at:string};
@@ -26,7 +27,7 @@ export default function AdminExecutive({lang,onNavigate,organizationsOnly=false}
  if(supportSession)return <PlatformSupportWorkspace sessionId={supportSession} lang={lang} onBack={()=>SS('')}/>;
  return <section className="adminExecutive"><div className="executiveHeading"><div><h1>{organizationsOnly?t('ארגונים רשומים','Registered organizations'):t('שלום, רודיון','Hello, Rodion')}</h1><p>{organizationsOnly?t('חיפוש ארגונים ופתיחת סביבת העבודה שלהם בהתאם להרשאות.','Find organizations and open their workspaces within your permissions.'):t('תמונת המצב של הפלטפורמה, לפי נתונים שנרשמו בפועל.','Platform overview based on recorded activity.')}</p></div><span className="executiveDate">{new Date().toLocaleDateString(he?'he-IL':'en-US',{day:'numeric',month:'long',year:'numeric'})}</span></div>
  {error&&<p role="status" className="message">{error}</p>}
- {!organizationsOnly&&<><div className="executiveMetrics">
+ {!organizationsOnly&&<><PlatformRegistrationMetrics lang={lang}/><div className="executiveMetrics">
  <button className="executiveMetric" onClick={()=>onNavigate('admin-orgs')}><span className="executiveIcon"><UiIcon name="team"/></span><small>{t('ארגונים רשומים','Registered organizations')}</small><strong>{overview?.organizations??'—'}</strong><span>{t('צפייה בארגונים ←','View organizations →')}</span></button>
  <button type="button" className="executiveMetric" ref={registeredAccountsButton} aria-expanded={populationDetail==='registered_candidate_accounts'} aria-controls={populationDetail==='registered_candidate_accounts'?'registered-candidate-accounts':undefined} onClick={()=>PD(populationDetail==='registered_candidate_accounts'?'':'registered_candidate_accounts')}><span className="executiveIcon"><UiIcon name="person"/></span><small>{t('חשבונות מועמדים מאומתים','Verified candidate accounts')}</small><strong>{population?.registered_candidate_accounts??'—'}</strong><span>{t('פירוט הרשמות ←','View registrations →')}</span></button>
  <button className="executiveMetric" onClick={()=>PD('organization_records')}><span className="executiveIcon"><UiIcon name="team"/></span><small>{t('מועמדים במאגרי הארגונים — סך הכול','Candidates in organization pools — total')}</small><strong>{population?.organization_records??'—'}</strong><span>{t('רשומות מועמדים בכל הארגונים','Candidate records across all organizations')}</span></button>

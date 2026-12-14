@@ -3,6 +3,8 @@
 import {useEffect,useState} from 'react';
 import type {PublicSearch} from './public-discovery';
 import type {Job} from './models';
+import {loadRolePreferences,type RolePreferences} from './candidate-role-preferences';
+import {candidateRolePriority} from '../lib/candidate-role-priority.mjs';
 import {jobKey} from './models';
 import {db} from '../lib/supabase';
 import {loadPublicCatalog,invalidatePublicCatalog} from '../lib/public-catalog';
@@ -121,6 +123,7 @@ export function CandidateSearchAlerts({lang,onSearch,onJob}:{lang:Lang;onSearch:
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState(false);
   const [version,refresh]=useState(0);
+  const [rolePreferences,setRolePreferences]=useState<RolePreferences|null>(null);
   const [changing,setChanging]=useState(false);
   const tr=(he:string,en:string)=>lang==='he'?he:en;
   useEffect(()=>{
@@ -133,8 +136,10 @@ export function CandidateSearchAlerts({lang,onSearch,onJob}:{lang:Lang;onSearch:
         const result=await db!.from('candidate_job_searches').select('id,filters,alerts_enabled').order('created_at',{ascending:false}).limit(20);
         if(result.error)throw result.error;
         const rows=(result.data??[]) as Search[];
+        const preferences=await loadRolePreferences().catch(()=>null);
         if(!active)return;
         setSearches(rows);
+        setRolePreferences(preferences);
         if(!rows.length){setAlerts([]);return;}
         const catalog=await syncSavedSearches(rows);
         if(!active)return;
@@ -184,7 +189,8 @@ export function CandidateSearchAlerts({lang,onSearch,onJob}:{lang:Lang;onSearch:
       <button type="button" disabled={changing} onClick={()=>void change(db!.from('candidate_job_searches').delete().eq('id',row.id))}>{tr('הסרת חיפוש','Remove search')}</button>
     </article>)}
     {!!searches.length&&<h3>{tr('משרות חדשות שתאמו לחיפושים שלך','New jobs matching your searches')}</h3>}
-    {alerts.map(alert=>{
+    {[...alerts].sort((a,b)=>candidateRolePriority(jobs[jobKey({id:b.job_id,external:b.external})]?.title,rolePreferences)
+      -candidateRolePriority(jobs[jobKey({id:a.job_id,external:a.external})]?.title,rolePreferences)).map(alert=>{
       const job=jobs[jobKey({id:alert.job_id,external:alert.external})];
       if(!job)return null;
       return <article className="dataRow" key={alert.search_id+':'+jobKey(job)}>

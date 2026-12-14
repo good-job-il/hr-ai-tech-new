@@ -2,6 +2,8 @@
 import {useRef,useState,useEffect} from 'react';
 import BrandIcon from './brand-icon';
 import BrandWordmark from './brand-wordmark';
+import CandidateMatchDemo from './candidate-match-demo';
+import './candidate-match-demo.css';
 import CareerHeroArt from './career-hero-art';
 import UiIcon from './ui-icon';
 import ReferenceIcon from './reference-icon';
@@ -68,6 +70,7 @@ export default function Landing({lang,heroSearch,featured,onAuth,onHelp,onTab,on
    <section id="career" className="careerTools"><div className="careerIntro"><span className="planned">{careerAvailable?tr('AI בפיילוט','AI pilot'):tr('בקרוב','Coming soon')}</span><h2>{tr('מרכז הקריירה','Career center')}</h2><p>{tr('כלים לשיפור קורות החיים, להכנה לראיונות ולחיפוש המשרה הבאה.','Smart tools to help you prepare for your next opportunity.')}</p><button className="gradientButton" onClick={()=>onTab('career')}><UiIcon name="career"/>{tr('למרכז הקריירה','Explore career tools')}</button></div>{tools.map(([icon,tint,he,en,descriptionHe,descriptionEn,actionHe,actionEn])=><article className={'tint-'+tint} key={he}><span className="featureIcon"><ReferenceIcon name={'tool-'+icon}/></span><h3>{tr(he,en)}</h3><p>{tr(descriptionHe,descriptionEn)}</p><button className="toolLink" onClick={()=>onTab('career')}>{tr(actionHe,actionEn)}<UiIcon name="arrow-forward" size={13}/></button><small>{careerAvailable?tr('AI בפיילוט','AI pilot'):tr('בקרוב','Coming soon')}</small></article>)}</section>
    <section className="platformMetrics" aria-label={tr('נתוני הפלטפורמה','Platform figures')}>{metrics.map(([icon,value,he,en])=><article key={icon}><ReferenceIcon name={'metric-'+icon}/><strong dir={icon==='trophy'?'auto':'ltr'} aria-label={value==='—'?tr('נתון טרם פורסם','Figure not published yet'):undefined}>{value}</strong><span title={icon==='employers'?tr('חברות ומקורות גיוס עם משרות פתוחות באתר, כולל חברות השמה.','Companies and recruitment sources with open roles on the site, including recruitment agencies.'):undefined}>{tr(he,en)}</span></article>)}</section>
    <section id="how" className="howItWorks howItWorksClear"><h2>{tr('איך זה עובד?','How does it work?')}</h2><div className="steps">{steps.map(([icon,tint,he,en,descriptionHe,descriptionEn],i)=><article key={icon} className={'stepTone-'+tint}><span className="stepNumber">{i+1}</span><span className="stepIcon"><UiIcon name={icon} size={28}/></span><h3>{tr(he,en)}</h3><p>{tr(descriptionHe,descriptionEn)}</p></article>)}</div></section>
+   {!signedIn&&<CandidateMatchDemo lang={lang}/>}
    <section className="joinBanner"><div><h2>{tr('מוכן לעשות את הצעד הבא בקריירה שלך?','Ready for the next step in your career?')}</h2><p>{tr('ההזדמנות הבאה שלך מתחילה כאן, דרך hr-ai.tech.','Your next opportunity starts here, with hr-ai.tech.')}</p></div><button className="outlineButton" onClick={onAuth}><UiIcon name="person-plus"/>{signedIn?tr('לחשבון שלי','My account'):tr('הרשמה כמועמד חדש','Register as a candidate')}</button></section>
   </div>
   <footer className="publicFooter"><div className="footerTop">

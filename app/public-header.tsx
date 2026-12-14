@@ -15,6 +15,10 @@ export default function PublicHeader({lang,signedIn,onTab,onAuth,onLanguage,acco
  onOpenHiringWorkspace?:()=>void;
 }){
  const he=lang==='he',actions=publicAccountNavigation(accountView);
+ useEffect(()=>{
+   if((navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true||navigator.doNotTrack==='1')return;
+   void fetch('/api/public-visit',{method:'POST',keepalive:true}).catch(()=>{});
+ },[]);
  const employerMenu=useRef<HTMLDetailsElement>(null);
  const employerMenuTrigger=useRef<HTMLElement>(null);
  const openHiringWorkspace=view==='employers'?onOpenHiringWorkspace:undefined;
