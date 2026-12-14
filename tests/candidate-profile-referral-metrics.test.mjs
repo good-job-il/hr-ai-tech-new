@@ -51,6 +51,7 @@ test('referral draft escapes user input and links to the protected presentation 
   assert.equal(draft.subject.includes('\n'),false);
   assert.match(draft.html,/&lt;script&gt;unsafe/);
   assert.ok(draft.html.includes('https://www.hr-ai.tech/client-portal?presentation='+id));
+  assert.match(draft.html,/<td bgcolor="#EEE9FC" align="center"[^>]*><a href=/);
   const logo=draft.html.indexOf('https://www.hr-ai.tech/brand-hr-v1.png');
   const website=draft.html.indexOf('<a href="https://www.hr-ai.tech/" dir="ltr"');
   const slogan=draft.html.indexOf('מגלים כישרון בין השורות');
