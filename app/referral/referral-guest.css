@@ -1,0 +1,12 @@
+.guestReferral{max-width:750px;margin:0 auto;padding:clamp(18px,5vw,44px) 18px;color:#221b38;font-family:Arial,sans-serif;line-height:1.6}
+.guestReferralCard,.guestReferralFooter{border:1px solid #e3ddf0;border-radius:16px;background:#fff;padding:clamp(16px,4vw,32px)}
+.guestReferralCard h1{font-size:clamp(25px,5vw,37px);line-height:1.2;margin:0 0 18px}
+.guestReferralCard h2{font-size:19px;margin:24px 0 6px}
+.guestReferralCard p{margin:4px 0 14px}
+.guestReferralAgency{color:#5434a4;font-weight:bold}
+.guestReferralSummary{white-space:pre-wrap;overflow-wrap:anywhere}
+.guestReferralActions{margin-top:24px;padding-top:16px;border-top:1px solid #e3ddf0}
+.guestReferral a{color:#45218d;text-underline-offset:3px}
+.guestReferralFooter{margin-top:16px;background:#f8f6fc}
+.guestReferralFooter>a{display:inline-flex;align-items:center;gap:9px;min-height:44px}
+.guestReferralFooter ul{padding-inline-start:22px;margin:9px 0 0}

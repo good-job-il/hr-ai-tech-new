@@ -88,11 +88,18 @@ return <section className="detailPanel"><h3>{tr('אישור שליחת מועמ�
    try{
      const allowed=await db!.rpc('outlook_referral_opinion_allowed',{presentation:email.presentation,opinion});
      if(allowed.error||allowed.data!==true){M(tr('יש לבדוק את הפרטים שאושרו לשיתוף.','Review the details approved for sharing.'));return}
+     const {data}=await db!.auth.getSession();
+     if(!data.session)throw Error('NOT_AUTHENTICATED');
+     const issued=await fetch('/api/referral/guest',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},
+       body:JSON.stringify({action:'issue',presentation:email.presentation,lang})});
+     if(!issued.ok){M(tr('לא ניתן להפיק קישור צפייה. בדקו שנציג הלקוח הפעיל משויך להפניה.','Could not create a viewing link. Check that the active client representative is linked to the referral.'));return}
+     const {link}=await issued.json();
+     const sharedDraft=agencyReferralDraft(email.context,{lang,presentation:email.presentation,screeningDate,opinion,guestLink:link});
      if(typeof ClipboardItem==='function')await navigator.clipboard.write([new ClipboardItem({
-       'text/html':new Blob([draft.html],{type:'text/html'}),
-       'text/plain':new Blob([draft.text],{type:'text/plain'}),
+       'text/html':new Blob([sharedDraft.html],{type:'text/html'}),
+       'text/plain':new Blob([sharedDraft.text],{type:'text/plain'}),
      })]);
-     else await navigator.clipboard.writeText(draft.text);
+     else await navigator.clipboard.writeText(sharedDraft.text);
      M(tr('גוף המייל הועתק','Email body copied'));
    }catch{M(tr('ההעתקה לא הצליחה. אפשר להעתיק את הטקסט ידנית.','Copy failed. You can copy the displayed text manually.'))}
  }}>{tr('העתקת גוף המייל','Copy email body')}</button>

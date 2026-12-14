@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {issueGuestReferralLink} from '../../../../lib/referral-guest-link.mjs';
 import {createClient} from '@supabase/supabase-js';
 import {outlookAddress,outlookConnection,outlookId,verifiedOutlookToken} from '../../../../lib/outlook-referral-connection.mjs';
 import {sendOutlookReferral} from '../../../../lib/outlook-referral.mjs';
@@ -51,7 +52,13 @@ export async function POST(request:Request){
   if(reservation.error)return error(reservation.error.code==='23505'?'ALREADY_REQUESTED':'SEND_NOT_ALLOWED',409);
   const id=reservation.data.id;
   let outcome;
-  try{outcome=await sendOutlookReferral(token,{referralId:id,mailbox:connection.mailbox,recipient,subject:draft.subject,body:draft.html})}
+  try{
+    const guestLink=await issueGuestReferralLink(user,input.presentation,input.lang);
+    if(!guestLink)throw new Error('GUEST_LINK_NOT_AVAILABLE');
+    const delivery=agencyReferralDraft(context,{presentation:input.presentation,lang:input.lang,
+      screeningDate:input.screeningDate,opinion:input.opinion,guestLink});
+    outcome=await sendOutlookReferral(token,{referralId:id,mailbox:connection.mailbox,recipient,subject:draft.subject,body:delivery.html})
+  }
   catch{outcome='rejected'}
   if(outcome==='rejected'){
     const cleanup=await admin.from('outlook_referral_deliveries').delete().eq('id',id).is('accepted_at',null);
