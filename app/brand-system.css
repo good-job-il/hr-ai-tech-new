@@ -284,3 +284,8 @@ body .shell .orgPoolLayout.importMode>.candidateInspector{position:relative;inse
   padding: 0;
   cursor: inherit;
 }
+
+body .platformRegistrationMetrics .executiveMetric{grid-template-columns:1fr;gap:6px;min-height:112px}
+body .platformRegistrationMetrics .executiveMetric[aria-expanded="true"]{border-color:#8051ef;background:#f7f3ff}
+.registrationMetricDetails{margin-bottom:14px;scroll-margin-top:16px}
+.executiveAttention .executiveTask:is(a){color:inherit;text-decoration:none}
