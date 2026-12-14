@@ -28,7 +28,7 @@ export async function POST(request:Request){
   }catch(error){
     if(error instanceof JobSourceError&&error.message==='invalid_url')return failure(400,'invalid_url');
     if(error instanceof JobSourceError&&error.message==='source_blocks_import')return failure(422,'source_blocks_import');
-    if(error instanceof JobSourceError&&['source_denied','source_busy'].includes(error.message))return failure(422,error.message);
+    if(error instanceof JobSourceError&&/^source_(?:denied|busy|dns|timeout|tls|connection|format|http_\d{3})$/u.test(error.message))return failure(422,error.message);
     return failure(422,'source_unavailable');
   }
 }

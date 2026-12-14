@@ -50,11 +50,20 @@ export default function AdminJobImport({lang,onImported}:{lang:'he'|'en';onImpor
       });
       const body=await response.json();
       if(!response.ok){
+        const transportMessages:Record<string,string>={
+          source_dns:t('HR AI לא הצליח לאתר את כתובת השרת של אתר המקור.','HR AI could not resolve the source hostname.'),
+          source_timeout:t('אתר המקור לא הגיב בזמן.','The source did not respond in time.'),
+          source_tls:t('לא ניתן היה לאמת את החיבור המאובטח לאתר המקור.','The secure connection to the source could not be verified.'),
+          source_connection:t('החיבור מאתר HR AI לשרת המקור נכשל.','The connection from HR AI to the source server failed.'),
+          source_format:t('אתר המקור החזיר תוכן בפורמט שלא ניתן לקרוא.','The source returned an unreadable response format.'),
+        };
+        const httpStatus=typeof body.error==='string'?/^source_http_(\d{3})$/u.exec(body.error)?.[1]:null;
         setMessage(body.error==='invalid_url'?t('הזינו כתובת HTTPS של עמוד משרה או קריירה ציבורי.','Enter the HTTPS address of a public job or careers page.')
           :body.error==='source_blocks_import'?t('AllJobs החזיר מסך אימות במקום משרות. לא היה אפשר לקרוא את העמוד.','AllJobs returned a verification page instead of jobs. The page could not be read.')
           :body.error==='source_denied'?t('אתר המקור דחה את בקשת הקריאה מ־HR AI.','The source website denied the request from HR AI.')
           :body.error==='source_busy'?t('אתר המקור הגביל את קצב הבקשות. אפשר לנסות שוב מאוחר יותר.','The source website is rate limiting requests. Try again later.')
-          :t('לא ניתן לקרוא את העמוד. נסו קישור ישיר למשרה בעמוד ציבורי.','Could not read the page. Try a direct public job link.'));
+          :httpStatus?t('אתר המקור החזיר שגיאה '+httpStatus+'.','The source returned HTTP '+httpStatus+'.')
+          :transportMessages[body.error]??t('לא ניתן לקרוא את העמוד. נסו קישור ישיר למשרה בעמוד ציבורי.','Could not read the page. Try a direct public job link.'));
         return;
       }
       if(!Array.isArray(body.records)||!body.records.length){
