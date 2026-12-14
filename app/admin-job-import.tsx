@@ -52,6 +52,8 @@ export default function AdminJobImport({lang,onImported}:{lang:'he'|'en';onImpor
       if(!response.ok){
         setMessage(body.error==='invalid_url'?t('הזינו כתובת HTTPS של עמוד משרה או קריירה ציבורי.','Enter the HTTPS address of a public job or careers page.')
           :body.error==='source_blocks_import'?t('AllJobs החזיר מסך אימות במקום משרות. לא היה אפשר לקרוא את העמוד.','AllJobs returned a verification page instead of jobs. The page could not be read.')
+          :body.error==='source_denied'?t('אתר המקור דחה את בקשת הקריאה מ־HR AI.','The source website denied the request from HR AI.')
+          :body.error==='source_busy'?t('אתר המקור הגביל את קצב הבקשות. אפשר לנסות שוב מאוחר יותר.','The source website is rate limiting requests. Try again later.')
           :t('לא ניתן לקרוא את העמוד. נסו קישור ישיר למשרה בעמוד ציבורי.','Could not read the page. Try a direct public job link.'));
         return;
       }
