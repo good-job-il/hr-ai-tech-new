@@ -3,6 +3,9 @@
 .guestReferralCard h1{font-size:clamp(25px,5vw,37px);line-height:1.2;margin:0 0 18px}
 .guestReferralCard h2{font-size:19px;margin:24px 0 6px}
 .guestReferralCard p{margin:4px 0 14px}
+.guestReferralHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.guestReferralHeader .guestReferralAgency{margin:0;overflow-wrap:anywhere}
+.guestReferralHeader button{flex:none;min-height:44px;padding:0 12px;border:1px solid #d7c9f8;border-radius:8px;background:#fff;color:#45218d;cursor:pointer}
 .guestReferralAgency{color:#5434a4;font-weight:bold}
 .guestReferralSummary{white-space:pre-wrap;overflow-wrap:anywhere}
 .guestReferralActions{margin-top:24px;padding-top:16px;border-top:1px solid #e3ddf0}

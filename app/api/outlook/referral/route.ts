@@ -34,7 +34,7 @@ export async function POST(request:Request){
   try{
     if(input.approved!==true)throw Error('REVIEW_REQUIRED');
     draft=agencyReferralDraft(context,{presentation:input.presentation,lang:input.lang,
-      screeningDate:input.screeningDate,opinion:input.opinion});
+      screeningDate:input.screeningDate,opinion:input.opinion,previewOnly:true});
   }catch{return error('REVIEW_REQUIRED',409)}
   const allowed=await user.rpc('outlook_referral_opinion_allowed',{presentation:input.presentation,opinion:input.opinion});
   if(allowed.error||allowed.data!==true)return error('REVIEW_REQUIRED',409);

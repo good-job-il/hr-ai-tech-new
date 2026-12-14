@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useState} from 'react';
+import LanguageLabel from '../language-label';
 import './referral-guest.css';
 
-type Referral={presentation:string;job_title:string;agency:string;anonymous:boolean;name:string|null;headline:string|null;summary:string|null};
+type Referral={job_title:string;agency:string;anonymous:boolean;name:string|null;headline:string|null;summary:string|null};
 
 export default function ReferralGuestView(){
   const [lang,setLang]=useState<'he'|'en'>('he');
@@ -27,9 +28,20 @@ export default function ReferralGuestView(){
     return ()=>controller.abort();
   },[]);
 
+  function switchLanguage(){
+    const next=he?'en':'he';
+    const url=new URL(window.location.href);
+    url.searchParams.set('lang',next);
+    window.history.replaceState(window.history.state,'',url);
+    setLang(next);
+  }
+
   return <main className="guestReferral" dir={he?'rtl':'ltr'} lang={lang}>
     <article className="guestReferralCard">
-      <p className="guestReferralAgency">{data?.agency??t('הפניית מועמד','Candidate referral')}</p>
+      <header className="guestReferralHeader">
+        <p className="guestReferralAgency">{data?.agency??t('הפניית מועמד','Candidate referral')}</p>
+        <button type="button" onClick={switchLanguage}><LanguageLabel lang={lang}/></button>
+      </header>
       <h1>{data?.job_title??t('הפניית מועמד','Candidate referral')}</h1>
       {status==='loading'&&<p role="status">{t('טוען את ההפניה…','Loading referral…')}</p>}
       {status==='expired'&&<p role="alert">{t('הקישור אינו זמין או שתוקפו פג. אפשר לבקש מחברת ההשמה קישור חדש.','This link is unavailable or expired. Ask the recruitment agency for a new link.')}</p>}
@@ -40,7 +52,6 @@ export default function ReferralGuestView(){
         {data.summary&&<><h2>{t('סיכום מקצועי','Professional summary')}</h2><p className="guestReferralSummary">{data.summary}</p></>}
         <div className="guestReferralActions">
           <p>{t('אפשר להשיב ישירות למייל ההפניה כדי להעביר משוב לחברת ההשמה.','Reply to the referral email to send feedback to the recruitment agency.')}</p>
-          <a href={'/client-portal?presentation='+encodeURIComponent(data.presentation)}>{t('כניסה לפורטל למתן משוב','Sign in to give feedback in the portal')}</a>
         </div>
       </>}
     </article>

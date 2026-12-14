@@ -201,6 +201,14 @@ test('Civi-style draft uses the sending agency signature and withholds anonymous
   const guest=agencyReferralDraft(context,{...fields,guestLink:'https://www.hr-ai.tech/referral?lang=he#TEST'});
   assert.ok(guest.html.includes('https://www.hr-ai.tech/referral?lang=he#TEST'));
   assert.ok(guest.html.includes('>לצפייה בהפניה<'));
+  for(const lang of ['he','en']){
+    const review=agencyReferralDraft(context,{...fields,lang,previewOnly:true});
+    assert.ok(!review.html.includes('/client-portal')&&!review.text.includes('/client-portal'));
+    const guestLink='https://www.hr-ai.tech/referral?lang='+lang+'#TEST';
+    const delivery=agencyReferralDraft(context,{...fields,lang,guestLink});
+    assert.ok(delivery.html.includes(guestLink)&&delivery.text.includes(guestLink));
+    assert.ok(!delivery.html.includes('/client-portal'));
+  }
   for(const line of ['שלום נציג טסט','מועמד פיקטיבי','14/12/2026','חוות דעת שאושרה','מנהלת גיוס','השמה לדוגמה','03-5550100'])assert.ok(named.text.includes(line),line);
   assert.match(named.html,/https:\/\/example\.invalid\/agency\.png/);
   assert.ok(named.html.indexOf('agency.png')<named.html.indexOf('brand-hr-v1.png'));

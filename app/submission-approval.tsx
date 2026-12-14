@@ -15,7 +15,7 @@ useEffect(()=>{
 },[org]);
 let draft:ReturnType<typeof agencyReferralDraft>|null=null;
 if(email&&screeningDate){
- try{draft=agencyReferralDraft(email.context,{lang,presentation:email.presentation,screeningDate,opinion})}catch{}
+ try{draft=agencyReferralDraft(email.context,{lang,presentation:email.presentation,screeningDate,opinion,previewOnly:true})}catch{}
 }
 async function saveLogo(){
  const value=safeAgencyLogo(logo.trim());
