@@ -135,7 +135,8 @@ export function CandidatePoolDetail({candidate,lang,filters,compact,onOpen,child
   const date=(value:string)=>new Date(value.slice(0,10)+'T12:00:00Z').toLocaleDateString(lang==='he'?'he-IL':'en-GB',{timeZone:'Asia/Jerusalem'});
   return <article className={compact?'candidatePoolCompactCard':'detailPanel candidatePoolDetailedCard'}>
     <button type="button" className="candidateNameButton" onClick={onOpen}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
-    {!compact&&<>{candidate.headline&&<p dir="auto">{candidate.headline}</p>}
+    {candidate.headline?.trim()&&<p dir="auto">{candidate.headline.trim()}</p>}
+    {!compact&&<>
     <div className="candidatePoolMetadata">
       {candidate.city&&<span dir="auto">{candidate.city}</span>}
       {candidate.experience_years!=null&&<span>{candidate.experience_years} {t('שנות ניסיון','years of experience')}</span>}

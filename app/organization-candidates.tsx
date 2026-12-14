@@ -174,6 +174,15 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      }}
      onChange={event=>choose([candidate],event.target.checked)}/>;
  }
+ const tableColumns=columns.flatMap<CandidateColumn|'role'>(key=>key==='name'?['name','role'] as const:[key]);
+ const selectAllLabel=t('בחירת כל המועמדים בעמוד','Select all candidates on this page');
+ function selectAllBox(){
+   return <input type="checkbox" className="candidateSelectBox"
+     aria-label={selectAllLabel} title={selectAllLabel} checked={rows.length>0&&picked.length===rows.length}
+     disabled={archiveBusy||!rowsAreCurrent||rows.length===0}
+     ref={input=>{if(input)input.indeterminate=picked.length>0&&picked.length<rows.length}}
+     onChange={event=>choose(rows,event.target.checked)}/>;
+ }
  function rowActions(candidate:Candidate){
    return <CandidatePoolRowActions candidate={candidate} lang={lang} notes={noteCounts[candidate.id]}
      contextual={!dragSelecting&&picked.length===1&&isPicked(candidate)}
@@ -233,10 +242,8 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      onSize={size=>{setPageSize(size);G(0)}} onDisplay={setDisplay}
      onSort={value=>{SORT(value);G(0)}} onDate={applyDate}/>
    {actionMessage&&<p role="status">{actionMessage}</p>}
-   {canArchive&&rowsAreCurrent&&rows.length>0&&<div className="candidateBulkActions" aria-label={t('פעולות מרובות במועמדים','Bulk candidate actions')}>
-     <label><input type="checkbox" className="candidateSelectBox" checked={picked.length===rows.length} disabled={archiveBusy}
-       ref={input=>{if(input)input.indeterminate=picked.length>0&&picked.length<rows.length}}
-       onChange={event=>choose(rows,event.target.checked)}/>{t('בחירת כל המועמדים בעמוד','Select all candidates on this page')}</label>
+   {canArchive&&rowsAreCurrent&&rows.length>0&&<div className={display==='compact'?'candidateBulkActions candidateBulkActionsCompact':'candidateBulkActions'} aria-label={t('פעולות מרובות במועמדים','Bulk candidate actions')}>
+     <label className={display==='compact'?'candidateSelectAllMobile':undefined}>{selectAllBox()}{selectAllLabel}</label>
      {(picked.length>1||dragSelecting)&&<div className="candidateBulkSelection" data-drag-placeholder={picked.length<2||undefined}>
        <strong role="status">{t('נבחרו','Selected')} {picked.length}</strong>
        <button type="button" disabled={archiveBusy} onClick={()=>choose(rows,false)}>{t('ניקוי בחירה','Clear selection')}</button>
@@ -253,7 +260,8 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      </CandidatePoolDetail>)}
    </div>
    <div className="orgTableScroll candidatePoolSearchTable" hidden={display==='detailed'} ref={tableScroll}>
-     <table><thead><tr>{canArchive&&<th scope="col">{t('בחירה','Select')}</th>}{columns.map(key=><th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
+     <table><thead><tr>{canArchive&&<th scope="col"><label className="candidateSelectHeading">{selectAllBox()}{t('בחירה','Select')}</label></th>}
+     {tableColumns.map(key=>key==='role'?<th key={key} scope="col">{t('תפקיד','Role')}</th>:<th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
        <button className="candidateSortButton" onClick={()=>{
          const direction=sort.key===key?(sort.direction==='asc'?'desc':'asc'):key==='created_at'?defaultCandidatePoolSort.direction:'asc';
          SORT({key,direction});
@@ -262,13 +270,12 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      </th>)}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
        {rowsAreCurrent&&rows.map((candidate,index)=><tr key={candidate.id} data-picked={isPicked(candidate)||undefined}>
          {canArchive&&<td>{selectionBox(candidate,index)}</td>}
-         {columns.map(key=><td key={key}>{key==='name'?<>
+         {tableColumns.map(key=><td key={key}>{key==='name'?<>
            <button className="candidateNameButton" onClick={()=>openCard(candidate)}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
            <CandidateMatch candidate={candidate} filters={advanced}/>
          </>:key==='phone'?<bdi className="candidatePoolPhone">{candidate.phone||'—'}</bdi>:key==='email'?<bdi className="candidatePoolEmail" title={candidate.email||undefined}>{candidate.email||'—'}</bdi>:
          key==='created_at'||key==='updated_at'?(candidate[key]?<time dateTime={candidate[key]}>{new Date(candidate[key]!).toLocaleDateString(he?'he-IL':'en-US')}</time>:'—'):
-         key==='pool'?<span className="badge">{candidate.visibility==='shared'?t('משותף','Shared'):t('אישי','Personal')}</span>:
-         candidate.owner_id===userId?t('אני','Me'):members.find(member=>member.user_id===candidate.owner_id)?.display_name??t('חבר צוות','Team member')}</td>)}
+         <bdi className="candidatePoolRole" title={candidate.headline?.trim()||undefined}>{candidate.headline?.trim()||'—'}</bdi>}</td>)}
          <td>{rowActions(candidate)}</td>
        </tr>)}
      </tbody></table>

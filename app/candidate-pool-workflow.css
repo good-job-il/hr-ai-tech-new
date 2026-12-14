@@ -84,3 +84,14 @@ button.candidateDeleteButton:hover:not(:disabled){background:#fff2f5}
 .candidateDeleteDialog .orgToolbar{justify-content:flex-end;margin-block-start:1rem}
 
 @media(max-width:640px){.candidateCardHeader>.candidateDeleteButton{align-self:flex-start}}
+
+.candidateSelectHeading{display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}
+.candidatePoolSearchTable .candidatePoolRole{display:block;min-inline-size:8ch;max-inline-size:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:761px){
+  .candidateBulkActionsCompact .candidateSelectAllMobile{display:none}
+  .candidateBulkActionsCompact{position:relative;min-block-size:0;height:0;padding:0;border:0;z-index:4}
+  .candidateBulkActionsCompact .candidateBulkSelection{
+    position:absolute;inset-inline-end:8px;inset-block-end:4px;background:#f6f2ff;
+    padding:4px 8px;border:1px solid var(--line,#ded7ee);border-radius:8px;
+  }
+}
