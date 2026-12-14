@@ -86,7 +86,13 @@ button.candidateDeleteButton:hover:not(:disabled){background:#fff2f5}
 @media(max-width:640px){.candidateCardHeader>.candidateDeleteButton{align-self:flex-start}}
 
 .candidateSelectHeading{display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}
-.candidatePoolSearchTable .candidatePoolRole{display:block;min-inline-size:8ch;max-inline-size:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candidatePoolSearchTable button.candidatePoolRole{
+  display:block;min-inline-size:8ch;max-inline-size:18ch;min-block-size:30px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;
+  color:var(--brand,#673cc8);padding:3px 0;text-align:start;
+}
+.candidatePoolRole:hover{text-decoration:underline}
+.candidateRoleFilter{display:inline-flex;align-items:center;gap:6px}
 @media(min-width:761px){
   .candidateBulkActionsCompact .candidateSelectAllMobile{display:none}
   .candidateBulkActionsCompact{position:relative;min-block-size:0;height:0;padding:0;border:0;z-index:4}

@@ -45,6 +45,7 @@ export function CandidatePoolToolbar({lang,total,page,size,display,sort,hasJobRo
     ['relevance','התאמה לתפקיד שבחיפוש','Relevance to the searched role'],
     ['source_updated_at','עדכון קורות החיים במקור','Resume updated at source'],
     ['salary','ציפיית שכר','Salary expectation'],
+    ['headline','תפקיד','Role'],
     ...candidateColumns.map(([key,a,b]):[CandidateColumn,string,string]=>[key,a,b]),
   ];
   return <div className="candidatePoolToolbar">

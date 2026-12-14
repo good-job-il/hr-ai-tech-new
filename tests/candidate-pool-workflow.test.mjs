@@ -33,6 +33,24 @@ test('pool discovery, dates, page size and staff actions stay within authorizati
     assert.equal((await pool({...filters,page_size:'50'})).rows.length,23);
     assert.deepEqual(await pool({...filters,count_only:'true'}),{count:23,rows:[]});
     assert.equal((await pool({job_title:'driver',created_after:'2026-11-30T00:00:00Z',experience_min:'4'})).count,1);
+    await db.query(`insert into public.candidates(organization_id,created_by,owner_id,full_name,email,visibility,headline,city)
+      select $1,$2,$2,'Role fixture '||i,'role-fixture-'||i||'@fixture.invalid','shared',
+        case i when 1 then 'Accountant' when 2 then 'Truck Driver' when 3 then 'Truck Driver Assistant'
+          when 4 then '  truck driver  ' when 23 then '' else 'Dispatcher' end,
+        case i when 4 then 'South' else 'North' end
+      from generate_series(1,23) i`,[org,admin]);
+    const roleFilters={query:'Role fixture',city:'North',page_size:'20',sort_by:'headline'};
+    for(const direction of ['asc','desc']){
+      const sorted={...roleFilters,sort_direction:direction};
+      const firstPage=await pool(sorted,0),lastPage=await pool(sorted,1);
+      assert.equal(firstPage.count,22);
+      assert.equal(firstPage.rows.length,20);
+      assert.equal(lastPage.rows.length,2);
+      assert.equal(firstPage.rows[0].headline,direction==='asc'?'Accountant':'Truck Driver Assistant');
+      assert.equal(lastPage.rows.at(-1).headline,'');
+    }
+    const exact=await pool({...roleFilters,headline_exact:' truck driver '});
+    assert.deepEqual(exact.rows.map(row=>row.headline),['Truck Driver']);
     await db.query('select public.add_candidate_internal_note($1,$2)',[shared,'Team note']);
     assert.deepEqual(await one('select public.candidate_pool_note_counts($1,array[$2]::uuid[]) as value',[org,shared]),{[shared]:1});
     await db.query('insert into public.candidate_shortlist_items(organization_id,user_id,candidate_id,job_id) values($1,$2,$3,$4)',[org,admin,shared,job]);

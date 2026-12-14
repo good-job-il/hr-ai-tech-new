@@ -174,6 +174,11 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
      }}
      onChange={event=>choose([candidate],event.target.checked)}/>;
  }
+ const roleFilter=advanced.headline_exact;
+ function filterByRole(role:string){
+   ADV(current=>({...current,headline_exact:role}));
+   G(0);
+ }
  const tableColumns=columns.flatMap<CandidateColumn|'role'>(key=>key==='name'?['name','role'] as const:[key]);
  const selectAllLabel=t('בחירת כל המועמדים בעמוד','Select all candidates on this page');
  function selectAllBox(){
@@ -230,6 +235,12 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
  </div>}{error&&<div><p role="status" className="message">{error}</p><button disabled={loading} onClick={()=>void load()}>{t('ניסיון חוזר','Retry')}</button></div>}
  {(section==='pool'||cardOpen&&['website','saved','reviews'].includes(section))&&<><div className="orgPoolFilters" hidden={cardOpen}><label>{t('חיפוש מועמד','Search candidates')}<input placeholder={t('שם, דוא״ל או טלפון','Name, email or phone')} value={query} onChange={e=>Q(e.target.value)}/></label>{org.kind==='agency'&&<label>{t('תצוגת מאגר','Pool view')}<select value={pool} onChange={e=>{P(e.target.value);G(0)}}><option value="all">{t('כל המאגר','All accessible')}</option><option value="mine">{t('המועמדים שלי','My candidates')}</option><option value="shared">{t('משותפים','Shared')}</option><option value="personal">{t('אישיים','Personal')}</option></select></label>}</div>
  {!cardOpen&&!advancedOpen&&activeSearchTerms.length>0&&<div className="orgStageFilters" aria-label={t('מסנני חיפוש פעילים','Active search filters')}>{activeSearchTerms.map(([key,label])=><span className="badge" key={key}>{label} · <bdi>{advanced[key]}</bdi></span>)}</div>}
+ {!cardOpen&&roleFilter&&<div className="orgStageFilters">
+   <button type="button" className="candidateRoleFilter" onClick={()=>filterByRole('')}
+     aria-label={t('הסרת מסנן תפקיד','Remove role filter')+' '+roleFilter}>
+     {t('תפקיד','Role')}: <bdi>{roleFilter}</bdi><span aria-hidden="true">×</span>
+   </button>
+ </div>}
  <details className="detailPanel" hidden={cardOpen} open={advancedOpen} onToggle={event=>setAdvancedOpen(event.currentTarget.open)}><summary>{t('חיפוש מתקדם ואיתור מידע חסר','Advanced search and incomplete profiles')}</summary><div className="orgPoolFilters">{[['company','מעסיק נוכחי או קודם','Current or previous employer'],['city','עיר מגורים','City'],['region','אזור מגורים','Region'],['skill','כישור מקצועי','Professional skill'],['experience_query','מילות מפתח בניסיון התעסוקתי','Keywords in work experience'],['previous_role','תפקיד קודם','Previous role'],['role','תפקיד מבוקש','Desired role'],['domain','תחום מקצועי','Domain'],['language','שפה','Language'],['experience_min','ניסיון מינימלי (שנים)','Minimum experience (years)'],['experience_max','ניסיון מקסימלי (שנים)','Maximum experience (years)'],['salary_ceiling','ציפיית שכר עד','Expected minimum salary up to'],['updated_since','עדכון במערכת מאז','Updated in HR AI since'],['source_updated_since','עדכון במקור מתאריך','Updated at source from'],['source_updated_until','עדכון במקור עד תאריך','Updated at source until'],['job_title','תפקיד במשרה','Job role']].map(([key,he,en])=><label key={key}>{t(he,en)}<input value={advanced[key]??''} type={['updated_since','source_updated_since','source_updated_until'].includes(key)?'date':['experience_min','experience_max','salary_ceiling'].includes(key)?'number':'text'} min="0" max={['experience_min','experience_max'].includes(key)?80:undefined} onChange={e=>{ADV({...advanced,[key]:e.target.value});G(0)}}/></label>)}<label>{t('סטטוס חיפוש עבודה','Job search status')}<select value={advanced.status??''} onChange={event=>{ADV({...advanced,status:event.target.value});G(0)}}>
    <option value="">{t('כל הסטטוסים','All statuses')}</option><option value="looking">{t('מחפש עבודה','Looking')}</option>
    <option value="later">{t('פתוח להצעות בהמשך','Open to offers later')}</option><option value="not_looking">{t('לא מחפש','Not looking')}</option>
@@ -261,23 +272,31 @@ export default function OrganizationCandidates({org,userId,lang,onPipeline,jobs=
    </div>
    <div className="orgTableScroll candidatePoolSearchTable" hidden={display==='detailed'} ref={tableScroll}>
      <table><thead><tr>{canArchive&&<th scope="col"><label className="candidateSelectHeading">{selectAllBox()}{t('בחירה','Select')}</label></th>}
-     {tableColumns.map(key=>key==='role'?<th key={key} scope="col">{t('תפקיד','Role')}</th>:<th key={key} scope="col" aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}>
-       <button className="candidateSortButton" onClick={()=>{
-         const direction=sort.key===key?(sort.direction==='asc'?'desc':'asc'):key==='created_at'?defaultCandidatePoolSort.direction:'asc';
-         SORT({key,direction});
-         G(0);
-       }}>{candidateColumns.find(c=>c[0]===key)![he?1:2]}</button>
-     </th>)}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
-       {rowsAreCurrent&&rows.map((candidate,index)=><tr key={candidate.id} data-picked={isPicked(candidate)||undefined}>
+     {tableColumns.map(key=>{
+       const sortKey=key==='role'?'headline':key;
+       const active=sort.key===sortKey;
+       const label=key==='role'?t('תפקיד','Role'):candidateColumns.find(c=>c[0]===key)![he?1:2];
+       return <th key={key} scope="col" aria-sort={active?(sort.direction==='asc'?'ascending':'descending'):'none'}>
+         <button type="button" className="candidateSortButton" onClick={()=>{
+           const direction=active?(sort.direction==='asc'?'desc':'asc'):sortKey==='created_at'?defaultCandidatePoolSort.direction:'asc';
+           SORT({key:sortKey,direction});
+           G(0);
+         }}>{label}{key==='role'&&active&&<span aria-hidden="true">{sort.direction==='asc'?' ↑':' ↓'}</span>}</button>
+       </th>;
+     })}<th scope="col">{t('פעולות','Actions')}</th></tr></thead><tbody>
+       {rowsAreCurrent&&rows.map((candidate,index)=>{
+         const role=candidate.headline?.trim();
+         return <tr key={candidate.id} data-picked={isPicked(candidate)||undefined}>
          {canArchive&&<td>{selectionBox(candidate,index)}</td>}
          {tableColumns.map(key=><td key={key}>{key==='name'?<>
            <button className="candidateNameButton" onClick={()=>openCard(candidate)}><UiIcon name="person"/><b dir="auto">{candidate.full_name}</b></button>
            <CandidateMatch candidate={candidate} filters={advanced}/>
          </>:key==='phone'?<bdi className="candidatePoolPhone">{candidate.phone||'—'}</bdi>:key==='email'?<bdi className="candidatePoolEmail" title={candidate.email||undefined}>{candidate.email||'—'}</bdi>:
          key==='created_at'||key==='updated_at'?(candidate[key]?<time dateTime={candidate[key]}>{new Date(candidate[key]!).toLocaleDateString(he?'he-IL':'en-US')}</time>:'—'):
-         <bdi className="candidatePoolRole" title={candidate.headline?.trim()||undefined}>{candidate.headline?.trim()||'—'}</bdi>}</td>)}
+         role?<button type="button" className="candidatePoolRole" title={role}
+           aria-label={t('סינון לפי תפקיד','Filter by role')+' '+role} onClick={()=>filterByRole(role)}><bdi>{role}</bdi></button>:'—'}</td>)}
          <td>{rowActions(candidate)}</td>
-       </tr>)}
+       </tr>})}
      </tbody></table>
    </div>
    {(loading||(!error&&!rowsAreCurrent))&&<p role="status">{t('טוען…','Loading…')}</p>}

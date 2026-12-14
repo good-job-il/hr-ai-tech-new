@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';import {db} from '../lib/supabase';
 export const candidateColumns=[['name','שם מועמד','Candidate'],['phone','טלפון','Phone'],['email','דוא״ל','Email'],['created_at','נוסף למאגר','Added to pool'],['updated_at','עדכון במערכת','Updated in HR AI'],['pool','מאגר','Pool'],['owner','אחראי','Owner']] as const;
-export type CandidatePoolSort = CandidateColumn | 'relevance' | 'source_updated_at' | 'salary';
+export type CandidatePoolSort = CandidateColumn | 'headline' | 'relevance' | 'source_updated_at' | 'salary';
 export type CandidateColumn=typeof candidateColumns[number][0];
 const storedCandidateColumns=candidateColumns.map(c=>c[0]);
 const isVisibleColumn=(key:CandidateColumn):boolean=>key!=='pool'&&key!=='owner';
