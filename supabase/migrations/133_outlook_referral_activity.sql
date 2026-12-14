@@ -73,6 +73,7 @@ returns jsonb language sql stable security definer set search_path='' as $$
   join public.agency_clients ac on ac.id=pr.client_id and ac.organization_id=p.organization_id
   where pr.id=presentation and pr.revoked_at is null and pr.shared_by=auth.uid()
     and s.status='sent' and ac.active and public.can_manage_placement(p.id)
+    and o.kind='agency'
     and (s.requested_by=auth.uid() or public.org_capability(p.organization_id,'candidates.all'))
     and (o.is_test or exists (
       select 1 from public.client_portal_members m join auth.users u on u.id=m.user_id

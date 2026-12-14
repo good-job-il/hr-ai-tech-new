@@ -102,6 +102,11 @@ test('A matched reply appears under the correct job in internal activity only', 
     }
     await assert.rejects(pg.query('select * from outlook_referral_replies'),/permission denied/);
     await pg.exec('reset role');
+    await pg.query("update organizations set kind='employer' where id=$1",[org]);
+    await actAs(pg,owner);
+    assert.equal((await query('select outlook_referral_context($1) data',[jobs[0].presentation])).data,null);
+    await pg.exec('reset role');
+    await pg.query("update organizations set kind='agency' where id=$1",[org]);
     const ids = [referralId,'00000000-0000-4000-9000-000000000052'];
     const requestedAt = '2026-11-26T11:00:00.001Z';
     const sentAt = '2026-11-26T11:00:00Z';
