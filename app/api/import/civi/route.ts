@@ -63,13 +63,17 @@ export async function POST(request: Request) {
     if (plan.data.replayed===true) return reply(200,{candidate,replayed:true,events:0,documents:0});
 
     const docs = prepared.files.map(file=>({
-      ...civiDocument(files.get(file.path)!,file.extension),label:file.label,key:file.path,
+      ...civiDocument(files.get(file.path)!,file.extension),
+      label:file.primaryCv && file.extension==='pdf' ? `קורות חיים מקוריים · ${file.label.slice(0, 210)}` : file.label,
+      key:file.path,
     }));
     const cv = prepared.files.find(file=>file.primaryCv)!;
-    const branded = brandCiviCv(files.get(cv.path)!,cv.extension,
-      await readFile(join(process.cwd(),'public','brand-hr-v1.png')));
-    docs.push({bytes:branded,extension:'docx',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      label:'קורות חיים ממותגים HR‑AI',key:''});
+    if (cv.extension!=='pdf') {
+      const branded = brandCiviCv(files.get(cv.path)!,cv.extension,
+        await readFile(join(process.cwd(),'public','brand-hr-v1.png')));
+      docs.push({bytes:branded,extension:'docx',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        label:'קורות חיים ממותגים HR‑AI',key:''});
+    }
     if (docs.some(doc=>doc.bytes.length>5_242_880)) return reply(413,{code:'too_large'});
 
     const storage = db.storage.from('organization-cvs');

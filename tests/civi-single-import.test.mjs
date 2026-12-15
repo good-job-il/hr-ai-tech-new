@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {strFromU8,strToU8,unzipSync,zipSync} from 'fflate';
 import {inspectCiviPackage} from '../lib/civi-single-package.mjs';
-import {brandCiviCv,civiDigest} from '../lib/civi-document-formats.mjs';
+import {brandCiviCv,civiDigest,civiDocument,jpegCiviDocument} from '../lib/civi-document-formats.mjs';
 import {brandCandidateCv} from '../lib/candidate-cv-brand.mjs';
 import {actAs,testDatabase} from './support/database.mjs';
 
@@ -20,6 +20,14 @@ test('checks a one-candidate package and retains editable text in a branded Word
       primaryCv:true,label:'Original',file}]),
   }};
   const verify = async entry=>entry.path===file.path && entry.sha256===file.sha256;
+  const pdfBytes = jpegCiviDocument(Buffer.from('ffd8ffc0000b080001000101011100ffd9','hex'));
+  const pdf = {path:'original.pdf',bytes:pdfBytes.length,sha256:civiDigest(pdfBytes)};
+  const pdfManifest = {...manifest,originals:[pdf],sections:{...manifest.sections,
+    documents:complete([{...manifest.sections.documents.records[0],file:pdf}]),
+  }};
+  const accepted = await inspectCiviPackage(pdfManifest,async entry=>entry.sha256===civiDigest(pdfBytes));
+  assert.equal(accepted.files[0].extension,'pdf');
+  assert.equal(civiDigest(civiDocument(pdfBytes,'pdf').bytes),pdf.sha256);
   assert.equal((await inspectCiviPackage(manifest,verify)).counts.documents,1);
   await assert.rejects(inspectCiviPackage(manifest,async()=>false),/invalid_package/);
   await assert.rejects(inspectCiviPackage({...manifest,sections:{
@@ -60,10 +68,11 @@ test('same package creates one scoped card, historical events and file links onc
   const candidateEmail='example-civi-import@example.invalid';
   const first=[org,owner,'777','a'.repeat(64),'Fixture Candidate',candidateEmail,'',candidate];
   const event={key:'civi-package:event:e1',kind:'Civi event',occurred_at:'2026-11-30T12:00:00+02:00',body:'historical detail'};
-  const files=['1','2'].map(n=>({path:`${org}/${candidate}/civi-${n.repeat(64)}.docx`,label:`File ${n}.docx`}));
+  const referral={...event,key:'civi-package:referral:r1',kind:'Civi referral',job_label:'Fixture job'};
+  const files=[{path:`${org}/${candidate}/civi-${'1'.repeat(64)}.pdf`,label:'Original.pdf'}];
   const plan = parameters => db.query('select public.plan_civi_candidate_import($1,$2,$3,$4,$5,$6,$7,$8) as result',parameters).then(r=>r.rows[0].result);
   const finish = () => db.query('select public.finish_civi_candidate_import($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb) as result',
-    [org,owner,'777','a'.repeat(64),'Fixture Candidate',candidateEmail,'','',candidate,candidate,JSON.stringify([event]),JSON.stringify(files)]).then(r=>r.rows[0].result);
+    [org,owner,'777','a'.repeat(64),'Fixture Candidate',candidateEmail,'','',candidate,candidate,JSON.stringify([event,referral]),JSON.stringify(files)]).then(r=>r.rows[0].result);
   try {
     await db.query('insert into auth.users(id,email) values($1,\'operator@example.invalid\'),($2,\'outsider@example.invalid\')',[owner,outsider]);
     await db.query("insert into public.organizations(id,name,kind) values($1,'Private organization','agency')",[org]);
@@ -73,7 +82,7 @@ test('same package creates one scoped card, historical events and file links onc
     await assert.rejects(finish(),/CIVI_DOCUMENT_NOT_STORED/);
     assert.equal((await db.query('select count(*)::int as n from public.candidates where id=$1',[candidate])).rows[0].n,0);
     for (const file of files) await db.query("insert into storage.objects(bucket_id,name) values('organization-cvs',$1)",[file.path]);
-    assert.deepEqual(await finish(),{candidate,replayed:false,events:1,documents:2});
+    assert.deepEqual(await finish(),{candidate,replayed:false,events:2,documents:1});
     assert.deepEqual(await finish(),{candidate,replayed:true,events:0,documents:0});
     await assert.rejects(plan([...first.slice(0,3),'b'.repeat(64),...first.slice(4)]),/CIVI_CHANGED_SNAPSHOT/);
     assert.equal((await db.query('select count(*)::int as n from public.candidate_placements')).rows[0].n,0);

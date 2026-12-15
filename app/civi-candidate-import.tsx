@@ -80,7 +80,7 @@ export default function CiviCandidateImport({org,lang,onSaved}:{
   }
 
   const errors:Record<string,string> = {
-    invalid_package:tr('החבילה חסרה או לא תואמת למבנה הנדרש. נדרשים קובצי המקור, מזהי הרשומות וקובץ קורות חיים ב־Word או בטקסט.', 'The package is incomplete or invalid. Include the source files, record identifiers and a Word or plain-text CV.'),
+    invalid_package:tr('החבילה חסרה או לא תואמת למבנה הנדרש. נדרשים קובצי המקור, מזהי הרשומות וקובץ קורות חיים ב־PDF, ב־Word או בטקסט.', 'The package is incomplete or invalid. Include the source files, record identifiers and a PDF, Word or plain-text CV.'),
     too_large:tr('החבילה גדולה מ־4 מגה־בייט.', 'The package exceeds 4 MB.'),
     changed_snapshot:tr('המועמד כבר יובא מחבילה אחרת. נדרשת בדיקה לפני ייבוא גרסה שונה של ההיסטוריה.', 'This candidate was imported from a different package. Review is required before importing a different history snapshot.'),
     previous_import:tr('למועמד יש ייבוא קודם מ־Civi. לא בוצע ייבוא נוסף.', 'This candidate already has a Civi import. No additional import was performed.'),
@@ -103,7 +103,10 @@ export default function CiviCandidateImport({org,lang,onSaved}:{
         <div><dt>{tr('רשומות ניסיון','Work history records')}</dt><dd>{checked.preview.counts.work}</dd></div>
         <div><dt>{tr('מסמכי מקור','Original documents')}</dt><dd>{checked.preview.counts.documents}</dd></div>
       </dl>
-      <p>{tr('עותק קורות חיים ממותג יצורף לצד המקור. ההפניות יופיעו בהיסטוריה בלבד.','A branded CV will be added alongside the original. Referrals will appear in the history.')}</p>
+      <p>{tr('ההפניות יופיעו בהיסטוריה בלבד.','Referrals will appear in the history.')}</p>
+      <p>{checked.preview.files.some(file=>file.primaryCv&&file.extension==='pdf')
+        ?tr('ה־PDF המקורי יישמר. אפשר להפיק עותק ממותג מהכרטיס.','The original PDF will be saved. You can generate a branded copy from the candidate card.')
+        :tr('עותק קורות חיים ממותג יצורף לצד המקור.','A branded CV will be added alongside the original.')}</p>
       <button type="button" className="gradientButton" disabled={busy} onClick={()=>void copy()}>{tr('אישור ייבוא למאגר הפרטי','Approve import into the private pool')}</button>
     </div>}
     {receipt&&<p role="status">{receipt.replayed
