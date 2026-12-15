@@ -39,7 +39,8 @@ import {DEFAULT_LANGUAGE,LANGUAGE_KEY,explicitSiteLanguage,rememberSiteLanguage,
 import {filterJobs,stages} from '../lib/domain.mjs';
 const words={he:{jobs:'משרות פתוחות',pipeline:'תהליך גיוס',mine:'המועמדויות שלי',team:'סביבת מגייס',settings:'חיבורים',title:'הצעד הבא שלך מתחיל כאן.',subtitle:'מקום אחד למצוא הזדמנויות, להגיש מועמדות ולהתקדם יחד.',search:'חיפוש תפקיד, חברה או מיקום',all:'כל סוגי המשרה',empty:'עדיין אין משרות פתוחות',emptySub:'משרות שיפורסמו על ידי ארגון מחובר יופיעו כאן.',signin:'כניסה לחשבון',email:'כתובת דוא״ל',password:'סיסמה (לפחות 8 תווים)',login:'כניסה',signup:'יצירת חשבון מועמד',logout:'יציאה',apply:'הגשת מועמדות',close:'סגירה',send:'שליחת מועמדות',letter:'כמה מילים עליך וההתאמה לתפקיד',offline:'מסד הנתונים טרם חובר. הרשמה, פרסום והגשות אינם זמינים.',loading:'טוען…',noApplications:'עדיין אין מועמדויות להצגה',publish:'פרסום משרה',org:'הקמת ארגון חדש',orgName:'שם הארגון',save:'שמירה',jobTitle:'שם התפקיד',location:'מיקום',description:'תיאור התפקיד',missing:'נדרש חיבור Supabase',connected:'חיבור מוגדר',error:'הפעולה לא הושלמה. נסה שוב.',done:'הפעולה נשמרה',signed:'בדוק את הדוא״ל לאישור ההרשמה, ולאחר מכן היכנס.',role:'להתחלת גיוס, היכנס והקם ארגון חדש.',full:'משרה מלאה',part:'משרה חלקית',contract:'חוזה',welcome:'בונים צוותים. פותחים אפשרויות.',details:'פרטי משרה',account:'החשבון שלי',metrics:'משרות זמינות',view:'עיון במשרות'},en:{jobs:'Open positions',pipeline:'Hiring pipeline',mine:'My applications',team:'Recruiter workspace',settings:'Connections',title:'Your next chapter starts here.',subtitle:'One place to discover opportunities, apply and move forward together.',search:'Search role, company or location',all:'All employment types',empty:'No open positions yet',emptySub:'Jobs published by a connected organization will appear here.',signin:'Sign in',email:'Email address',password:'Password (at least 8 characters)',login:'Sign in',signup:'Create candidate account',logout:'Sign out',apply:'Apply for this role',close:'Close',send:'Submit application',letter:'Tell us about yourself and your fit for this role',offline:'Database is not connected. Registration, publishing and applications are unavailable.',loading:'Loading…',noApplications:'No applications to show yet',publish:'Publish position',org:'Create a new organization',orgName:'Organization name',save:'Save',jobTitle:'Position title',location:'Location',description:'Job description',missing:'Supabase connection required',connected:'Connection configured',error:'Action failed. Please try again.',done:'Changes saved',signed:'Check your email to confirm registration, then sign in.',role:'To start hiring, sign in and create a new organization.',full:'Full-time',part:'Part-time',contract:'Contract',welcome:'Build teams. Open possibilities.',details:'Position details',account:'My account',metrics:'Available positions',view:'Explore positions'}};
 export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs'}:{initialLanguage?:'he'|'en';initialView?:'jobs'|'employer-pricing'}={}){
- const detailSequence=useRef(0);const [detailLoading,setDetailLoading]=useState(false);const refreshSequence=useRef(0),hiringRefreshSequence=useRef(0),activeUser=useRef(''),loadedUser=useRef('');
+ const detailSequence=useRef(0);const [detailLoading,setDetailLoading]=useState(false);const refreshSequence=useRef(0),hiringRefreshSequence=useRef(0),activeUser=useRef('');
+ const [loadedUser,setLoadedUser]=useState('');
  const [availableOrganizations,setAvailableOrganizations]=useState<{id:string;name:string;kind:string}[]>([]);const [inviteToken,setInviteToken]=useState('');
  const [sharingJob,setSharingJob]=useState<Job|null>(null);
  const pendingApplicationJob=useRef<Job|null>(null);
@@ -57,7 +58,7 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
  useEffect(()=>{if(sharingJob||(!modal&&!selected))return;const previous=document.activeElement as HTMLElement;const handle=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(modal==='auth'){pendingApplicationJob.current=null;setGuestAuthEmail('')}setModal(null);setSelected(null);setEditing(null)}if(e.key==='Tab'){const nodes=Array.from(document.querySelectorAll<HTMLElement>('.dialog button:not(:disabled),.dialog input,.dialog textarea,.dialog select,.detailFullOverlay button:not(:disabled),.detailFullOverlay a[href],.detailFullOverlay input:not(:disabled),.detailFullOverlay textarea'));const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};document.addEventListener('keydown',handle);return()=>{document.removeEventListener('keydown',handle);previous?.focus({preventScroll:true})}},[modal,selected,sharingJob]);
  const localizedJobs=useMemo(()=>jobs.map(j=>localizeJob(j,lang)),[jobs,lang]);
  const jobMatches=useJobMatches(session?.user.id);
- activeUser.current=session?.user.id??'';const privateReady=loadedUser.current===activeUser.current;const saved=privateReady?storedSaved:new Set<string>(),platformAdmin=privateReady&&storedPlatformAdmin,teamJobs=privateReady?storedTeamJobs:[],client=privateReady&&storedClient,role=privateReady?(storedRole||(storedClient?'client':'')):'',apps=privateReady?storedApps:[],org=privateReady?storedOrg:null;
+ activeUser.current=session?.user.id??'';const privateReady=loadedUser===activeUser.current;const saved=privateReady?storedSaved:new Set<string>(),platformAdmin=privateReady&&storedPlatformAdmin,teamJobs=privateReady?storedTeamJobs:[],client=privateReady&&storedClient,role=privateReady?(storedRole||(storedClient?'client':'')):'',apps=privateReady?storedApps:[],org=privateReady?storedOrg:null;
  function setTab(view:string){
   if(view==='client-portal'){window.location.href='/client-portal';return}
   if(view!=='employer-pricing'&&window.location.pathname==='/employers/pricing'){
@@ -88,7 +89,68 @@ export default function Home({initialLanguage=DEFAULT_LANGUAGE,initialView='jobs
    if(result.error)throw result.error;
    setApps(current=>[...current.filter(application=>application.job?.organization_id!==org?.id),...(result.data??[]).filter(application=>application.job?.organization_id===org?.id) as unknown as Application[]]);
  }
- async function refresh(){if(!db)return;loadedUser.current='';const sequence=++refreshSequence.current,expectedUser=session?.user.id??'';const current=()=>sequence===refreshSequence.current&&expectedUser===activeUser.current;setLoading(true);setJobTotal(null);try{const catalog=await loadPublicCatalog();if(!current())return;setJobs(catalog.jobs);setJobTotal(catalog.count)}catch{if(current()){setMessage(t.error);setJobs([]);setLoading(false)}return};if(session){const claimsComplete=!session.user.email||await claimGuestApplications(session.user.email);if(!current())return;if(!claimsComplete)setMessage(lang==='he'?'הגשת האורח התקבלה, אבל עדיין לא שויכה לחשבון. יש לוודא שאישרת את אותה כתובת מייל.':'Your guest application was received, but could not be linked. Check that you confirmed the same email address.');const [savedRows,admin,memberships,a]=await Promise.all([db.from('saved_jobs').select('job_id,external_job_id').eq('user_id',session.user.id),db.rpc('is_platform_admin'),db.from('memberships').select('role,organization:organizations(id,name,kind)').eq('user_id',session.user.id).eq('status','active'),readApplications()]);if(!current())return;if(admin.error||memberships.error){setMessage(t.error);setLoading(false);return}if(savedRows.error)setMessage(t.error);else setSaved(new Set((savedRows.data??[]).map(r=>r.external_job_id?'external:'+r.external_job_id:'job:'+r.job_id)));if(!current())return;if(!admin.error)setPlatformAdmin(admin.data===true);if(!current())return;const membershipRows=(memberships.data??[]).map(m=>({role:m.role,organization:(Array.isArray(m.organization)?m.organization[0]:m.organization) as unknown as {id:string;name:string;kind:string}|null}));const remembered=localStorage.getItem('hh-org-'+session.user.id);const chosen=admin.data===true?undefined:membershipRows.find(m=>m.organization?.id===remembered)??(admin.data===true?undefined:membershipRows[0]);const organization=chosen?.organization??null;setAvailableOrganizations(admin.data===true?[]:membershipRows.flatMap(m=>m.organization?[m.organization]:[]));setRole(chosen?.role??'');setOrg(organization);if(admin.data!==true&&!organization){const portal=await db.rpc('client_portal_data');if(!current())return;if(portal.error){setMessage(t.error);setLoading(false);return}setClient(isAuthorizedClient(portal.data))}else setClient(false);if(organization){const tj=await db.from('jobs').select('*,organization:organizations(name)').eq('organization_id',organization.id).order('created_at',{ascending:false});if(!current())return;if(tj.error)setMessage(t.error);else setTeamJobs(tj.data as Job[])}if(!current())return;if(a.error)setMessage(t.error);else setApps((a.data??[]).map(r=>({...r,job:r.job??(r.external?{...r.external,type:r.external.employment_type??'unspecified',organization_id:'',organization:null,external:true}:null)})) as unknown as Application[])}if(current()){loadedUser.current=expectedUser;setLoading(false)}}
+ async function refresh(){
+  if(!db)return;
+  const user=session?.user,expectedUser=user?.id??'';
+  const sequence=++refreshSequence.current;
+  const current=()=>sequence===refreshSequence.current&&expectedUser===activeUser.current;
+  setLoadedUser('');
+  setLoading(true);
+  setJobTotal(null);
+
+  // The public catalog has its own loading state and cannot gate the workspace.
+  const catalogReady=loadPublicCatalog().then(catalog=>{
+   if(!current())return;
+   setJobs(catalog.jobs);
+   setJobTotal(catalog.count);
+  }).catch(()=>{
+   if(!current())return;
+   setJobs([]);
+   setMessage(t.error);
+  }).finally(()=>{if(current())setLoading(false)});
+  if(!user)return catalogReady;
+
+  const applicationsReady=(async()=>{
+   const claimsComplete=!user.email||await claimGuestApplications(user.email);
+   if(!current())return null;
+   if(!claimsComplete)setMessage(lang==='he'?'הגשת האורח התקבלה, אבל עדיין לא שויכה לחשבון. יש לוודא שאישרת את אותה כתובת מייל.':'Your guest application was received, but could not be linked. Check that you confirmed the same email address.');
+   return readApplications();
+  })();
+  const savedReady=db.from('saved_jobs').select('job_id,external_job_id').eq('user_id',user.id).then(result=>result);
+  const [admin,memberships]=await Promise.all([
+   db.rpc('is_platform_admin'),
+   db.from('memberships').select('role,organization:organizations(id,name,kind)').eq('user_id',user.id).eq('status','active'),
+  ]);
+  if(!current())return;
+  if(admin.error||memberships.error){setMessage(t.error);return}
+
+  const membershipRows=(memberships.data??[]).map(m=>({role:m.role,organization:(Array.isArray(m.organization)?m.organization[0]:m.organization) as unknown as {id:string;name:string;kind:string}|null}));
+  const remembered=localStorage.getItem('hh-org-'+user.id);
+  const chosen=admin.data===true?undefined:membershipRows.find(m=>m.organization?.id===remembered)??membershipRows[0];
+  const organization=chosen?.organization??null;
+  const [savedRows,applications,portal,team]=await Promise.all([
+   savedReady,
+   applicationsReady,
+   admin.data!==true&&!organization?db.rpc('client_portal_data'):null,
+   organization?db.from('jobs').select('*,organization:organizations(name)').eq('organization_id',organization.id).order('created_at',{ascending:false}):null,
+  ]);
+  if(!current())return;
+  if(portal?.error){setMessage(t.error);return}
+
+  setLoadedUser(expectedUser);
+  setAvailableOrganizations(admin.data===true?[]:membershipRows.flatMap(m=>m.organization?[m.organization]:[]));
+  setPlatformAdmin(admin.data===true);
+  setRole(chosen?.role??'');
+  setOrg(organization);
+  setClient(portal?isAuthorizedClient(portal.data):false);
+  if(savedRows.error)setMessage(t.error);
+  else setSaved(new Set((savedRows.data??[]).map(r=>r.external_job_id?'external:'+r.external_job_id:'job:'+r.job_id)));
+  if(team?.error)setMessage(t.error);
+  else setTeamJobs((team?.data??[]) as Job[]);
+  if(applications?.error)setMessage(t.error);
+  else setApps((applications?.data??[]).map(r=>({...r,job:r.job??(r.external?{...r.external,type:r.external.employment_type??'unspecified',organization_id:'',organization:null,external:true}:null)})) as unknown as Application[]);
+ }
+
  useEffect(()=>{setAvailableOrganizations([]);setSelected(null);setSharingJob(null);setMessage('');setModal(null);setSaved(new Set());setPlatformAdmin(false);setTeamJobs([]);setOrg(null);setRole('');setClient(false);setApps([]);void refresh()},[session?.user.id]);
  useEffect(()=>{if(!session||!privateReady||org||platformAdmin||client)return;const pending=pendingApplicationJob.current;if(!pending)return;pendingApplicationJob.current=null;setTab('catalog');void openJob(pending)},[session?.user.id,privateReady,org,platformAdmin,client]);
  useEffect(()=>{if(!authReady||!privateReady||deepLinkHandled||!jobs.length)return;const params=new URLSearchParams(window.location.search);const id=params.get('job');if(id){const job=jobs.find(j=>j.id===id&&!!j.external===(params.get('source')==='external'));if(job)void openJob(job);}setDeepLinkHandled(true)},[jobs,deepLinkHandled,authReady,privateReady]);
