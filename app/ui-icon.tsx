@@ -25,6 +25,7 @@ const paths:Record<string,React.ReactNode>={
  trending:<><path d="M3 21h18M5 17v-4m6 4V9m6 8v-5M3 10l6-5 5 3 7-6m-5 0h5v5"/></>,
  'arrow-forward':<path d="M4 12h16m-5-5 5 5-5 5"/>,
  home:<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>,
+ sidebar:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></>,
  menu:<path d="M4 6h16M4 12h16M4 18h16"/>,
  'chevron-down':<path d="m6 9 6 6 6-6"/>,
  avatar:<><circle cx="12" cy="7" r="4" fill="currentColor" stroke="none"/><path d="M3 23v-3a9 9 0 0 1 18 0v3" fill="currentColor" stroke="none"/></>,
